@@ -22,7 +22,7 @@ Fuera de alcance: guardar partidas o patrones propios, compartir por URL, sonido
 
 - `life-simulation`: malla toroidal, reglas de evolución y relleno aleatorio reproducible.
 - `simulation-controls`: marcha, velocidad, contador, limpieza, relleno, patrones, población y edición de celdas con puntero o teclado.
-- `web-interface`: presentación del proyecto, adaptación a pantalla, accesibilidad, identidad y pie.
+- `web-interface`: presentación del proyecto, adaptación a pantalla, accesibilidad, identidad y enlaces del proyecto.
 - `static-distribution`: restricciones del código propio, generación de `dist/`, publicación y documentación.
 
 ### Modified Capabilities

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define cómo se presenta Petri en el navegador: adaptación a la pantalla, accesibilidad, identidad visual y pie.
+Define cómo se presenta Petri en el navegador: adaptación a la pantalla, accesibilidad, identidad visual y enlaces.
 
 ## ADDED Requirements
 
@@ -44,14 +44,14 @@ Con celdas de menos de 14 px en pantalla, la malla SHALL dibujar solo las célul
 - **THEN** desaparecen retícula y manchas, y aparece el borde
 
 ### Requirement: Adaptación a cualquier ventana
-La presentación, el juego, la galería y el pie SHALL poder usarse desde 320 px de ancho hasta monitores de 2560x1440, tumbados o de pie, sin desplazamiento horizontal ni texto cortado o solapado. Los controles MUST medir al menos 44 px de ancho y de alto.
+La presentación, el juego, la galería y los enlaces SHALL poder usarse desde 320 px de ancho hasta monitores de 2560x1440, tumbados o de pie, sin desplazamiento horizontal ni texto cortado o solapado. Los controles MUST medir al menos 44 px de ancho y de alto.
 
 #### Scenario: Ancho mínimo
 - **WHEN** se abre con 320 px de ancho
-- **THEN** todos los controles, la malla y el pie son accesibles sin desplazamiento horizontal
+- **THEN** todos los controles, la malla y los enlaces son accesibles sin desplazamiento horizontal
 
 #### Scenario: Altura táctil
-- **WHEN** se mide cualquier botón, opción de velocidad o enlace del pie
+- **WHEN** se mide cualquier botón, opción de velocidad o enlace
 - **THEN** su zona pulsable mide al menos 44 px por lado
 
 #### Scenario: Pantalla grande
@@ -150,16 +150,31 @@ La presentación SHALL sugerir un patrón que se pueda cargar con alguna medida 
 - **WHEN** se abre en 1280x800 y en 320x568
 - **THEN** ambas sugieren el cañón de Gosper y avisan de que sus planeadores acaban por romperlo
 
-### Requirement: Pie
-La página SHALL mostrar "Hecho 100% con Blood" enlazado a https://blood-lang.org/, el texto "Proyecto no oficial, sin afiliación con Anomaly" y un enlace a https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life.
+### Requirement: Enlaces del proyecto
+Toda pantalla SHALL mostrar "Hecho 100% con Blood", enlazado a https://blood-lang.org/, y el logotipo de GitHub, enlazado al repositorio con el nombre "Código en GitHub". MUST ir al pie del panel, o en una fila al pie donde no lo hay, sin tapar nada ni quitar eventos a la malla. El README MUST decir que el proyecto no es oficial.
 
-#### Scenario: Enlaces
-- **WHEN** se revisa el pie
-- **THEN** aparecen los dos textos y los dos enlaces con sus destinos exactos
+#### Scenario: Destinos
+- **WHEN** se revisan los enlaces
+- **THEN** son dos, llevan a https://blood-lang.org/ y a https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life, y van los últimos al recorrer con Tab
+
+#### Scenario: Sin solapes
+- **WHEN** se redimensiona la ventana entre 320x568 y 2560x1440 en cualquier pantalla
+- **THEN** los enlaces ocupan el sitio que Blood les reserva y no tapan controles, textos ni malla
+
+### Requirement: Panel por grupos
+Los controles del juego SHALL ir agrupados en orden de uso: tablero, simulación y ayuda. Reproducir MUST ser el más destacado. Los grupos MUST llevar título donde quepa, y el orden de Tab MUST ser el visual.
+
+#### Scenario: Escritorio
+- **WHEN** se abre el juego en 1280x800
+- **THEN** se ven los tres títulos, y los controles de cada fila miden lo mismo
+
+#### Scenario: Poca altura
+- **WHEN** no caben los títulos o la lista de teclas
+- **THEN** se omiten y todos los controles siguen a la vista en el mismo orden
 
 ### Requirement: Fallo de carga visible
 Si la aplicación no puede arrancar, la página SHALL mostrar un mensaje de error en lugar de una zona vacía.
 
 #### Scenario: Módulo no disponible
 - **WHEN** no se puede cargar el módulo WebAssembly
-- **THEN** la página muestra un aviso de error y el pie sigue visible
+- **THEN** la página muestra un aviso de error y los enlaces siguen visibles

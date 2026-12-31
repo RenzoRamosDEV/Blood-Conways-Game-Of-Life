@@ -85,10 +85,11 @@ test "the cursor has an outer outline in text colour and an inner one in backgro
 }
 
 /// Superficies de las pantallas más comunes, y las que quedan a cada lado de un cambio de composición.
-priv const SCREENS: [(f32, f32); 21] = [
-    (1280.0, 740.0), (600.0, 600.0), (600.0, 599.0), (600.0, 601.0), (540.0, 245.0), (540.0, 540.0), (540.0, 541.0)
-    (539.0, 700.0), (320.0, 420.0), (320.0, 495.0), (360.0, 667.0), (390.0, 760.0), (430.0, 859.0), (844.0, 329.0)
-    (844.0, 330.0), (768.0, 940.0), (1024.0, 723.0), (1920.0, 1018.0), (2560.0, 1358.0), (2160.0, 3700.0), (5120.0, 2800.0)
+priv const SCREENS: [(f32, f32); 24] = [
+    (1280.0, 800.0), (1280.0, 799.0), (1280.0, 714.0), (1280.0, 713.0), (615.0, 614.0), (615.0, 613.0)
+    (615.0, 615.0), (540.0, 300.0), (540.0, 539.0), (540.0, 540.0), (539.0, 700.0), (320.0, 480.0), (320.0, 568.0)
+    (360.0, 740.0), (360.0, 739.0), (390.0, 844.0), (844.0, 385.0), (844.0, 386.0), (768.0, 1024.0), (1024.0, 768.0)
+    (1920.0, 1080.0), (2560.0, 1440.0), (2160.0, 3700.0), (5120.0, 2800.0)
 ]
 
 /// Control accionable tal como lo recibe un lector de pantalla.
@@ -138,7 +139,7 @@ priv const TAB_NAMES: [str; 5] = [
 priv const SPEED_NAMES: [str; 2] = [
     "Más lento, ahora 10 generaciones por segundo (tecla Z)", "Más rápido, ahora 10 generaciones por segundo (tecla X)",
 ]
-priv const FILL_NAMES: [str; 2] = ["Limpiar (tecla C)", "Aleatorio (tecla R)"]
+priv const FILL_NAMES: [str; 2] = ["Aleatorio (tecla R)", "Limpiar (tecla C)"]
 priv const PATTERNS_NAME: str = "Patrones (tecla G)"
 
 priv const HELP_NAME: str = "¿Qué es esto? (tecla I)"
@@ -158,26 +159,29 @@ priv fn size_names(s: Stage) -> [str; 2] {
 }
 
 test "Tab follows the visual order in every arrangement" {
-    let panel = stage(1280.0, 740.0)
-    let expected: Vec<str> = []
-    for group in [RUN_NAMES[..], TAB_NAMES[..], size_names(panel)[..], FILL_NAMES[..], [PATTERNS_NAME, HELP_NAME, "Malla"][..]] {
-        for name in group { expected.push(name.clone()) }
+    for height in [800.0f32, 713.0] {
+        let panel = stage(1280.0, height)
+        let groups = [[PATTERNS_NAME][..], FILL_NAMES[..], size_names(panel)[..], RUN_NAMES[..], TAB_NAMES[..], [HELP_NAME, "Malla"][..]]
+        assert names_of(tab_order(mut panel)) == joined(groups)
     }
-    assert names_of(tab_order(mut panel)) == expected
+    let short = stage(540.0, 300.0)
+    let size = size_names(short)
+    let groups = [[PATTERNS_NAME, FILL_NAMES[0]][..], size[..], [FILL_NAMES[1]][..], RUN_NAMES[..], SPEED_NAMES[..], [HELP_NAME, "Malla"][..]]
+    assert names_of(tab_order(mut short)) == joined(groups)
+    let folded = stage(320.0, 480.0)
+    let size = size_names(folded)
+    let groups = [[HELP_NAME, "Malla", PATTERNS_NAME][..], FILL_NAMES[..], size[..], SPEED_NAMES[..], RUN_NAMES[..]]
+    assert names_of(tab_order(mut folded)) == joined(groups)
+    let stacked = stage(390.0, 844.0)
+    let size = size_names(stacked)
+    let groups = [[HELP_NAME, "Malla", PATTERNS_NAME][..], FILL_NAMES[..], size[..], RUN_NAMES[..], SPEED_NAMES[..]]
+    assert names_of(tab_order(mut stacked)) == joined(groups)
+}
 
-    let short = stage(540.0, 245.0)
-    let expected: Vec<str> = []
-    for group in [size_names(short)[..], RUN_NAMES[..], SPEED_NAMES[..], [PATTERNS_NAME][..], FILL_NAMES[..], [HELP_NAME, "Malla"][..]] {
-        for name in group { expected.push(name.clone()) }
-    }
-    assert names_of(tab_order(mut short)) == expected
-
-    let stacked = stage(320.0, 420.0)
-    let expected: Vec<str> = []
-    for group in [[HELP_NAME, "Malla"][..], RUN_NAMES[..], SPEED_NAMES[..], size_names(stacked)[..], FILL_NAMES[..], [PATTERNS_NAME][..]] {
-        for name in group { expected.push(name.clone()) }
-    }
-    assert names_of(tab_order(mut stacked)) == expected
+priv fn joined(groups: [[str]]) -> Vec<str> {
+    let out: Vec<str> = []
+    for names in groups { for name in names { out.push(name.clone()) } }
+    out
 }
 
 test "a size or speed button is disabled where it has nothing left to change" {
@@ -225,14 +229,14 @@ test "a shortcut that reaches the limit leaves the focus where it was" {
 
 /// Una malla ajedrezada de `step`, con manchas en las celdas muertas.
 priv fn stained_stage(step: u64) -> Stage {
-    let model = petri.app.Model.open(1280.0, 740.0, false)
+    let model = petri.app.Model.open(1280.0, 800.0, false)
     model.screen = .Game
     model.step = petri.layout.Step(step)
     let (columns, rows) = model.area.grid_size(model.step)
     model.grid = chessboard(columns, rows).grid
     model.stains = petri.grid.Grid.new(columns, rows)
     model.stains.set(1, 0, true)
-    open(1280.0, 740.0, move model)
+    open(1280.0, 800.0, move model)
 }
 
 test "with small cells only the live ones are drawn, inside a border" {
@@ -254,8 +258,24 @@ test "every control is at least 44 on each side and inside the surface, without 
             assert r.h >= 44.0 && r.w >= 44.0
             assert r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
             for j in 0..i { assert !overlaps(r, order[j].at) }
+            assert !overlaps(r, links_rect(width, height))
         }
     }
+}
+
+/// Sitio en el que la página pone los enlaces.
+priv fn links_rect(width: f32, height: f32) -> ui.Rect {
+    let at = petri.layout.links(width, height)
+    ui.Rect.new(at.x, at.y, at.w, at.h)
+}
+
+test "in the panel, the controls of a row have the same width and rows share their edges" {
+    let s = stage(1280.0, 800.0)
+    let order = tab_order(mut s)
+    // Patrones, Reproducir, Paso y la ayuda ocupan la fila; aleatorio, limpiar, menos y más, la mitad.
+    for i in [0u64, 5, 6, 12] { assert order[i].at.w == 232.0 && order[i].at.x == 16.0 }
+    for i in [1u64, 2, 3, 4] { assert order[i].at.w == 112.0 }
+    assert order[1].at.x == order[3].at.x && order[2].at.x == order[4].at.x
 }
 
 priv fn overlaps(a: ui.Rect, b: ui.Rect) -> bool {
@@ -264,41 +284,41 @@ priv fn overlaps(a: ui.Rect, b: ui.Rect) -> bool {
 }
 
 test "the play control names its current action" {
-    let s = stage(1280.0, 740.0)
+    let s = stage(1280.0, 800.0)
     press_letter(mut s, 'p')
     let order = tab_order(mut s)
-    assert order[0].name == "Pausar (tecla P)"
+    assert order[5].name == "Pausar (tecla P)"
 }
 
 test "only the chosen speed is exposed as selected" {
-    let s = stage(1280.0, 740.0)
+    let s = stage(1280.0, 800.0)
     s.model.gear = petri.app.Gear(3)
     s.scene.invalidate()
     render(mut s)
     let order = tab_order(mut s)
     for gear in 0..5u64 {
-        let flags = order[gear + 2].flags
+        let flags = order[gear + 7].flags
         assert flags & ui.SELECTABLE != 0
         assert (flags & ui.SELECTED != 0) == (gear == 3)
     }
 }
 
 test "the grid reports the cursor, and its cell only while paused" {
-    let s = stage(320.0, 420.0)
-    s.model.grid = petri.grid.Grid.new(18, 11)
+    let s = stage(320.0, 480.0)
+    s.model.grid = petri.grid.Grid.new(18, 12)
     s.model.cursor = (3, 1)
     s.scene.invalidate()
     render(mut s)
-    assert grid_name_of(mut s) == "Malla de 18 por 11. Cursor en fila 2, columna 4, celda muerta"
+    assert grid_name_of(mut s) == "Malla de 18 por 12. Cursor en fila 2, columna 4, celda muerta"
     press_letter(mut s, 'e')
-    assert grid_name_of(mut s) == "Malla de 18 por 11. Cursor en fila 2, columna 4, celda viva"
+    assert grid_name_of(mut s) == "Malla de 18 por 12. Cursor en fila 2, columna 4, celda viva"
     press_letter(mut s, 'p')
-    assert grid_name_of(mut s) == "Malla de 18 por 11. Cursor en fila 2, columna 4"
+    assert grid_name_of(mut s) == "Malla de 18 por 12. Cursor en fila 2, columna 4"
 }
 
 test "every shortcut works in lower and upper case without focus" {
     for upper in [false, true] {
-        let s = stage(1280.0, 740.0)
+        let s = stage(1280.0, 800.0)
         let shift: u8 = if upper { 32 } else { 0 }
         let (x, y) = s.model.cursor
         press_letter(mut s, 'd' - shift)
@@ -331,15 +351,15 @@ test "every shortcut works in lower and upper case without focus" {
 }
 
 test "an upper case shortcut also works with caps lock, without shift" {
-    let s = stage(1280.0, 740.0)
+    let s = stage(1280.0, 800.0)
     press(mut s, .Char { ch: 'P' }, .{})
     assert s.model.running
 }
 
 test "Enter and Space activate the focused control" {
     for key in [ui.KeyIn.Enter, ui.KeyIn.Space] {
-        let s = stage(1280.0, 740.0)
-        press(mut s, .Tab, .{})
+        let s = stage(1280.0, 800.0)
+        for _ in 0..6u64 { press(mut s, .Tab, .{}) }
         press(mut s, key, .{})
         assert s.model.running
     }
@@ -376,7 +396,7 @@ priv fn empty_stage(width: f32, height: f32) -> Stage {
 }
 
 test "a press and release without moving toggles only that cell, once" {
-    let s = empty_stage(1280.0, 740.0)
+    let s = empty_stage(1280.0, 800.0)
     for expected in [true, false] {
         point_at(mut s, .Down, 5.0, 3.0)
         point_at(mut s, .Up, 5.0, 3.0)
@@ -386,7 +406,7 @@ test "a press and release without moving toggles only that cell, once" {
 }
 
 test "the corners of the grid map to the first and last cells" {
-    let s = empty_stage(320.0, 420.0)
+    let s = empty_stage(320.0, 480.0)
     let last_x = s.model.grid.w - 1
     let last_y = s.model.grid.h - 1
     point_at(mut s, .Down, -0.4, -0.4)
@@ -399,7 +419,7 @@ test "the corners of the grid map to the first and last cells" {
 }
 
 test "a drag that leaves the grid does not paint the edge nor the opposite side" {
-    let s = empty_stage(1280.0, 740.0)
+    let s = empty_stage(1280.0, 800.0)
     point_at(mut s, .Down, 2.0, 0.0)
     point_at(mut s, .Move, -4.0, 0.0)
     point_at(mut s, .Move, -4.0, 6.0)
@@ -409,7 +429,7 @@ test "a drag that leaves the grid does not paint the edge nor the opposite side"
 }
 
 test "a system cancel ends the stroke and keeps what was painted" {
-    let s = empty_stage(1280.0, 740.0)
+    let s = empty_stage(1280.0, 800.0)
     point_at(mut s, .Down, 1.0, 1.0)
     point_at(mut s, .Move, 3.0, 1.0)
     s.scene.input_with(mut s.model, .Cancel, draw, petri.app.on)
@@ -419,7 +439,7 @@ test "a system cancel ends the stroke and keeps what was painted" {
 
 test "Enter and Space toggle the cursor cell of the focused grid" {
     for key in [ui.KeyIn.Enter, ui.KeyIn.Space] {
-        let s = empty_stage(320.0, 420.0)
+        let s = empty_stage(320.0, 480.0)
         let (x, y) = s.model.cursor
         press(mut s, .Tab, .{})
         press(mut s, .Tab, .{})
@@ -432,12 +452,12 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
 
 test "names and keys stay inside their button, clear of its torn edge" {
     for (width, height, group) in [
-        (540.0f32, 245.0f32, "panel"), (600.0, 600.0, "panel"), (1920.0, 1018.0, "panel"), (2560.0, 1358.0, "panel")
-        (320.0, 420.0, "pila"), (768.0, 940.0, "pila")
+        (540.0f32, 300.0f32, "panel"), (844.0, 390.0, "panel")
+        (320.0, 480.0, "pila"), (768.0, 1024.0, "pila"), (390.0, 844.0, "pila")
     ] {
         let s = stage(width, height)
         let rows = ui.key("petri").child(group)
-        for (row, key) in [("marcha", "reproducir"), ("marcha", "paso"), ("relleno", "limpiar"), ("relleno", "aleatorio")] {
+        for (row, key) in [("marcha", "reproducir"), ("marcha", "paso"), ("relleno", "patrones"), ("relleno", "aleatorio")] {
             let id = rows.child(row).child(key)
             let button = s.scene.rect_of(id) ?? ui.Rect.zero()
             let name = s.scene.rect_of(id.child("texto").child("nombre")) ?? ui.Rect.zero()
@@ -451,10 +471,10 @@ test "names and keys stay inside their button, clear of its torn edge" {
 
 /// El ancho mínimo de la galería baja, a dos columnas, es el del panel: por debajo la página da más alto.
 priv const GALLERY_SCREENS: [(f32, f32); 10] = [
-    (768.0, 940.0), (1920.0, 1018.0), (2560.0, 1358.0), (844.0, 345.0), (1280.0, 740.0), (980.0, 640.0), (979.0, 700.0), (540.0, 245.0), (320.0, 420.0), (390.0, 760.0),
+    (768.0, 1024.0), (1920.0, 1080.0), (2560.0, 1440.0), (844.0, 390.0), (1280.0, 800.0), (980.0, 692.0), (979.0, 700.0), (540.0, 300.0), (320.0, 480.0), (390.0, 760.0),
 ]
 priv const INTRO_SCREENS: [(f32, f32); 11] = [
-    (768.0, 940.0), (1920.0, 1018.0), (2560.0, 1358.0), (844.0, 345.0), (1280.0, 740.0), (980.0, 640.0), (979.0, 700.0), (540.0, 245.0), (320.0, 420.0), (390.0, 760.0), (540.0, 407.0),
+    (768.0, 1024.0), (1920.0, 1080.0), (2560.0, 1440.0), (844.0, 390.0), (1280.0, 800.0), (980.0, 692.0), (979.0, 700.0), (540.0, 300.0), (320.0, 480.0), (390.0, 760.0), (540.0, 459.0),
 ]
 
 priv fn intro_stage(width: f32, height: f32) -> Stage {
@@ -470,17 +490,17 @@ priv fn names_in_tab_order(mut s: Stage) -> Vec<str> {
 }
 
 test "with room for everything, the intro only offers to start" {
-    let s = intro_stage(1280.0, 740.0)
+    let s = intro_stage(1280.0, 800.0)
     assert names_in_tab_order(mut s) == ["Empezar (tecla E)"]
 }
 
 test "in small surfaces the intro is split into tabs and never shows game controls" {
     let tabs = ["Qué es", "Reglas", "Jugar", "Hecho en Blood"]
-    let tall = intro_stage(320.0, 420.0)
+    let tall = intro_stage(320.0, 480.0)
     let order = names_in_tab_order(mut tall)
     assert order.len() == 5 && order[4] == "Empezar (tecla E)"
     for i in 0..4u64 { assert order[i] == tabs[i] }
-    let short = intro_stage(540.0, 245.0)
+    let short = intro_stage(540.0, 300.0)
     let order = names_in_tab_order(mut short)
     assert order.len() == 5 && order[4] == "Empezar (tecla E)"
     for i in 0..4u64 { assert order[i] == tabs[i] }
@@ -496,6 +516,7 @@ test "every intro control is at least 44 on each side and inside the surface, on
             for control in tab_order(mut s) {
                 let r = control.at
                 assert r.h >= 44.0 && r.w >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
+                assert !overlaps(r, links_rect(width, height))
             }
             for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
         }
@@ -503,7 +524,7 @@ test "every intro control is at least 44 on each side and inside the surface, on
 }
 
 test "a tab shows its page and is the only one selected" {
-    let s = intro_stage(320.0, 420.0)
+    let s = intro_stage(320.0, 480.0)
     press(mut s, .Tab, .{})
     press(mut s, .Tab, .{})
     press(mut s, .Enter, .{})
@@ -516,7 +537,7 @@ test "a tab shows its page and is the only one selected" {
 }
 
 test "the game shortcuts do nothing while the intro is showing" {
-    let s = intro_stage(1280.0, 740.0)
+    let s = intro_stage(1280.0, 800.0)
     let before = s.model.clone()
     for letter in std.bytes.of_str("pncrzxwasdvbPNCRZXWASDVBiI") { press_letter(mut s, letter) }
     press(mut s, .Escape, .{})
@@ -528,7 +549,7 @@ test "the game shortcuts do nothing while the intro is showing" {
 test "the shortcuts open the intro and leave it, and Escape only leaves a reopened one" {
     let keys: [(u8, u8); 2] = [('i', 'e'), ('I', 'E')]
     for (open_key, leave_key) in keys {
-        let s = stage(1280.0, 740.0)
+        let s = stage(1280.0, 800.0)
         let grid = s.model.grid.clone()
         press_letter(mut s, open_key)
         assert s.model.screen == .Intro { reopened: true }
@@ -541,7 +562,7 @@ test "the shortcuts open the intro and leave it, and Escape only leaves a reopen
 }
 
 test "a reopened intro says it goes back" {
-    let s = stage(1280.0, 740.0)
+    let s = stage(1280.0, 800.0)
     press_letter(mut s, 'i')
     assert names_in_tab_order(mut s) == ["Volver (tecla E)"]
 }
@@ -573,7 +594,7 @@ priv fn all_controls(s: Stage) -> Vec<Control> {
 }
 
 test "the gallery offers every pattern that fits, and a way back" {
-    let s = gallery_stage(1280.0, 740.0)
+    let s = gallery_stage(1280.0, 800.0)
     assert names_in_tab_order(mut s) == [
         "Cerrar patrones (tecla G)", "planeador: viaja en diagonal", "nave ligera: cruza en horizontal"
         "púlsar: late cada 3 pasos", "pentadecatlón: late cada 15 pasos", "r-pentominó: cinco celdas, mucho caos"
@@ -582,12 +603,12 @@ test "the gallery offers every pattern that fits, and a way back" {
 }
 
 test "a pattern that needs more cells says which grid it switches to" {
-    let s = gallery_stage(320.0, 420.0)
+    let s = gallery_stage(320.0, 480.0)
     let names = names_in_tab_order(mut s)
-    assert names[3] == "púlsar: late cada 3 pasos, amplía a 37 × 23"
-    assert names[7] == "cañón de gosper: dispara cada 30 pasos, amplía a 49 × 31"
+    assert names[3] == "púlsar: late cada 3 pasos, amplía a 24 × 16"
+    assert names[7] == "cañón de gosper: dispara cada 30 pasos, amplía a 49 × 32"
     click(mut s, names[7])
-    assert s.model.screen == .Game && s.model.grid.w == 49 && s.model.grid.h == 31
+    assert s.model.screen == .Game && s.model.grid.w == 49 && s.model.grid.h == 32
 }
 
 test "a pattern that does not fit with any size is disabled and says what it needs" {
@@ -609,6 +630,7 @@ test "every gallery control is at least 44 on each side and inside the surface, 
             let r = controls[i].at
             assert r.h >= 44.0 && r.w >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
             for j in 0..i { assert !overlaps(r, controls[j].at) }
+            assert !overlaps(r, links_rect(width, height))
         }
         for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
     }
@@ -636,7 +658,7 @@ priv fn click(mut s: Stage, name: str) {
 }
 
 test "G opens and closes the gallery, Escape closes it, and no other shortcut works there" {
-    let s = stage(1280.0, 740.0)
+    let s = stage(1280.0, 800.0)
     let grid = s.model.grid.clone()
     press_letter(mut s, 'g')
     assert s.model.screen == .Gallery
@@ -661,7 +683,7 @@ test "opening and closing the gallery moves the focus" {
 }
 
 test "the population shown follows every change of the grid" {
-    let s = stage(1280.0, 740.0)
+    let s = stage(1280.0, 800.0)
     assert shows(s, "0005")
     press_letter(mut s, 'n')
     assert shows(s, "0006")
@@ -693,19 +715,23 @@ priv fn fits(s: Stage, parent: ui.Id, keys: [str]) -> bool {
 }
 
 test "the logo heads the game and the intro, legible and without crowding what is next to it" {
-    let panel = stage(600.0, 600.0)
-    assert fits(panel, ui.key("petri").child("panel"), ["título", "contadores", "marcha", "tamaño", "patrones", "ayuda del ritmo", "ayuda"])
     let side = ui.key("petri").child("panel")
-    assert fits(stage(844.0, 330.0), side, ["título", "cabecera", "marcha", "ajustes", "relleno"])
-    assert !fits(stage(844.0, 329.0), side, ["título"])
+    for (height, keys) in [(800.0f32, true), (799.0, false), (714.0, false), (713.0, false), (614.0, false)] {
+        let panel = stage(1280.0, height)
+        assert fits(panel, side, ["título", "contadores", "TABLERO", "SIMULACIÓN", "AYUDA"])
+        assert fits(panel, side.child("AYUDA"), ["enlaces"]) && fits(panel, side.child("AYUDA"), ["teclas"]) == keys
+        assert fits(panel, side.child("TABLERO"), ["TABLERO"]) == (height >= 714.0)
+    }
+    assert fits(stage(844.0, 386.0), side, ["título", "contadores", "relleno", "medida", "marcha", "ritmo", "enlaces"])
+    assert !fits(stage(844.0, 385.0), side, ["título"])
     let header = ui.key("petri").child("pila").child("cabecera")
-    let stacked = stage(320.0, 420.0)
+    let stacked = stage(320.0, 480.0)
     assert fits(stacked, header, ["título", "ayuda", "contadores"])
     assert (stacked.scene.rect_of(header.child("título")) ?? ui.Rect.zero()).h >= 24.0
     let wide = ui.key("presentación").child("portada")
-    assert fits(intro_stage(980.0, 640.0), wide, ["título", "entrada", "QUÉ ES", "CÓMO SE JUEGA", "CÓMO ESTÁ HECHO", "empezar"])
+    assert fits(intro_stage(980.0, 692.0), wide, ["título", "entrada", "QUÉ ES", "CÓMO SE JUEGA", "CÓMO ESTÁ HECHO", "empezar"])
     for page in petri.app.PAGES {
-        let tall = intro_stage(320.0, 408.0)
+        let tall = intro_stage(320.0, 480.0)
         tall.model.page = page
         tall.scene.invalidate()
         render(mut tall)
@@ -718,8 +744,8 @@ priv fn panel_height(s: Stage, key: str) -> f32 {
 }
 
 test "text, controls and logo grow with a large screen" {
-    let (small, large) = (stage(1280.0, 740.0), stage(2560.0, 1480.0))
-    for key in ["título", "contadores", "marcha", "ritmo"] {
+    let (small, large) = (stage(1280.0, 800.0), stage(2560.0, 1600.0))
+    for key in ["título", "contadores", "TABLERO", "SIMULACIÓN"] {
         let growth = panel_height(large, key) / panel_height(small, key)
         assert growth > 1.9 && growth < 2.1
     }

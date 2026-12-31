@@ -14,40 +14,40 @@ priv fn chosen(width: f32, height: f32) -> (u64, u64) {
     cells(area.w, area.h, DEFAULT_STEP)
 }
 
-test "the arrangement changes at 540 wide, at 600 high and when the screen stands upright" {
+test "the arrangement changes at 540 wide, at 614 high and when the screen stands upright" {
     assert arrangement(539.0, 800.0) == .Stacked
     assert arrangement(539.0, 300.0) == .Stacked
-    assert arrangement(540.0, 540.0) == .ShortPanel
-    assert arrangement(540.0, 541.0) == .Stacked
-    assert arrangement(600.0, 600.0) == .Panel
-    assert arrangement(600.0, 599.0) == .ShortPanel
-    assert arrangement(600.0, 601.0) == .Stacked
+    assert arrangement(540.0, 539.0) == .ShortPanel
+    assert arrangement(540.0, 540.0) == .Stacked
+    assert arrangement(615.0, 614.0) == .Panel
+    assert arrangement(615.0, 613.0) == .ShortPanel
+    assert arrangement(615.0, 615.0) == .Stacked
 }
 
 test "the interface grows only when both sides have room to spare, up to double" {
-    assert scale(1280.0, 740.0) == 1.0
-    assert scale(1281.0, 740.0) == 1.0 && scale(1280.0, 741.0) == 1.0
-    assert scale(1920.0, 1110.0) == 1.5
-    assert scale(1920.0, 740.0) == 1.0
+    assert scale(1280.0, 800.0) == 1.0
+    assert scale(1281.0, 800.0) == 1.0 && scale(1280.0, 801.0) == 1.0
+    assert scale(1920.0, 1200.0) == 1.5
+    assert scale(1920.0, 800.0) == 1.0
     assert scale(560.0, 760.0) == 1.0 && scale(560.0, 761.0) == 1.0
     assert scale(840.0, 1140.0) == 1.5
-    assert scale(320.0, 420.0) == 1.0 && scale(844.0, 345.0) == 1.0
-    assert scale(5120.0, 2880.0) == 2.0 && scale(2160.0, 3840.0) == 2.0
+    assert scale(320.0, 480.0) == 1.0 && scale(844.0, 390.0) == 1.0
+    assert scale(5120.0, 3200.0) == 2.0 && scale(2160.0, 3840.0) == 2.0
 }
 
 test "scaling up never changes to an arrangement meant for smaller screens" {
-    assert arrangement(2560.0, 1358.0) == .Panel && page_arrangement(2560.0, 1358.0) == .Wide
+    assert arrangement(2560.0, 1440.0) == .Panel && page_arrangement(2560.0, 1440.0) == .Wide
     assert arrangement(1080.0, 1850.0) == .Stacked && page_arrangement(1080.0, 1850.0) == .Tall
 }
 
 test "the grid keeps most of every common screen, with the default cell size" {
     let screens: [(f32, f32); 12] = [
-        (320.0, 495.0), (360.0, 667.0), (390.0, 771.0), (430.0, 859.0), (568.0, 247.0), (640.0, 327.0), (844.0, 345.0)
-        (768.0, 940.0), (1024.0, 723.0), (1280.0, 755.0), (1920.0, 1018.0), (2560.0, 1358.0)
+        (320.0, 568.0), (360.0, 740.0), (390.0, 844.0), (430.0, 932.0), (568.0, 320.0), (640.0, 400.0), (844.0, 390.0)
+        (768.0, 1024.0), (1024.0, 768.0), (1280.0, 800.0), (1920.0, 1080.0), (2560.0, 1440.0)
     ]
     for (width, height) in screens {
         let area = grid_area(width, height)
-        assert area.w * area.h >= 0.45 * width * height
+        assert area.w * area.h >= 0.4 * width * height
         let (columns, rows) = area.grid_size(DEFAULT_STEP)
         let cell = area.cell_size(columns, rows)
         assert cell >= 14.0 && cell < 24.0
@@ -56,7 +56,7 @@ test "the grid keeps most of every common screen, with the default cell size" {
 
 test "each reference screen gets its own grid" {
     assert chosen(1280.0, 800.0) == (61, 48)
-    assert chosen(320.0, 568.0) == (18, 21)
+    assert chosen(320.0, 568.0) == (18, 17)
     assert chosen(568.0, 320.0) == (18, 18)
 }
 
@@ -98,7 +98,7 @@ test "square cells fit the area by its tightest side" {
 }
 
 test "a grid opened on any screen fits after resizing to any other" {
-    let screens: [(f32, f32); 5] = [(1280.0, 800.0), (320.0, 568.0), (568.0, 320.0), (3840.0, 2160.0), (320.0, 420.0)]
+    let screens: [(f32, f32); 5] = [(1280.0, 800.0), (320.0, 568.0), (568.0, 320.0), (3840.0, 2160.0), (320.0, 480.0)]
     for (open_w, open_h) in screens {
         let (cols, rows) = grid_area(open_w, open_h).grid_size(DEFAULT_STEP)
         for (width, height) in screens {
@@ -123,10 +123,25 @@ test "a point maps to the cell that contains it, also outside the grid" {
     assert cell_at(-0.1, -16.1, 16.0) == petri.stroke.Cell { x: -1, y: -2 }
 }
 
-test "the intro and the gallery are roomy from 980x640 and tight below 408 high" {
-    assert page_arrangement(980.0, 640.0) == .Wide
-    assert page_arrangement(979.0, 640.0) == .Tall
-    assert page_arrangement(980.0, 639.0) == .Tall
-    assert page_arrangement(320.0, 408.0) == .Tall
-    assert page_arrangement(1280.0, 407.0) == .Short
+test "the intro and the gallery are roomy from 980x692 and tight below 460 high" {
+    assert page_arrangement(980.0, 692.0) == .Wide
+    assert page_arrangement(979.0, 692.0) == .Tall
+    assert page_arrangement(980.0, 691.0) == .Tall
+    assert page_arrangement(320.0, 460.0) == .Tall
+    assert page_arrangement(1280.0, 459.0) == .Short
+}
+
+test "titles and keys appear only where they fit" {
+    assert panel_detail(1280.0, 800.0) == .Full && panel_detail(1280.0, 799.0) == .Titled
+    assert panel_detail(1280.0, 714.0) == .Titled && panel_detail(1280.0, 713.0) == .Plain
+    assert panel_detail(1920.0, 1080.0) == .Full && panel_detail(2560.0, 1440.0) == .Full
+    assert stack_titled(390.0, 740.0) && !stack_titled(390.0, 739.0)
+    assert stack_titled(768.0, 1024.0)
+}
+
+test "the links sit at the foot of the panel, or of the screen where there is none" {
+    assert links(1280.0, 800.0) == Spot { x: 16.0, y: 740.0, w: 232.0, h: 44.0 }
+    assert links(1920.0, 1200.0) == Spot { x: 24.0, y: 1110.0, w: 348.0, h: 66.0 }
+    assert links(844.0, 390.0) == Spot { x: 12.0, y: 334.0, w: 226.0, h: 44.0 }
+    assert links(390.0, 844.0) == Spot { x: 12.0, y: 788.0, w: 366.0, h: 44.0 }
 }

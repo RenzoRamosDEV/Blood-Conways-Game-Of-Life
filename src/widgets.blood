@@ -2,6 +2,8 @@
 /// a escala 1.
 namespace petri.widgets
 
+/// Separación entre el título de un grupo y su línea.
+priv const TITLE_GAP: f32 = 8.0
 priv const LESS: str = "menos"
 priv const MORE: str = "más"
 /// Separación entre el nombre de un botón y su tecla.
@@ -20,6 +22,26 @@ pub fn title(width: f32, mut v: ui.View<petri.app.Msg>) {
     v.describe_heading()
 }
 
+/// Título de un grupo de controles de `w` de ancho, con una línea que llega hasta su borde.
+pub fn heading(title: str, w: f32, mut v: ui.View<petri.app.Msg>) {
+    let k = scale(mut v)
+    let line = ui.Size.new(w - shown_width(title, petri.theme.CAPTION_SIZE, mut v) - TITLE_GAP * k, 1.0)
+    let box = ui.Box { h: .Fixed { pt: petri.layout.TITLE_HEIGHT * k }, gap: TITLE_GAP * k, align: .Center }
+    v.row(title, box) { mut v =>
+        words("título", title, petri.theme.CAPTION_SIZE, petri.theme.text(), mut v)
+        v.canvas("línea", line) { mut c, _ => thin_underline(mut c) }
+    }
+}
+
+/// Rótulo a la izquierda y su valor a la derecha, de cuerpo `size`.
+pub fn reading(key: str, label: str, value: str, size: f32, mut v: ui.View<petri.app.Msg>) {
+    v.row(key, ui.Box { align: .Center }) { mut v =>
+        words("rótulo", label, petri.theme.CAPTION_SIZE, petri.theme.muted(), mut v)
+        v.space()
+        words("cifra", value, size, petri.theme.text(), mut v)
+    }
+}
+
 /// Línea de texto que alterna palabras destacadas y apagadas, empezando por una destacada.
 pub fn caption(key: str, parts: [str], mut v: ui.View<petri.app.Msg>) {
     v.row(key, ui.Box { w: .Hug }) { mut v =>
@@ -36,10 +58,12 @@ pub fn words(key: str, text: str, size: f32, ink: ui.Color, mut v: ui.View<petri
     v.text_box(key, text, .Fixed { pt: width }, .Hug, v.style(petri.theme.label(size * scale(mut v), ink, .Left)))
 }
 
-/// Caja que cubre toda la superficie con el fondo de Petri y deja un margen por dentro.
+/// Caja que cubre toda la superficie con el fondo de Petri y deja por dentro un margen y, abajo, el sitio de los enlaces.
 pub fn full_box(mut v: ui.View<petri.app.Msg>) -> ui.Box {
     let margin = petri.layout.STACK_MARGIN * scale(mut v)
-    ui.Box { h: .Fill, pad: ui.Insets.all(margin), style: v.style(ui.Style { bg: .Some(petri.theme.ground()) }) }
+    let links = petri.layout.links(v.width(), v.height())
+    let bottom = v.height() - links.y + petri.layout.STACK_GAP * scale(mut v)
+    ui.Box { h: .Fill, pad: ui.Insets { bottom, ..ui.Insets.all(margin) }, style: v.style(ui.Style { bg: .Some(petri.theme.ground()) }) }
 }
 
 /// Alto en pantalla de un control.
@@ -120,6 +144,16 @@ pub fn stepper(key: str, s: Stepper, w: f32, button: f32, mut v: ui.View<petri.a
             words("cifra", s.value, petri.theme.CAPTION_SIZE, petri.theme.text(), mut v)
         }
         raised_button(MORE, s.more.clone(), button, s.more_msg, mut v)
+    }
+}
+
+/// Como `stepper`, con el rótulo y el valor encima y los botones a partes iguales, separados `gap`.
+pub fn wide_stepper(key: str, s: Stepper, w: f32, gap: f32, mut v: ui.View<petri.app.Msg>) {
+    let half = (w - gap) / 2.0
+    reading("${key} actual", s.title, s.value, petri.theme.CAPTION_SIZE, mut v)
+    v.row(key, ui.Box { gap }) { mut v =>
+        raised_button(LESS, s.less.clone(), half, s.less_msg, mut v)
+        raised_button(MORE, s.more.clone(), half, s.more_msg, mut v)
     }
 }
 

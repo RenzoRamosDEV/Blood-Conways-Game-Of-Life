@@ -5,21 +5,22 @@ namespace petri.view
 priv const CURSOR_WIDTH: f32 = 2.0
 
 priv const PLAY: str = "reproducir"
-priv const PANEL_GAP: f32 = 12.0
-priv const BUTTON_GAP: f32 = 8.0
+/// Separación entre los grupos del panel, entre los controles de un grupo y entre un rótulo y su control.
+priv const GROUP_GAP: f32 = 16.0
+priv const CONTROL_GAP: f32 = 8.0
+priv const LABEL_GAP: f32 = 4.0
 /// Deja a cada una de las cinco velocidades el ancho mínimo para tocarla.
 priv const SPEED_GAP: f32 = 3.0
-/// Parte de la fila de marcha que ocupa Reproducir, cuyo nombre es más largo que el de Paso.
+/// Columnas en las que se reparten las filas de la pila.
+priv const STACK_COLUMNS: f32 = 3.0
+/// Columna ancha del panel bajo; la otra ocupa el resto.
+priv const SHORT_MAIN_WIDTH: f32 = 148.0
+/// Parte de la fila que ocupa Reproducir cuando la comparte con Paso.
 priv const PLAY_SHARE: f32 = 0.6
-/// Parte de la fila de relleno que ocupa Limpiar, más corto que Aleatorio.
-priv const CLEAR_SHARE: f32 = 0.46
-/// Anchos del panel bajo, donde los controles comparten filas.
-priv const SHORT_SPEED_WIDTH: f32 = 140.0
-priv const SHORT_CLEAR_WIDTH: f32 = 72.0
-priv const SHORT_RANDOM_WIDTH: f32 = 94.0
 priv const COUNTERS_GAP: f32 = 12.0
-/// Botón de menos o más con sitio para su tecla.
-priv const HINTED_STEP_WIDTH: f32 = 56.0
+/// Ancho de la columna de teclas de la ayuda, y alto de sus filas.
+priv const KEYS_WIDTH: f32 = 72.0
+priv const KEYS_ROW: f32 = 18.0
 /// Ancho desde el que la cabecera apilada nombra los contadores enteros.
 priv const FULL_COUNTERS_MIN_WIDTH: f32 = 380.0
 /// Lo que monta una célula sobre las vecinas cuando no hay retícula que tape la junta.
@@ -30,9 +31,12 @@ priv const COUNTER_DIGITS: u64 = 4
 /// Ancho del logotipo en la cabecera de la composición apilada.
 priv const HEADER_LOGO_WIDTH: f32 = 100.0
 
-/// Texto del acceso a la presentación, según el sitio que haya.
-priv const HELP: str = "¿qué es esto? i"
-priv const SHORT_HELP: str = "¿?"
+priv const SIZE: str = "tamaño"
+priv const BOARD: str = "TABLERO"
+priv const RUN: str = "SIMULACIÓN"
+priv const HELP: str = "AYUDA"
+/// Teclas que no salen en ningún botón, y lo que hacen.
+priv const KEYS: [(str, str); 3] = [("w a s d", "mover el cursor"), ("e", "pintar la celda"), ("z  x", "cambiar velocidad")]
 
 pub fn draw(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
     match s.screen {
@@ -54,11 +58,11 @@ priv fn game(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
             stacked(s, area, mut v)
         }
         .Panel => v.row("petri", ui.Box { h: .Fill, style: root }) { mut v =>
-            side_panel(petri.layout.PANEL_WIDTH, petri.layout.PANEL_MARGIN, mut v) { w, mut v => full_panel(s, w, mut v) }
+            side_panel(petri.layout.PANEL_WIDTH, petri.layout.PANEL_MARGIN, GROUP_GAP, mut v) { w, mut v => full_panel(s, w, mut v) }
             grid_zone(s, area, .Fill, mut v)
         }
         .ShortPanel => v.row("petri", ui.Box { h: .Fill, style: root }) { mut v =>
-            side_panel(petri.layout.SHORT_PANEL_WIDTH, petri.layout.SHORT_PANEL_MARGIN, mut v) { w, mut v => short_panel(s, w, mut v) }
+            side_panel(petri.layout.SHORT_PANEL_WIDTH, petri.layout.SHORT_PANEL_MARGIN, CONTROL_GAP, mut v) { w, mut v => short_panel(s, w, mut v) }
             grid_zone(s, area, .Fill, mut v)
         }
     }
@@ -67,93 +71,203 @@ priv fn game(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
 
 /// Identidad de Reproducir, que cambia de sitio con la composición.
 priv fn play_id(width: f32, height: f32) -> ui.Id {
-    let group = if petri.layout.arrangement(width, height) == .Stacked { "pila" } else { "panel" }
-    ui.key("petri").child(group).child("marcha").child(PLAY)
+    let root = ui.key("petri")
+    match petri.layout.arrangement(width, height) {
+        .Stacked => root.child("pila").child("marcha").child(PLAY)
+        .ShortPanel => root.child("panel").child("marcha").child(PLAY)
+        .Panel => {
+            let group = root.child("panel").child(RUN)
+            if petri.layout.panel_detail(width, height) == .Plain { group.child("marcha").child(PLAY) } else { group.child(PLAY) }
+        }
+    }
 }
 
 priv fn stacked(s: petri.app.Model, area: petri.layout.Area, mut v: ui.View<petri.app.Msg>) {
     let k = petri.widgets.scale(mut v)
-    let w = area.w
-    let margin = ui.Insets.all(petri.layout.STACK_MARGIN * k)
-    v.col("pila", ui.Box { h: .Fill, gap: petri.layout.STACK_GAP * k, pad: margin }) { mut v =>
+    let (w, gap) = (area.w, petri.layout.STACK_GAP * k)
+    let column = (w - (STACK_COLUMNS - 1.0) * gap) / STACK_COLUMNS
+    let titled = petri.layout.stack_titled(v.width(), v.height())
+    v.col("pila", ui.Box { h: .Fill, gap, pad: ui.Insets.all(petri.layout.STACK_MARGIN * k) }) { mut v =>
         v.row("cabecera", ui.Box { h: .Fixed { pt: petri.layout.HEADER_HEIGHT * k }, gap: COUNTERS_GAP * k, align: .Center }) { mut v =>
             petri.widgets.title(HEADER_LOGO_WIDTH * k, mut v)
             v.space()
-            short_help(mut v)
+            help_button("¿?", "", petri.widgets.control_height(mut v), mut v)
             if v.width() < FULL_COUNTERS_MIN_WIDTH { small_counters(s, "gen", "pob", mut v) } else {
                 small_counters(s, "generación", "población ", mut v)
             }
         }
         grid_zone(s, area, .Fixed { pt: area.h }, mut v)
-        run_row(s, w, mut v)
-        v.row("ajustes", ui.Box { gap: BUTTON_GAP * k }) { mut v =>
-            let half = (w - BUTTON_GAP * k) / 2.0
-            speed_stepper(s, half, mut v)
-            size_stepper(s, half, false, mut v)
+        if titled { petri.widgets.heading(BOARD, w, mut v) }
+        v.row("relleno", ui.Box { gap }) { mut v =>
+            patterns_button(column, "", mut v)
+            random_button(column, "", mut v)
+            clear_button(column, "", mut v)
         }
-        crowded_fill_row(w, mut v)
+        if titled {
+            size_stepper(s, w, column, mut v)
+            petri.widgets.heading(RUN, w, mut v)
+            stacked_run_row(s, column, gap, mut v)
+            speed_stepper(s, w, column, mut v)
+        } else {
+            let button = petri.widgets.control_height(mut v)
+            v.row("ajustes", ui.Box { gap }) { mut v =>
+                size_stepper(s, (w - gap) / 2.0, button, mut v)
+                speed_stepper(s, (w - gap) / 2.0, button, mut v)
+            }
+            stacked_run_row(s, column, gap, mut v)
+        }
+        links_gap(mut v)
     }
 }
 
-/// Columna de controles de `width` con `margin`, a escala 1; `body` recibe el ancho que le queda dentro en pantalla.
-priv fn side_panel(width: f32, margin: f32, mut v: ui.View<petri.app.Msg>, body: |f32, mut ui.View<petri.app.Msg>| -> ()) {
+/// Reproducir en dos columnas y Paso en la tercera.
+priv fn stacked_run_row(s: petri.app.Model, column: f32, gap: f32, mut v: ui.View<petri.app.Msg>) {
+    v.row("marcha", ui.Box { gap }) { mut v =>
+        play_button(s, 2.0 * column + gap, mut v)
+        step_button(column, "N", mut v)
+    }
+}
+
+/// Sitio de los enlaces del proyecto, que pone la página encima.
+priv fn links_gap(mut v: ui.View<petri.app.Msg>) {
+    v.spacer("enlaces", .Fill, .Fixed { pt: petri.layout.links(v.width(), v.height()).h })
+}
+
+/// Columna de controles de `width` con `margin`, separados `gap`, a escala 1; `body` recibe el ancho que le queda
+/// dentro en pantalla.
+priv fn side_panel(
+    width: f32, margin: f32, gap: f32, mut v: ui.View<petri.app.Msg>, body: |f32, mut ui.View<petri.app.Msg>| -> (),
+) {
     let k = petri.widgets.scale(mut v)
-    let box = ui.Box { w: .Fixed { pt: width * k }, h: .Fill, gap: PANEL_GAP * k, pad: ui.Insets.all(margin * k) }
+    let box = ui.Box { w: .Fixed { pt: width * k }, h: .Fill, gap: gap * k, pad: ui.Insets.all(margin * k) }
     v.col("panel", box) { mut v => body((width - 2.0 * margin) * k, mut v) }
 }
 
 priv fn full_panel(s: petri.app.Model, w: f32, mut v: ui.View<petri.app.Msg>) {
+    let detail = petri.layout.panel_detail(v.width(), v.height())
     petri.widgets.title(w, mut v)
     v.col("contadores", ui.Box {}) { mut v =>
-        counter("generación", s.generation, mut v)
-        counter("población", s.grid.population(), mut v)
+        petri.widgets.reading("generación", "generación", four_digits(s.generation), petri.theme.COUNTER_SIZE, mut v)
+        petri.widgets.reading("población", "población", four_digits(s.grid.population()), petri.theme.COUNTER_SIZE, mut v)
     }
-    run_row(s, w, mut v)
-    petri.widgets.caption("ritmo", ["", "generaciones por segundo"], mut v)
-    speeds(s, w, mut v)
-    size_stepper(s, w, true, mut v)
-    fill_row(w, mut v)
-    patterns_button(w, "G", mut v)
+    group(BOARD, detail != .Plain, w, mut v) { mut v => board_controls(s, w, mut v) }
+    group(RUN, detail != .Plain, w, mut v) { mut v => run_controls(s, detail, w, mut v) }
     v.space()
-    petri.widgets.caption("ayuda del cursor", ["w a s d", " mover · ", "e", " editar"], mut v)
-    petri.widgets.caption("ayuda del ritmo", ["z", " más lento · ", "x", " más rápido"], mut v)
-    help_button(HELP, petri.widgets.shown_width(HELP, petri.theme.CAPTION_SIZE, mut v), .Left, mut v)
+    group(HELP, detail == .Full, w, mut v) { mut v =>
+        if detail == .Full { key_list(mut v) }
+        help_button("¿Qué es esto?", "I", w, mut v)
+        links_gap(mut v)
+    }
+}
+
+/// Controles que van juntos, con su título si `titled`.
+priv fn group(title: str, titled: bool, w: f32, mut v: ui.View<petri.app.Msg>, body: |mut ui.View<petri.app.Msg>| -> ()) {
+    v.col(title, ui.Box { gap: CONTROL_GAP * petri.widgets.scale(mut v) }) { mut v =>
+        if titled { petri.widgets.heading(title, w, mut v) }
+        body(mut v)
+    }
+}
+
+/// Lo que prepara la malla.
+priv fn board_controls(s: petri.app.Model, w: f32, mut v: ui.View<petri.app.Msg>) {
+    let gap = CONTROL_GAP * petri.widgets.scale(mut v)
+    let half = (w - gap) / 2.0
+    patterns_button(w, "G", mut v)
+    v.row("relleno", ui.Box { gap }) { mut v =>
+        random_button(half, "R", mut v)
+        clear_button(half, "C", mut v)
+    }
+    v.col("medida", ui.Box { gap: LABEL_GAP * petri.widgets.scale(mut v) }) { mut v =>
+        let now = size_control(s, true, mut v)
+        petri.widgets.wide_stepper(SIZE, now, w, gap, mut v)
+    }
+}
+
+/// Lo que la pone en marcha.
+priv fn run_controls(s: petri.app.Model, detail: petri.layout.PanelDetail, w: f32, mut v: ui.View<petri.app.Msg>) {
+    if detail == .Plain {
+        let gap = CONTROL_GAP * petri.widgets.scale(mut v)
+        let play = (w - gap) * PLAY_SHARE
+        v.row("marcha", ui.Box { gap }) { mut v =>
+            play_button(s, play, mut v)
+            step_button(w - gap - play, "N", mut v)
+        }
+    } else {
+        play_button(s, w, mut v)
+        step_button(w, "N", mut v)
+    }
+    v.col("ritmo", ui.Box { gap: LABEL_GAP * petri.widgets.scale(mut v) }) { mut v =>
+        let now = "${s.generations_per_second()} gen/s"
+        petri.widgets.reading("velocidad actual", "velocidad", now, petri.theme.CAPTION_SIZE, mut v)
+        speeds(s, w, mut v)
+    }
+}
+
+/// Teclas a la izquierda y lo que hacen a la derecha.
+priv fn key_list(mut v: ui.View<petri.app.Msg>) {
+    let k = petri.widgets.scale(mut v)
+    v.col("teclas", ui.Box {}) { mut v =>
+        for i in 0..KEYS.len() {
+            v.row("tecla ${i}", ui.Box { h: .Fixed { pt: KEYS_ROW * k }, align: .Center }) { mut v =>
+                v.row("teclas", ui.Box { w: .Fixed { pt: KEYS_WIDTH * k } }) { mut v =>
+                    petri.widgets.words("letras", KEYS[i].0, petri.theme.CAPTION_SIZE, petri.theme.text(), mut v)
+                }
+                petri.widgets.words("acción", KEYS[i].1, petri.theme.CAPTION_SIZE, petri.theme.muted(), mut v)
+            }
+        }
+    }
 }
 
 priv fn short_panel(s: petri.app.Model, w: f32, mut v: ui.View<petri.app.Msg>) {
     let k = petri.widgets.scale(mut v)
-    let counters = petri.widgets.shown_width("gen 0000", petri.theme.CAPTION_SIZE, mut v)
+    let gap = CONTROL_GAP * k
+    let main = SHORT_MAIN_WIDTH * k
+    let side = w - gap - main
+    let button = petri.widgets.control_height(mut v)
     if v.height() >= petri.layout.SHORT_LOGO_MIN_HEIGHT { petri.widgets.title(w, mut v) }
-    v.row("cabecera", ui.Box { gap: COUNTERS_GAP * k, align: .Center }) { mut v =>
-        size_stepper(s, w - counters - COUNTERS_GAP * k, false, mut v)
-        small_counters(s, "gen", "pob", mut v)
+    v.row("contadores", ui.Box { h: .Fixed { pt: petri.layout.TITLE_HEIGHT * k }, align: .Center }) { mut v =>
+        petri.widgets.caption("generación", ["", "gen ", four_digits(s.generation)], mut v)
+        v.space()
+        petri.widgets.caption("población", ["", "pob ", four_digits(s.grid.population())], mut v)
     }
-    run_row(s, w, mut v)
-    v.row("ajustes", ui.Box { gap: BUTTON_GAP * k }) { mut v =>
-        speed_stepper(s, SHORT_SPEED_WIDTH * k, mut v)
-        patterns_button(w - SHORT_SPEED_WIDTH * k - BUTTON_GAP * k, "", mut v)
+    v.row("relleno", ui.Box { gap }) { mut v =>
+        patterns_button((w - gap) / 2.0, "", mut v)
+        random_button((w - gap) / 2.0, "", mut v)
     }
-    v.row("relleno", ui.Box { gap: BUTTON_GAP * k }) { mut v =>
-        clear_button(SHORT_CLEAR_WIDTH * k, "", mut v)
-        random_button(SHORT_RANDOM_WIDTH * k, "", mut v)
-        short_help(mut v)
+    v.row("medida", ui.Box { gap }) { mut v =>
+        size_stepper(s, main, button, mut v)
+        clear_button(side, "", mut v)
     }
+    v.row("marcha", ui.Box { gap }) { mut v =>
+        play_button(s, main, mut v)
+        step_button(side, "", mut v)
+    }
+    v.row("ritmo", ui.Box { gap }) { mut v =>
+        speed_stepper(s, main, button, mut v)
+        help_button("¿?", "", side, mut v)
+    }
+    v.space()
+    links_gap(mut v)
 }
 
-priv fn help_button(shown: str, w: f32, align: ui.TextAlign, mut v: ui.View<petri.app.Msg>) {
-    petri.widgets.quiet_button("ayuda", shown, "¿Qué es esto? (tecla I)", w, align, .OpenIntro(petri.intro.start_id(v.width(), v.height())), mut v)
+priv fn help_button(shown: str, hint: str, w: f32, mut v: ui.View<petri.app.Msg>) {
+    let open = petri.app.Msg.OpenIntro(petri.intro.start_id(v.width(), v.height()))
+    let label = petri.widgets.ButtonLabel { shown: shown.clone(), hint: hint.clone(), name: "¿Qué es esto? (tecla I)" }
+    petri.widgets.raised_button("ayuda", label, w, open, mut v)
 }
 
-priv fn short_help(mut v: ui.View<petri.app.Msg>) { help_button(SHORT_HELP, petri.widgets.control_height(mut v), .Center, mut v) }
+priv fn size_stepper(s: petri.app.Model, w: f32, button: f32, mut v: ui.View<petri.app.Msg>) {
+    let now = size_control(s, false, mut v)
+    petri.widgets.stepper(SIZE, now, w, button, mut v)
+}
 
 /// Menos o más celdas, con sus teclas si `hinted`. Lo que ahora hay va también en el nombre de los botones, que es
 /// lo que se lee en voz alta.
-priv fn size_stepper(s: petri.app.Model, w: f32, hinted: bool, mut v: ui.View<petri.app.Msg>) {
+priv fn size_control(s: petri.app.Model, hinted: bool, mut v: ui.View<petri.app.Msg>) -> petri.widgets.Stepper {
     let columns: u64 = s.grid.w
     let rows: u64 = s.grid.h
-    let button = (if hinted { HINTED_STEP_WIDTH } else { petri.layout.CONTROL_HEIGHT }) * petri.widgets.scale(mut v)
-    let (less, more) = petri.widgets.stepper_ids("tamaño", mut v)
-    petri.widgets.stepper("tamaño", petri.widgets.Stepper {
+    let (less, more) = petri.widgets.stepper_ids(SIZE, mut v)
+    petri.widgets.Stepper {
         title: "tamaño", value: "${columns}×${rows}"
         less: petri.widgets.ButtonLabel {
             shown: "−", hint: if hinted { "V" } else { "" }, name: "Menos celdas, ahora ${columns} por ${rows} (tecla V)"
@@ -165,15 +279,15 @@ priv fn size_stepper(s: petri.app.Model, w: f32, hinted: bool, mut v: ui.View<pe
             enabled: s.area.more_cells(s.step) is .Some(_)
         }
         more_msg: .MoreCells(.Some(less))
-    }, w, button, mut v)
+    }
 }
 
 /// Las cinco velocidades plegadas en menos y más, donde no caben todas.
-priv fn speed_stepper(s: petri.app.Model, w: f32, mut v: ui.View<petri.app.Msg>) {
+priv fn speed_stepper(s: petri.app.Model, w: f32, button: f32, mut v: ui.View<petri.app.Msg>) {
     let now = s.generations_per_second()
     let (less, more) = petri.widgets.stepper_ids("velocidad", mut v)
     petri.widgets.stepper("velocidad", petri.widgets.Stepper {
-        title: "ritmo", value: "${now}/s"
+        title: "gen/s", value: "${now}"
         less: petri.widgets.ButtonLabel {
             shown: "−", hint: "", name: "Más lento, ahora ${now} generaciones por segundo (tecla Z)", enabled: s.gear > 0
         }
@@ -183,15 +297,7 @@ priv fn speed_stepper(s: petri.app.Model, w: f32, mut v: ui.View<petri.app.Msg>)
             enabled: s.gear + 1 < petri.app.SPEEDS.len()
         }
         more_msg: .Faster(.Some(less))
-    }, w, petri.widgets.control_height(mut v), mut v)
-}
-
-priv fn counter(name: str, value: u64, mut v: ui.View<petri.app.Msg>) {
-    v.row(name, ui.Box { align: .Center }) { mut v =>
-        petri.widgets.words("rótulo", name, petri.theme.CAPTION_SIZE, petri.theme.muted(), mut v)
-        v.space()
-        petri.widgets.words("cifra", four_digits(value), petri.theme.COUNTER_SIZE, petri.theme.text(), mut v)
-    }
+    }, w, button, mut v)
 }
 
 /// Los dos contadores en pequeño, uno sobre otro.
@@ -206,35 +312,6 @@ priv fn four_digits(value: u64) -> str {
     let digits = ""
     std.text.push_u64_pad_start(mut digits, value, COUNTER_DIGITS, std.text.Char('0'))
     digits
-}
-
-priv fn run_row(s: petri.app.Model, w: f32, mut v: ui.View<petri.app.Msg>) {
-    let gap = BUTTON_GAP * petri.widgets.scale(mut v)
-    let play = (w - gap) * PLAY_SHARE
-    v.row("marcha", ui.Box { gap }) { mut v =>
-        play_button(s, play, mut v)
-        step_button(w - gap - play, mut v)
-    }
-}
-
-priv fn fill_row(w: f32, mut v: ui.View<petri.app.Msg>) {
-    let gap = BUTTON_GAP * petri.widgets.scale(mut v)
-    let clear = (w - gap) * CLEAR_SHARE
-    v.row("relleno", ui.Box { gap }) { mut v =>
-        clear_button(clear, "C", mut v)
-        random_button(w - gap - clear, "R", mut v)
-    }
-}
-
-/// Fila única para todo lo que cambia la malla. No deja sitio a las teclas.
-priv fn crowded_fill_row(w: f32, mut v: ui.View<petri.app.Msg>) {
-    let gap = BUTTON_GAP * petri.widgets.scale(mut v)
-    let each = (w - 2.0 * gap) / 3.0
-    v.row("relleno", ui.Box { gap }) { mut v =>
-        clear_button(each, "", mut v)
-        random_button(each, "", mut v)
-        patterns_button(each, "", mut v)
-    }
 }
 
 priv fn clear_button(w: f32, hint: str, mut v: ui.View<petri.app.Msg>) {
@@ -254,8 +331,8 @@ priv fn play_button(s: petri.app.Model, w: f32, mut v: ui.View<petri.app.Msg>) {
     petri.widgets.stamp_button(PLAY, if s.running { "Pausar" } else { "Reproducir" }, "P", w, .TogglePlay, mut v)
 }
 
-priv fn step_button(w: f32, mut v: ui.View<petri.app.Msg>) {
-    petri.widgets.raised_button("paso", petri.widgets.ButtonLabel { shown: "Paso", hint: "N", name: "Paso (tecla N)" }, w, .Step, mut v)
+priv fn step_button(w: f32, hint: str, mut v: ui.View<petri.app.Msg>) {
+    petri.widgets.raised_button("paso", petri.widgets.ButtonLabel { shown: "Paso", hint: hint.clone(), name: "Paso (tecla N)" }, w, .Step, mut v)
 }
 
 priv fn speeds(s: petri.app.Model, w: f32, mut v: ui.View<petri.app.Msg>) {

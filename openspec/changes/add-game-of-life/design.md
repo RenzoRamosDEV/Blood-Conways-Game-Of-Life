@@ -117,14 +117,14 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 
 ### D7. Página contenedora
 
-`index.html` contiene metadatos, los iconos de `brand/`, la vista previa para redes (Open Graph y Twitter), `#surface` con `#back`, `#labels` y `#access`, `#error`, el pie y `<script type="module" src="host.js">`.
+`index.html` contiene metadatos, los iconos de `brand/`, la vista previa para redes (Open Graph y Twitter), `#surface` con `#back`, `#labels` y `#access`, `#error`, los enlaces del proyecto y `<script type="module" src="host.js">`.
 
 - **Pie en HTML estático**: `ui` no crea enlaces.
 - **CSS en línea breve**: el host se monta sobre ese DOM y necesita tamaño, posición y estilos de foco antes de que arranque Blood. Un archivo aparte no aporta nada. No contiene reglas de los controles de Blood.
-- `data-height="auto"` toma el alto de CSS. La página usa `100dvh` repartidos entre `#surface` (`1fr`) y el pie (`auto`). Alto mínimo de `#surface`: 420 px apilado y 245 px en dos columnas, para que 568x320 quepa sin desplazar la página. Los límites se miden sobre el ancho de `#surface`, y 540 px deja margen para la barra de desplazamiento.
+- `data-height="auto"` toma el alto de CSS. `main` ocupa `100dvh` y `#surface`, todo `main`. Alto mínimo: 480 px, o 300 px desde 540 de ancho.
 
 - **Letra**: el host fija las familias del canvas, así que `index.html` declara OpenMono con los nombres `ui-monospace` y `SFMono-Regular`. Safari puede resolver `ui-monospace` por su cuenta y usar la del sistema: se acepta.
-- **Primer dibujo**: un canvas no se repinta cuando llega su letra. La letra se precarga y, si aun así tarda, un pseudoelemento del pie cuyo alto es `(0.6em - 1ch) * 4` pasa a medir 0, `#surface` cambia de alto y el host repinta. Es CSS, sin lógica propia.
+- **Primer dibujo**: un canvas no se repinta cuando llega su letra. La letra se precarga y, si aun así tarda, un pseudoelemento de `main` cuyo alto es `(0.6em - 1ch) * 4` pasa a medir 0, `#surface` cambia de alto y el host repinta. Es CSS, sin lógica propia.
 - **Texto para lectores de pantalla**: el host solo expone los controles. La página repite la presentación en HTML oculto a la vista; si cambia una, hay que cambiar la otra.
 
 ### D8. Identidad y composición
@@ -137,7 +137,7 @@ Contraste WCAG calculado:
 | apagado #A2A2A2 / fondo | 7,76 | Texto normal |
 | apagado / caja #151413 | 7,21 | Tecla de los botones |
 | fondo / sello #E8324C | 4,71 | Texto negro sobre rojo |
-| enlace #FF4258 / fondo | 5,82 | Pie |
+| enlace #FF4258 / fondo | 5,82 | Enlaces del proyecto |
 | sangre #DC1F3A / fondo | 4,05 | Células y adornos, nunca con texto encima |
 | vecina #BA1830 / fondo | 3,07 | Células secundarias de los ejemplos |
 | mancha #3D0F17 / fondo | 1,21 | Solo decorativa |
@@ -147,28 +147,32 @@ Los tests comprueban los pares de texto en reposo, con el puntero encima y al pu
 - El cursor usa doble contorno, texto por fuera y fondo por dentro, para distinguirse sobre células vivas y muertas.
 - La mancha ocupa el 60 % de su celda para no confundirse con una viva ni sin color. En los ejemplos, la protagonista lleva contorno.
 - La velocidad elegida lleva subrayado grueso, además del estado accesible de opción seleccionada.
-- **Logotipo**: `logo` guarda como datos el contorno de `brand/logo-dark.svg`, simplificado. El host solo dibuja trazos y rectángulos (recibe triángulos e imágenes, pero no los pinta) y solo suaviza los lados de los trazos: cada forma es un contorno de pluma redonda sobre un relleno que queda oculto bajo él. Cabe en un canvas. El panel bajo solo tiene sitio para él desde 330 de alto.
+- **Logotipo**: `logo` guarda como datos el contorno de `brand/logo-dark.svg`, simplificado. El host solo dibuja trazos y rectángulos (recibe triángulos e imágenes, pero no los pinta) y solo suaviza los lados de los trazos: cada forma es un contorno de pluma redonda sobre un relleno que queda oculto bajo él. Cabe en un canvas. El panel bajo solo tiene sitio para él desde 386 de alto.
 - **Bordes rasgados**: trazos del color del fondo que muerden el bloque rojo, con una tabla fija de irregularidades. Con azar temblarían.
 - **Letra**: OpenMono 400, a 13, 14, 18 y 20 px a escala 1. Sin radios, sombras ni degradados.
 - **Medida del texto**: Blood supone 0,54 em por carácter y OpenMono mide 0,6; el host recorta lo que no cabe. Cada texto lleva su ancho y `prose` parte los párrafos. Un test recorre todas las pantallas y comprueba que nada se recorta.
 
-**Escala**: textos, controles, márgenes y logotipo crecen juntos, `min(ancho / 1280, alto / 740)` tumbada y `min(ancho / 560, alto / 760)` de pie, entre 1 y 2. La malla no: gana celdas. `ui.web` no tiene escala de interfaz y el zoom de CSS emborronaría el canvas, así que la calcula `layout` y la aplican las piezas. Va en 1/64 porque `ui` guarda así el cuerpo de letra y, si lo redondeara, el texto no cabría en su caja. El pie sigue la misma proporción con CSS.
+**Escala**: textos, controles, márgenes y logotipo crecen juntos, `min(ancho / 1280, alto / 800)` tumbada y `min(ancho / 560, alto / 760)` de pie, entre 1 y 2. La malla no: gana celdas. `ui.web` no tiene escala de interfaz y el zoom de CSS emborronaría el canvas, así que la calcula `layout` y la aplican las piezas. Va en 1/64 porque `ui` guarda así el cuerpo de letra y, si lo redondeara, el texto no cabría en su caja.
 
 Composiciones del juego, según la superficie:
 
 | Composición | Cuándo | Reparto |
 |---|---|---|
-| Panel | Tumbada, ≥ 540 x 600 | Panel de 264 px con todo, a la izquierda de la malla |
-| Panel bajo | Tumbada, ≥ 540 de ancho, < 600 de alto | Panel de 250 px con filas compartidas, contadores abreviados y ritmo plegado en menos y más |
-| Apilada | < 540 de ancho, o de pie | Cabecera, malla y controles; ritmo y tamaño comparten fila, plegados en menos y más |
+| Panel | Tumbada, ≥ 540 x 614 | Panel de 264 px a la izquierda de la malla: contadores, tablero, simulación y ayuda |
+| Panel bajo | Tumbada, ≥ 540 de ancho, < 614 de alto | Panel de 250 px en dos columnas, sin títulos, con el ritmo plegado en menos y más |
+| Apilada | < 540 de ancho, o de pie | Cabecera, malla y controles en tres columnas. Con 740 de alto, los grupos llevan título; con menos, tamaño y ritmo comparten fila |
+
+El panel pone título a los grupos desde 714 de alto y la lista de teclas desde 800. Por debajo de 714, Reproducir y Paso comparten fila.
+
+**Enlaces**: ni `ui` ni el host de `ui.web` saben abrir una URL, así que son HTML real. `petri.layout.links` da el sitio que toda pantalla deja libre y `index.html` repite en CSS sus medidas, cortes y escala, con consultas al tamaño de `main`. Si cambia uno, hay que cambiar el otro. Van fuera de `#surface`, y solo ellos reciben el puntero.
 
 La presentación y la galería, con las medidas divididas por la escala:
 
 | Composición | Cuándo | Presentación | Galería |
 |---|---|---|---|
-| Ancha | ≥ 980 x 640 | Dos columnas, todo a la vista | Tarjetas, cuatro por fila |
-| Alta | ≥ 408 de alto | Pestañas, botón abajo | Lista |
-| Baja | < 408 de alto | Pestañas y botón junto al título | Lista en dos columnas |
+| Ancha | ≥ 980 x 692 | Dos columnas, todo a la vista | Tarjetas, cuatro por fila |
+| Alta | ≥ 460 de alto | Pestañas, botón abajo | Lista |
+| Baja | < 460 de alto | Pestañas y botón junto al título | Lista en dos columnas |
 
 - **Pestañas en vez de desplazamiento**: el host desplaza con la rueda y con Re Pág y Av Pág, pero no arrastrando el dedo.
 - Todos los controles miden al menos 44 px de alto.
@@ -220,7 +224,7 @@ blood run petri.dist.main
 
 - [Blood y `ui` son pre-alpha y pueden cambiar] → Versión fijada y `package.lock` versionado.
 - [La malla mayor puede ir lenta en equipos modestos, con Canvas 2D o en monitores muy grandes] → Un móvil no llega a tantas celdas, y siempre se puede bajar el ritmo o el número de celdas.
-- [`touch-action: none` impide desplazar la página desde `#surface`] → El pie queda siempre visible en parte y permite desplazarla; comprobar en 568x320.
+- [`touch-action: none` impide desplazar la página desde `#surface`] → No hace falta mientras quepa. En pantallas más bajas que el mínimo se permite el desplazamiento vertical, a costa de no dibujar en vertical con el dedo.
 - [Sin autorrepetición, el cursor avanza una celda por pulsación] → Límite del host; se acepta.
 - [Los atajos de una letra pueden chocar con lectores de pantalla o dictado (WCAG 2.1.4)] → Todo es accesible también con Tab y Enter/Espacio; no se añade un ajuste para desactivarlos.
 - [Una pausa aislada del navegador baja la media de un tramo corto a 30 generaciones/s] → No se recuperan generaciones; el ritmo sigue igual después.

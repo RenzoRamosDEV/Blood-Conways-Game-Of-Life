@@ -19,21 +19,33 @@ pub const STACK_GAP: f32 = 8.0
 /// Deja sitio a una barra de desplazamiento clásica en una ventana de 568 de ancho: si el apilado la
 /// hiciera aparecer y ella estrechara la superficie, la página no saldría nunca del apilado.
 priv const PANEL_MIN_WIDTH: f32 = 540.0
-priv const FULL_PANEL_MIN_HEIGHT: f32 = 600.0
+priv const PANEL_MIN_HEIGHT: f32 = 614.0
+/// Altos desde los que el panel tiene sitio para los títulos de sus grupos, y además para la lista de teclas.
+priv const TITLED_PANEL_MIN_HEIGHT: f32 = 714.0
+priv const FULL_PANEL_MIN_HEIGHT: f32 = 800.0
+/// Alto desde el que la pila pone título a sus grupos sin comerse la malla.
+priv const TITLED_STACK_MIN_HEIGHT: f32 = 740.0
 priv const WIDE_PAGE_MIN_WIDTH: f32 = 980.0
-priv const WIDE_PAGE_MIN_HEIGHT: f32 = 640.0
-pub const TALL_PAGE_MIN_HEIGHT: f32 = 408.0
+priv const WIDE_PAGE_MIN_HEIGHT: f32 = 692.0
+pub const TALL_PAGE_MIN_HEIGHT: f32 = 460.0
 /// Alto desde el que el panel bajo tiene sitio para el logotipo.
-pub const SHORT_LOGO_MIN_HEIGHT: f32 = 330.0
+pub const SHORT_LOGO_MIN_HEIGHT: f32 = 386.0
 /// Superficies que llena la interfaz a escala 1, tumbada y de pie.
 priv const LANDSCAPE_WIDTH: f32 = 1280.0
-priv const LANDSCAPE_HEIGHT: f32 = 740.0
+priv const LANDSCAPE_HEIGHT: f32 = 800.0
 priv const PORTRAIT_WIDTH: f32 = 560.0
 priv const PORTRAIT_HEIGHT: f32 = 760.0
 priv const MAX_SCALE: f32 = 2.0
 /// `ui` guarda el cuerpo de letra en 1/64 de punto: con otra escala lo redondearía y el texto no cabría en su caja.
 priv const SCALE_STEPS: f32 = 64.0
+/// Filas de controles de la pila, sin contar la cabecera ni los enlaces, y las que tiene con títulos.
 priv const STACKED_CONTROL_ROWS: f32 = 3.0
+priv const TITLED_CONTROL_ROWS: f32 = 4.0
+priv const TITLES: f32 = 2.0
+/// Alto del título de un grupo.
+pub const TITLE_HEIGHT: f32 = 16.0
+/// Alto de los enlaces del proyecto. Los pone `index.html`, que repite estas medidas en CSS.
+pub const LINKS_HEIGHT: f32 = 44.0
 
 /// Lados de celda que se pueden elegir, de menos a más celdas.
 pub const STEPS: [f32; 6] = [32.0, 24.0, 16.0, 12.0, 8.0, 6.0]
@@ -74,7 +86,7 @@ pub enum PageArrangement {
 
 /// Cuánto crecen textos, controles y márgenes en una superficie más grande de lo que necesitan.
 pub fn scale(width: f32, height: f32) -> f32 {
-    let (w, h) = if height > width { (PORTRAIT_WIDTH, PORTRAIT_HEIGHT) } else { (LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT) }
+    let (w, h) = if height >= width { (PORTRAIT_WIDTH, PORTRAIT_HEIGHT) } else { (LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT) }
     let spare = std.num.clamp(std.num.min(width / w, height / h), 1.0, MAX_SCALE)
     std.f32.floor(spare * SCALE_STEPS) / SCALE_STEPS
 }
@@ -94,13 +106,13 @@ priv fn page_at_rest(width: f32, height: f32) -> PageArrangement {
 pub struct Area { pub w: f32, pub h: f32 }
 
 pub fn arrangement(width: f32, height: f32) -> Arrangement {
-    if width < PANEL_MIN_WIDTH || height > width { return .Stacked }
-    if height < FULL_PANEL_MIN_HEIGHT { .ShortPanel } else { .Panel }
+    if width < PANEL_MIN_WIDTH || height >= width { return .Stacked }
+    if height < PANEL_MIN_HEIGHT { .ShortPanel } else { .Panel }
 }
 
 pub fn grid_area(width: f32, height: f32) -> Area {
     let (beside, around) = match arrangement(width, height) {
-        .Stacked => (2.0 * STACK_MARGIN, stacked_chrome())
+        .Stacked => (2.0 * STACK_MARGIN, stacked_chrome(stack_titled(width, height)))
         .Panel => (PANEL_WIDTH + 2.0 * PANEL_MARGIN, 2.0 * PANEL_MARGIN)
         .ShortPanel => (SHORT_PANEL_WIDTH + 2.0 * SHORT_PANEL_MARGIN, 2.0 * SHORT_PANEL_MARGIN)
     }
@@ -109,9 +121,46 @@ pub fn grid_area(width: f32, height: f32) -> Area {
 }
 
 /// Alto que ocupa todo menos la malla en la composición apilada.
-priv fn stacked_chrome() -> f32 {
-    let gaps = (STACKED_CONTROL_ROWS + 1.0) * STACK_GAP
-    2.0 * STACK_MARGIN + HEADER_HEIGHT + STACKED_CONTROL_ROWS * CONTROL_HEIGHT + gaps
+priv fn stacked_chrome(titled: bool) -> f32 {
+    let (rows, titles) = if titled { (TITLED_CONTROL_ROWS, TITLES) } else { (STACKED_CONTROL_ROWS, 0.0f32) }
+    // Entre la cabecera, la malla, las filas, los títulos y los enlaces.
+    let gaps = (rows + titles + 2.0) * STACK_GAP
+    2.0 * STACK_MARGIN + HEADER_HEIGHT + rows * CONTROL_HEIGHT + titles * TITLE_HEIGHT + LINKS_HEIGHT + gaps
+}
+
+/// Cuánto enseña el panel completo.
+@derive(Copy, Eq, Show)
+pub enum PanelDetail {
+    /// Grupos con título y lista de teclas.
+    Full
+    /// Grupos con título.
+    Titled
+    /// Grupos sin título, y Reproducir y Paso en la misma fila.
+    Plain
+}
+
+pub fn panel_detail(width: f32, height: f32) -> PanelDetail {
+    let rest = height / scale(width, height)
+    if rest >= FULL_PANEL_MIN_HEIGHT { return .Full }
+    if rest >= TITLED_PANEL_MIN_HEIGHT { .Titled } else { .Plain }
+}
+
+/// Si la composición apilada pone título a sus grupos.
+pub fn stack_titled(width: f32, height: f32) -> bool { height / scale(width, height) >= TITLED_STACK_MIN_HEIGHT }
+
+/// Rectángulo de la superficie, en pantalla.
+@derive(Copy, Eq, Show)
+pub struct Spot { pub x: f32, pub y: f32, pub w: f32, pub h: f32 }
+
+/// Sitio que toda pantalla deja libre para los enlaces del proyecto.
+pub fn links(width: f32, height: f32) -> Spot {
+    let k = scale(width, height)
+    let (margin, w) = match arrangement(width, height) {
+        .Stacked => (STACK_MARGIN, width / k - 2.0 * STACK_MARGIN)
+        .Panel => (PANEL_MARGIN, PANEL_WIDTH - 2.0 * PANEL_MARGIN)
+        .ShortPanel => (SHORT_PANEL_MARGIN, SHORT_PANEL_WIDTH - 2.0 * SHORT_PANEL_MARGIN)
+    }
+    Spot { x: margin * k, y: height - (margin + LINKS_HEIGHT) * k, w: w * k, h: LINKS_HEIGHT * k }
 }
 
 /// Si con celdas de lado `cell` se dibujan la retícula y las manchas.
