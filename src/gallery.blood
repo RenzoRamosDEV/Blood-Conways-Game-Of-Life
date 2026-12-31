@@ -1,0 +1,159 @@
+/// Galería de patrones clásicos.
+namespace petri.gallery
+
+priv const ROOT: str = "galería"
+priv const HEADER: str = "cabecera"
+priv const TILE: str = "fila"
+priv const CLOSE: str = "cerrar"
+
+priv const TITLE_SIZE: f32 = 18.0
+priv const CLOSE_WIDTH: f32 = 96.0
+priv const HEADER_GAP: f32 = 8.0
+priv const MAX_WIDTH: f32 = 1040.0
+priv const MAX_LIST_WIDTH: f32 = 560.0
+
+priv const CARD_COLUMNS: u64 = 4
+priv const CARD_GAP: f32 = 16.0
+priv const CARD_PAD: f32 = 16.0
+priv const CARD_PREVIEW_HEIGHT: f32 = 120.0
+priv const CARD_CELL: f32 = 12.0
+
+priv const LIST_COLUMNS: u64 = 1
+priv const SHORT_COLUMNS: u64 = 2
+priv const ROW_GAP: f32 = 4.0
+priv const ROW_PAD: f32 = 8.0
+priv const ROW_PREVIEW_WIDTH: f32 = 44.0
+priv const ROW_PREVIEW_HEIGHT: f32 = 32.0
+priv const ROW_CELL: f32 = 4.0
+priv const TEXT_GAP: f32 = 8.0
+/// Por debajo, la retícula taparía las celdas.
+priv const MIN_RULED_CELL: f32 = 4.5
+priv const ALL_PATTERNS: u64 = petri.patterns.ALL.len()
+
+/// Identidad del control que cierra la galería, que cambia de sitio con la composición.
+pub fn close_id(width: f32, height: f32) -> ui.Id {
+    let root = ui.key(ROOT)
+    let above = match petri.layout.page_arrangement(width, height) {
+        .Wide | .Tall => root
+        .Short => root.child("${TILE} 0")
+    }
+    above.child(HEADER).child(CLOSE)
+}
+
+/// Lo que hace falta para dibujar un patrón: la malla donde iría y quién recibe el foco al cargarlo.
+@derive(Copy)
+priv struct Target { w: petri.grid.Dim, h: petri.grid.Dim, focus: ui.Id }
+
+/// `enter` es el mensaje que vuelve al juego y `focus`, el control que recibe allí el foco.
+pub fn draw(g: petri.grid.Grid, enter: petri.app.Msg, focus: ui.Id, mut v: ui.View<petri.app.Msg>) {
+    let target = Target { w: g.w, h: g.h, focus }
+    let room = v.width() - 2.0 * petri.layout.STACK_MARGIN
+    let box = petri.widgets.full_box(petri.layout.STACK_MARGIN, mut v)
+    match petri.layout.page_arrangement(v.width(), v.height()) {
+        .Wide => v.col(ROOT, ui.Box { gap: CARD_GAP, align: .Center, justify: .Center, ..box }) { mut v =>
+            let w = std.num.min(room, MAX_WIDTH)
+            header(enter, w, mut v)
+            tiles(ALL_PATTERNS, CARD_COLUMNS, CARD_GAP, w, mut v) { i, w, mut v => card(petri.patterns.Choice(i), target, w, mut v) }
+        }
+        .Tall => v.col(ROOT, ui.Box { gap: HEADER_GAP, align: .Center, ..box }) { mut v =>
+            let w = std.num.min(room, MAX_LIST_WIDTH)
+            header(enter, w, mut v)
+            tiles(ALL_PATTERNS, LIST_COLUMNS, ROW_GAP, w, mut v) { i, w, mut v => row(petri.patterns.Choice(i), target, w, mut v) }
+        }
+        // La cabecera ocupa el hueco que dejan siete patrones en dos columnas.
+        .Short => v.col(ROOT, ui.Box { gap: ROW_GAP, justify: .Center, ..box }) { mut v =>
+            tiles(ALL_PATTERNS + 1, SHORT_COLUMNS, ROW_GAP, room, mut v) { i, w, mut v =>
+                if i == 0 { header(enter, w, mut v) } else { row(petri.patterns.Choice(i - 1), target, w, mut v) }
+            }
+        }
+    }
+    petri.widgets.shortcut('g', enter, mut v)
+    v.key(.Escape, .{}, enter)
+}
+
+priv fn header(enter: petri.app.Msg, w: f32, mut v: ui.View<petri.app.Msg>) {
+    v.row(HEADER, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: petri.layout.CONTROL_HEIGHT }, align: .Center }) { mut v =>
+        petri.widgets.words("título", "PATRONES", TITLE_SIZE, petri.theme.text(), mut v)
+        v.space()
+        petri.widgets.raised_button(CLOSE, petri.widgets.ButtonLabel { shown: "Cerrar", hint: "G", name: "Cerrar patrones (tecla G)" }, CLOSE_WIDTH, enter, mut v)
+    }
+}
+
+/// Reparte `count` piezas en filas de `columns`; `body` recibe el número de la pieza y su ancho.
+priv fn tiles(
+    count: u64, columns: u64, gap: f32, w: f32, mut v: ui.View<petri.app.Msg>
+    body: |u64, f32, mut ui.View<petri.app.Msg>| -> (),
+) {
+    let each = (w - gap * (columns - 1).to_f32()) / columns.to_f32()
+    for y in 0..(count + columns - 1) / columns {
+        v.row("${TILE} ${y}", ui.Box { w: .Fixed { pt: w }, gap }) { mut v =>
+            for i in y * columns..std.num.min((y + 1) * columns, count) { body(i, each, mut v) }
+        }
+    }
+}
+
+priv fn card(choice: petri.patterns.Choice, target: Target, w: f32, mut v: ui.View<petri.app.Msg>) {
+    let inner = w - 2.0 * CARD_PAD
+    let box = ui.Box { w: .Fixed { pt: w }, gap: TEXT_GAP, pad: ui.Insets.all(CARD_PAD) }
+    v.col(petri.patterns.ALL[choice].name, tile_box(choice, target, box, mut v)) { mut v =>
+        activate(choice, target, mut v)
+        preview(choice, target, ui.Size.new(inner, CARD_PREVIEW_HEIGHT), CARD_CELL, mut v)
+        texts(choice, target, mut v)
+    }
+}
+
+priv fn row(choice: petri.patterns.Choice, target: Target, w: f32, mut v: ui.View<petri.app.Msg>) {
+    let pad = ui.Insets.xy(ROW_PAD, 0.0)
+    let box = ui.Box { gap: TEXT_GAP, align: .Center, pad, ..ui.Box.fixed(w, petri.layout.CONTROL_HEIGHT) }
+    v.row(petri.patterns.ALL[choice].name, tile_box(choice, target, box, mut v)) { mut v =>
+        activate(choice, target, mut v)
+        preview(choice, target, ui.Size.new(ROW_PREVIEW_WIDTH, ROW_PREVIEW_HEIGHT), ROW_CELL, mut v)
+        v.col("textos", ui.Box { w: .Hug }) { mut v => texts(choice, target, mut v) }
+    }
+}
+
+priv fn Target.takes(t: Target, choice: petri.patterns.Choice) -> bool { petri.patterns.ALL[choice].fits(t.w, t.h) }
+
+/// `box` con el aspecto de un botón, o de una caja inerte si el patrón no cabe.
+priv fn tile_box(choice: petri.patterns.Choice, target: Target, box: ui.Box, mut v: ui.View<petri.app.Msg>) -> ui.Box {
+    let id = v.scope_id().child(petri.patterns.ALL[choice].name)
+    let style = if target.takes(choice) { petri.theme.button(.Raised, id) } else { petri.theme.block(.Raised) }
+    ui.Box { style: v.style(style), ..box }
+}
+
+priv fn activate(choice: petri.patterns.Choice, target: Target, mut v: ui.View<petri.app.Msg>) {
+    v.on_click(.LoadPattern(choice, target.focus))
+    v.describe_label("${petri.patterns.ALL[choice].name}: ${about(choice, target)}")
+    if !target.takes(choice) { v.describe(ui.DISABLED, "") }
+}
+
+priv fn about(choice: petri.patterns.Choice, target: Target) -> str {
+    let pattern = petri.patterns.ALL[choice]
+    if target.takes(choice) { return pattern.about.clone() }
+    let columns: u64 = pattern.room.0
+    let rows: u64 = pattern.room.1
+    "no cabe, pide ${columns} x ${rows}"
+}
+
+priv fn texts(choice: petri.patterns.Choice, target: Target, mut v: ui.View<petri.app.Msg>) {
+    let ink = if target.takes(choice) { petri.theme.text() } else { petri.theme.muted() }
+    petri.widgets.words("nombre", petri.patterns.ALL[choice].name, petri.theme.CONTROL_SIZE, ink, mut v)
+    petri.widgets.words("qué hace", about(choice, target), petri.theme.CAPTION_SIZE, petri.theme.muted(), mut v)
+}
+
+/// El patrón tan grande como quepa en `room`, sin pasar de `max_cell` por celda.
+priv fn preview(
+    choice: petri.patterns.Choice, target: Target, room: ui.Size, max_cell: f32, mut v: ui.View<petri.app.Msg>,
+) {
+    let g = petri.patterns.ALL[choice].cells()
+    let ink = if target.takes(choice) { petri.theme.blood() } else { petri.theme.stain() }
+    let cell = std.num.min(max_cell, std.num.min(room.w / g.w.to_f32(), room.h / g.h.to_f32()))
+    v.col("vista", ui.Box { align: .Center, justify: .Center, ..ui.Box.fixed(room.w, room.h) }) { mut v =>
+        v.canvas("celdas", ui.Size.new(cell * g.w.to_f32(), cell * g.h.to_f32())) { mut c, _ =>
+            for y in 0..g.h {
+                for x in 0..g.w { if g.get(x, y) { petri.cells.block(x, y, cell, ink, mut c) } }
+            }
+            if cell >= MIN_RULED_CELL { petri.cells.lines(g, cell, mut c) }
+        }
+    }
+}

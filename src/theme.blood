@@ -66,8 +66,8 @@ pub fn button(tone: Tone, focus_for: ui.Id) -> ui.Style {
     }
 }
 
-/// Fondo de una palabra destacada en rojo.
-pub fn stamp_block() -> ui.Style { ui.Style { bg: .Some(stamp()) } }
+/// Bloque que no reacciona, del color de un botón.
+pub fn block(tone: Tone) -> ui.Style { ui.Style { bg: .Some(fill(tone)) } }
 
 /// Marco de una caja, sin relleno.
 pub fn frame() -> ui.Style { ui.Style { border_w: 1.0, border: .Some(hairline()) } }

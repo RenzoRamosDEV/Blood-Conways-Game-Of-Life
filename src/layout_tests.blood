@@ -8,10 +8,10 @@ priv fn chosen(width: f32, height: f32) -> (u64, u64) {
     (cols, rows)
 }
 
-test "the arrangement changes at 540 wide and at 500 high" {
+test "the arrangement changes at 540 wide and at 590 high" {
     assert arrangement(539.0, 800.0) == .Stacked
-    assert arrangement(540.0, 500.0) == .Panel
-    assert arrangement(540.0, 439.0) == .ShortPanel
+    assert arrangement(540.0, 590.0) == .Panel
+    assert arrangement(540.0, 589.0) == .ShortPanel
     assert arrangement(539.0, 300.0) == .Stacked
 }
 
@@ -61,10 +61,10 @@ test "a point maps to the cell that contains it, also outside the grid" {
     assert cell_at(-0.1, -16.1, 16.0) == petri.stroke.Cell { x: -1, y: -2 }
 }
 
-test "the intro shows everything at once from 980x640 and shares its header below 400 high" {
-    assert intro_arrangement(980.0, 640.0) == .Wide
-    assert intro_arrangement(979.0, 640.0) == .Tall
-    assert intro_arrangement(980.0, 639.0) == .Tall
-    assert intro_arrangement(320.0, 400.0) == .Tall
-    assert intro_arrangement(1280.0, 399.0) == .Short
+test "the intro and the gallery are roomy from 980x640 and tight below 408 high" {
+    assert page_arrangement(980.0, 640.0) == .Wide
+    assert page_arrangement(979.0, 640.0) == .Tall
+    assert page_arrangement(980.0, 639.0) == .Tall
+    assert page_arrangement(320.0, 408.0) == .Tall
+    assert page_arrangement(1280.0, 407.0) == .Short
 }

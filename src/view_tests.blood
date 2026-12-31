@@ -84,7 +84,7 @@ test "the cursor has an outer outline in text colour and an inner one in backgro
 }
 
 priv const SCREENS: [(f32, f32); 6] = [
-    (1280.0, 740.0), (540.0, 500.0), (540.0, 245.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
+    (1280.0, 740.0), (540.0, 590.0), (540.0, 245.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
 ]
 
 /// Control accionable tal como lo recibe un lector de pantalla.
@@ -126,33 +126,39 @@ priv fn grid_name_of(mut s: Stage) -> str {
     ""
 }
 
-priv const PANEL_NAMES: [str; 9] = [
+priv const PANEL_NAMES: [str; 10] = [
     "Reproducir (tecla P)", "Paso (tecla N)", "2 generaciones por segundo", "5 generaciones por segundo",
     "10 generaciones por segundo", "20 generaciones por segundo", "30 generaciones por segundo",
-    "Limpiar (tecla C)", "Aleatorio (tecla R)",
+    "Limpiar (tecla C)", "Aleatorio (tecla R)", "Patrones (tecla G)",
 ]
 
 priv const HELP_NAME: str = "¿Qué es esto? (tecla I)"
 
-test "beside the grid, Tab visits the panel from top to bottom and then the grid" {
-    for (width, height) in [SCREENS[0], SCREENS[2]] {
-        let s = stage(width, height)
-        let order = tab_order(mut s)
-        assert order.len() == 11
-        let help = if height < 500.0 { 0u64 } else { 9 }
-        assert order[help].name == HELP_NAME
-        for i in 0..9u64 { assert order[if i < help { i } else { i + 1 }].name == PANEL_NAMES[i] }
-        assert order[10].name.starts_with("Malla")
-    }
+/// Nombres de `order` sin la malla, cuyo nombre cambia.
+priv fn names_of(order: Vec<Control>) -> Vec<str> {
+    let names: Vec<str> = []
+    for control in order { names.push(if control.name.starts_with("Malla") { "Malla" } else { control.name.clone() }) }
+    names
 }
 
-test "stacked, Tab visits the header, the grid and then the controls" {
-    let s = stage(320.0, 420.0)
-    let order = tab_order(mut s)
-    assert order.len() == 11
-    assert order[0].name == HELP_NAME
-    assert order[1].name.starts_with("Malla")
-    for i in 0..9u64 { assert order[i + 2].name == PANEL_NAMES[i] }
+test "Tab follows the visual order in every arrangement" {
+    let panel = stage(1280.0, 740.0)
+    let expected: Vec<str> = []
+    for name in PANEL_NAMES { expected.push(name.clone()) }
+    expected.push(HELP_NAME.clone())
+    expected.push("Malla")
+    assert names_of(tab_order(mut panel)) == expected
+
+    let short = stage(540.0, 245.0)
+    let expected: Vec<str> = [PANEL_NAMES[9].clone(), HELP_NAME.clone()]
+    for i in 0..9u64 { expected.push(PANEL_NAMES[i].clone()) }
+    expected.push("Malla")
+    assert names_of(tab_order(mut short)) == expected
+
+    let stacked = stage(320.0, 420.0)
+    let expected: Vec<str> = [HELP_NAME.clone(), "Malla"]
+    for name in PANEL_NAMES { expected.push(name.clone()) }
+    assert names_of(tab_order(mut stacked)) == expected
 }
 
 test "every control is at least 44 high and inside the surface, without overlaps" {
@@ -230,9 +236,9 @@ test "every shortcut works in lower and upper case without focus" {
         press_letter(mut s, 'p' - shift)
         assert s.model.running
         press_letter(mut s, 'r' - shift)
-        assert s.model.generation == 0 && petri.testing.living(s.model.grid) > 100
+        assert s.model.generation == 0 && petri.grid.Grid.population(s.model.grid) > 100
         press_letter(mut s, 'c' - shift)
-        assert petri.testing.living(s.model.grid) == 0 && !s.model.running
+        assert petri.grid.Grid.population(s.model.grid) == 0 && !s.model.running
     }
 }
 
@@ -287,7 +293,7 @@ test "a press and release without moving toggles only that cell, once" {
         point_at(mut s, .Down, 5.0, 3.0)
         point_at(mut s, .Up, 5.0, 3.0)
         assert s.model.grid.get(5, 3) == expected
-        assert petri.testing.living(s.model.grid) == (if expected { 1 } else { 0 })
+        assert petri.grid.Grid.population(s.model.grid) == (if expected { 1 } else { 0 })
     }
 }
 
@@ -301,7 +307,7 @@ test "the corners of the grid map to the first and last cells" {
     point_at(mut s, .Down, last_x.to_f32() + 0.4, last_y.to_f32() + 0.4)
     point_at(mut s, .Up, last_x.to_f32() + 0.4, last_y.to_f32() + 0.4)
     assert s.model.grid.get(last_x, last_y)
-    assert petri.testing.living(s.model.grid) == 2
+    assert petri.grid.Grid.population(s.model.grid) == 2
 }
 
 test "a drag that leaves the grid does not paint the edge nor the opposite side" {
@@ -311,7 +317,7 @@ test "a drag that leaves the grid does not paint the edge nor the opposite side"
     point_at(mut s, .Move, -4.0, 6.0)
     point_at(mut s, .Up, -4.0, 6.0)
     for x in 0..=2u64 { assert s.model.grid.get(x, 0) }
-    assert petri.testing.living(s.model.grid) == 3
+    assert petri.grid.Grid.population(s.model.grid) == 3
 }
 
 test "a system cancel ends the stroke and keeps what was painted" {
@@ -320,7 +326,7 @@ test "a system cancel ends the stroke and keeps what was painted" {
     point_at(mut s, .Move, 3.0, 1.0)
     s.scene.input_with(mut s.model, .Cancel, draw, petri.app.on)
     point_at(mut s, .Move, 9.0, 1.0)
-    assert petri.testing.living(s.model.grid) == 3
+    assert petri.grid.Grid.population(s.model.grid) == 3
 }
 
 test "Enter and Space toggle the cursor cell of the focused grid" {
@@ -332,7 +338,7 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
         press(mut s, key, .{})
         assert s.model.grid.get(x, y)
         press(mut s, key, .{})
-        assert petri.testing.living(s.model.grid) == 0
+        assert petri.grid.Grid.population(s.model.grid) == 0
     }
 }
 
@@ -345,12 +351,17 @@ test "names and keys stay inside their button, clear of its torn edge" {
             let button = s.scene.rect_of(id) ?? ui.Rect.zero()
             let name = s.scene.rect_of(id.child("texto").child("nombre")) ?? ui.Rect.zero()
             let letter = s.scene.rect_of(id.child("texto").child("tecla")) ?? ui.Rect.zero()
-            assert name.w > 0.0 && letter.w > 0.0
-            assert name.x >= button.x + 4.0 && letter.x + letter.w <= button.x + button.w - 4.0
+            let end = if letter.w > 0.0 { letter.x + letter.w } else { name.x + name.w }
+            assert name.w > 0.0
+            assert name.x >= button.x + 4.0 && end <= button.x + button.w - 4.0
         }
     }
 }
 
+/// El ancho mínimo de la galería baja, a dos columnas, es el del panel: por debajo la página da más alto.
+priv const GALLERY_SCREENS: [(f32, f32); 6] = [
+    (1280.0, 740.0), (980.0, 640.0), (979.0, 700.0), (540.0, 245.0), (320.0, 420.0), (390.0, 760.0),
+]
 priv const INTRO_SCREENS: [(f32, f32); 7] = [
     (1280.0, 740.0), (980.0, 640.0), (979.0, 700.0), (540.0, 245.0), (320.0, 420.0), (390.0, 760.0), (320.0, 399.0),
 ]
@@ -453,4 +464,117 @@ test "changing screen moves the focus to its main control" {
         press_letter(mut s, 'i')
         assert control(s, s.scene.focused()).name == "Volver (tecla E)"
     }
+}
+
+priv fn gallery_stage(width: f32, height: f32) -> Stage {
+    let model = model_for(width, height)
+    model.screen = .Gallery
+    open(width, height, move model)
+}
+
+/// Todos los controles que recibe un lector de pantalla, también los desactivados.
+priv fn all_controls(s: Stage) -> Vec<Control> {
+    let out: Vec<Control> = []
+    for id in s.scene.slab.v.decl.id {
+        if s.scene.a11y.node(id) is .Some(node) && node.role is .Button { out.push(control(s, id)) }
+    }
+    out
+}
+
+test "the gallery offers every pattern that fits, and a way back" {
+    let s = gallery_stage(1280.0, 740.0)
+    assert names_in_tab_order(mut s) == [
+        "Cerrar patrones (tecla G)", "planeador: viaja en diagonal", "nave ligera: cruza en horizontal"
+        "púlsar: late cada 3 pasos", "pentadecatlón: late cada 15 pasos", "r-pentominó: cinco celdas, mucho caos"
+        "bellota: siete celdas, más caos", "cañón de gosper: dispara cada 30 pasos"
+    ]
+}
+
+test "a pattern that does not fit is disabled and says what it needs" {
+    let s = gallery_stage(320.0, 420.0)
+    let disabled: Vec<str> = []
+    for control in all_controls(s) {
+        if control.flags & ui.DISABLED != 0 { disabled.push(control.name.clone()) }
+    }
+    assert disabled == ["púlsar: no cabe, pide 16 x 16", "cañón de gosper: no cabe, pide 40 x 26"]
+    for name in names_in_tab_order(mut s) { assert !name.contains("no cabe") }
+}
+
+test "every gallery control is at least 44 high and inside the surface, without overlaps" {
+    for (width, height) in GALLERY_SCREENS {
+        let s = gallery_stage(width, height)
+        let controls = all_controls(s)
+        assert controls.len() == 8
+        for i in 0..8u64 {
+            let r = controls[i].at
+            assert r.h >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
+            for j in 0..i { assert !overlaps(r, controls[j].at) }
+        }
+        for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
+    }
+}
+
+test "a click loads the pattern, unless it does not fit" {
+    let s = gallery_stage(320.0, 420.0)
+    let before = s.model.grid.clone()
+    click(mut s, "púlsar: no cabe, pide 16 x 16")
+    assert s.model.screen == .Gallery && s.model.grid == before
+    click(mut s, "planeador: viaja en diagonal")
+    assert s.model.screen == .Game && s.model.grid == petri.patterns.ALL[0].centred(before.w, before.h)
+}
+
+priv fn click(mut s: Stage, name: str) {
+    for control in all_controls(s) {
+        if control.name != name { continue }
+        let (x, y) = (control.at.x + control.at.w / 2.0, control.at.y + control.at.h / 2.0)
+        s.scene.input_with(mut s.model, .Down { x, y }, draw, petri.app.on)
+        s.scene.input_with(mut s.model, .Up { x, y }, draw, petri.app.on)
+        render(mut s)
+        return
+    }
+    assert false
+}
+
+test "G opens and closes the gallery, Escape closes it, and no other shortcut works there" {
+    let s = stage(1280.0, 740.0)
+    let grid = s.model.grid.clone()
+    press_letter(mut s, 'g')
+    assert s.model.screen == .Gallery
+    for letter in std.bytes.of_str("pncrzxwasdeiPNCRZXWASDEI") { press_letter(mut s, letter) }
+    assert s.model.screen == .Gallery && s.model.grid == grid && s.model.generation == 0
+    press_letter(mut s, 'G')
+    assert s.model.screen == .Game
+    press_letter(mut s, 'g')
+    press(mut s, .Escape, .{})
+    assert s.model.screen == .Game && s.model.grid == grid
+}
+
+test "opening and closing the gallery moves the focus" {
+    for (width, height) in SCREENS {
+        let s = stage(width, height)
+        s.model.focused = true
+        press_letter(mut s, 'g')
+        assert control(s, s.scene.focused()).name == "Cerrar patrones (tecla G)"
+        press_letter(mut s, 'g')
+        assert control(s, s.scene.focused()).name == "Reproducir (tecla P)"
+    }
+}
+
+test "the population shown follows every change of the grid" {
+    let s = stage(1280.0, 740.0)
+    assert shows(s, "0005")
+    press_letter(mut s, 'n')
+    assert shows(s, "0006")
+    press_letter(mut s, 'c')
+    press_letter(mut s, 'e')
+    assert s.model.grid.population() == 1 && shows(s, "0001")
+    press_letter(mut s, 'r')
+    let digits = ""
+    std.text.push_u64_pad_start(mut digits, s.model.grid.population(), 4, std.text.Char('0'))
+    assert shows(s, digits)
+}
+
+/// Si `text` aparece entre los textos declarados.
+priv fn shows(s: Stage, text: str) -> bool {
+    std.text.from_utf8_lossy(s.scene.slab.v.decl.bytes.view_of()).contains(text)
 }

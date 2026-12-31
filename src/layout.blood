@@ -14,10 +14,10 @@ pub const STACK_GAP: f32 = 8.0
 /// Deja sitio a una barra de desplazamiento clásica en una ventana de 568 de ancho: si el apilado la
 /// hiciera aparecer y ella estrechara la superficie, la página no saldría nunca del apilado.
 priv const PANEL_MIN_WIDTH: f32 = 540.0
-priv const FULL_PANEL_MIN_HEIGHT: f32 = 500.0
-priv const WIDE_INTRO_MIN_WIDTH: f32 = 980.0
-priv const WIDE_INTRO_MIN_HEIGHT: f32 = 640.0
-priv const TALL_INTRO_MIN_HEIGHT: f32 = 400.0
+priv const FULL_PANEL_MIN_HEIGHT: f32 = 590.0
+priv const WIDE_PAGE_MIN_WIDTH: f32 = 980.0
+priv const WIDE_PAGE_MIN_HEIGHT: f32 = 640.0
+priv const TALL_PAGE_MIN_HEIGHT: f32 = 408.0
 priv const STACKED_CONTROL_ROWS: f32 = 3.0
 priv const TARGET_CELL: f32 = 16.0
 priv const MIN_CELLS: u64 = 8
@@ -35,7 +35,7 @@ pub enum Arrangement {
 }
 
 @derive(Copy, Eq, Show)
-pub enum IntroArrangement {
+pub enum PageArrangement {
     /// Todo a la vista, en dos columnas.
     Wide
     /// Una columna con el contenido en pestañas.
@@ -44,9 +44,9 @@ pub enum IntroArrangement {
     Short
 }
 
-pub fn intro_arrangement(width: f32, height: f32) -> IntroArrangement {
-    if height < TALL_INTRO_MIN_HEIGHT { return .Short }
-    if width < WIDE_INTRO_MIN_WIDTH || height < WIDE_INTRO_MIN_HEIGHT { .Tall } else { .Wide }
+pub fn page_arrangement(width: f32, height: f32) -> PageArrangement {
+    if height < TALL_PAGE_MIN_HEIGHT { return .Short }
+    if width < WIDE_PAGE_MIN_WIDTH || height < WIDE_PAGE_MIN_HEIGHT { .Tall } else { .Wide }
 }
 
 /// Espacio disponible para la malla.

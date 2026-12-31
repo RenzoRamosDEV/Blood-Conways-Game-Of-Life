@@ -31,48 +31,48 @@ test "each of the eight positions counts as a neighbour" {
 }
 
 test "an isolated block is stable" {
-    let block = petri.testing.parse(["....", ".##.", ".##.", "...."])
+    let block = petri.grid.parse(["....", ".##.", ".##.", "...."])
     assert step(block) == block
 }
 
 test "a blinker rotates after one step and returns after two" {
-    let flat = petri.testing.parse([".....", ".....", ".###.", ".....", "....."])
-    let tall = petri.testing.parse([".....", "..#..", "..#..", "..#..", "....."])
+    let flat = petri.grid.parse([".....", ".....", ".###.", ".....", "....."])
+    let tall = petri.grid.parse([".....", "..#..", "..#..", "..#..", "....."])
     assert step(flat) == tall
     assert step(tall) == flat
 }
 
 test "a glider moves one column and one row in four steps" {
-    let glider = petri.testing.parse([".#....", "..#...", "###...", "......", "......", "......"])
-    let moved = petri.testing.parse(["......", "..#...", "...#..", ".###..", "......", "......"])
+    let glider = petri.grid.parse([".#....", "..#...", "###...", "......", "......", "......"])
+    let moved = petri.grid.parse(["......", "..#...", "...#..", ".###..", "......", "......"])
     assert step(step(step(step(glider)))) == moved
 }
 
 test "a blinker across the left and right edges wraps" {
-    let flat = petri.testing.parse([".....", ".....", "##..#", ".....", "....."])
-    let tall = petri.testing.parse([".....", "#....", "#....", "#....", "....."])
+    let flat = petri.grid.parse([".....", ".....", "##..#", ".....", "....."])
+    let tall = petri.grid.parse([".....", "#....", "#....", "#....", "....."])
     assert step(flat) == tall
     assert step(tall) == flat
 }
 
 test "a blinker across the top and bottom edges wraps" {
-    let tall = petri.testing.parse(["..#..", "..#..", ".....", ".....", "..#.."])
-    let flat = petri.testing.parse([".###.", ".....", ".....", ".....", "....."])
+    let tall = petri.grid.parse(["..#..", "..#..", ".....", ".....", "..#.."])
+    let flat = petri.grid.parse([".###.", ".....", ".....", ".....", "....."])
     assert step(tall) == flat
     assert step(flat) == tall
 }
 
 test "a block on the four corners is stable" {
-    let corners = petri.testing.parse(["#..#", "....", "....", "#..#"])
+    let corners = petri.grid.parse(["#..#", "....", "....", "#..#"])
     assert step(corners) == corners
 }
 
 test "the only cell of a 1x1 grid counts itself eight times and dies" {
-    assert step(petri.testing.parse(["#"])) == petri.testing.parse(["."])
+    assert step(petri.grid.parse(["#"])) == petri.grid.parse(["."])
 }
 
 test "a single cell in one row survives and gives birth to both sides" {
-    assert step(petri.testing.parse(["..#.."])) == petri.testing.parse([".###."])
+    assert step(petri.grid.parse(["..#.."])) == petri.grid.parse([".###."])
 }
 
 test "a rectangular grid keeps its dimensions" {
@@ -81,15 +81,15 @@ test "a rectangular grid keeps its dimensions" {
 }
 
 test "a step is repeatable and leaves its input untouched" {
-    let input = petri.testing.parse([".....", ".....", ".###.", ".....", "....."])
+    let input = petri.grid.parse([".....", ".....", ".###.", ".....", "....."])
     let before = input.clone()
     assert step(input) == step(input)
     assert input == before
 }
 
 test "only cells that were alive and no longer are have died" {
-    let before = petri.testing.parse(["##.", "...", "..."])
-    let after = petri.testing.parse(["#..", "#..", "..."])
-    assert died(before, after) == petri.testing.parse([".#.", "...", "..."])
-    assert died(before, before) == petri.testing.parse(["...", "...", "..."])
+    let before = petri.grid.parse(["##.", "...", "..."])
+    let after = petri.grid.parse(["#..", "#..", "..."])
+    assert died(before, after) == petri.grid.parse([".#.", "...", "..."])
+    assert died(before, before) == petri.grid.parse(["...", "...", "..."])
 }

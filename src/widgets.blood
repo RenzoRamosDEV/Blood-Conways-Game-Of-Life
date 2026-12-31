@@ -29,6 +29,11 @@ pub fn words(key: str, text: str, size: f32, ink: ui.Color, mut v: ui.View<petri
     v.text_box(key, text, .Fixed { pt: width }, .Hug, v.style(petri.theme.label(size, ink, .Left)))
 }
 
+/// Caja que cubre toda la superficie con el fondo de Petri y deja `margin` por dentro.
+pub fn full_box(margin: f32, mut v: ui.View<petri.app.Msg>) -> ui.Box {
+    ui.Box { h: .Fill, pad: ui.Insets.all(margin), style: v.style(ui.Style { bg: .Some(petri.theme.ground()) }) }
+}
+
 /// Botón principal: sello rojo de bordes rasgados.
 pub fn stamp_button(
     key: str, name: str, letter: str, w: f32, msg: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
@@ -46,22 +51,30 @@ pub fn stamp_button(
 /// Palabra en negro sobre un sello rojo que sobresale `bleed` por cada lado.
 pub fn stamp_word(key: str, word: str, size: f32, bleed: f32, mut v: ui.View<petri.app.Msg>) {
     let box = ui.Size.new(petri.theme.text_width(word, size) + 2.0 * bleed, size + 2.0 * bleed)
-    let style = v.style(petri.theme.stamp_block())
+    let style = v.style(petri.theme.block(.Stamp))
     v.stack(key, ui.Box { style, ..ui.Box.fixed(box.w, box.h) }) { mut v =>
         v.canvas("borde", box) { mut c, _ => petri.ink.torn_edges(petri.theme.ground(), mut c) }
         v.text_box("palabra", word, .Fill, .Fill, v.style(petri.theme.label(size, petri.theme.name_ink(.Stamp), .Center)))
     }
 }
 
+/// Texto de un botón, tecla que se muestra a su lado y nombre accesible.
+pub struct ButtonLabel {
+    pub shown: str
+    /// Vacía si no hay sitio para ella.
+    pub hint: str
+    pub name: str
+}
+
 /// Botón secundario: caja plana.
 pub fn raised_button(
-    key: str, name: str, letter: str, w: f32, msg: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
+    key: str, label: ButtonLabel, w: f32, msg: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
 ) {
     let style = v.style(petri.theme.button(.Raised, v.scope_id().child(key)))
     v.stack(key, ui.Box { style, ..ui.Box.fixed(w, petri.layout.CONTROL_HEIGHT) }) { mut v =>
         v.on_click(msg)
-        v.describe_label("${name} (tecla ${letter})")
-        button_text(std.text.ascii_lower_str(name), std.text.ascii_lower_str(letter), .Raised, mut v)
+        v.describe_label(label.name)
+        button_text(std.text.ascii_lower_str(label.shown), std.text.ascii_lower_str(label.hint), .Raised, mut v)
     }
 }
 
@@ -70,7 +83,7 @@ priv fn button_text(name: str, letter: str, tone: petri.theme.Tone, mut v: ui.Vi
     let box = ui.Box { h: .Fill, gap: HINT_GAP, align: .Center, justify: .Center }
     v.row("texto", box) { mut v =>
         words("nombre", name, petri.theme.CONTROL_SIZE, petri.theme.name_ink(tone), mut v)
-        words("tecla", letter, petri.theme.CONTROL_SIZE, petri.theme.hint_ink(tone), mut v)
+        if !letter.is_empty() { words("tecla", letter, petri.theme.CONTROL_SIZE, petri.theme.hint_ink(tone), mut v) }
     }
 }
 

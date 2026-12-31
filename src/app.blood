@@ -18,6 +18,8 @@ pub enum Screen {
     /// Presentación; `reopened` si se abrió desde el juego.
     Intro { reopened: bool }
     Game
+    /// Galería de patrones.
+    Gallery
 }
 
 /// Páginas de la presentación donde no cabe entera.
@@ -33,6 +35,10 @@ pub enum Msg {
     /// Vuelve a la presentación, con el foco igual que en `EnterGame`.
     OpenIntro(ui.Id)
     ShowPage(Page)
+    /// Abre la galería, con el foco igual que en `EnterGame`.
+    OpenGallery(ui.Id)
+    /// Vuelve al juego con ese patrón, si cabe, y el foco igual que en `EnterGame`.
+    LoadPattern(petri.patterns.Choice, ui.Id)
     TogglePlay
     Step
     /// Avance programado; solo vale mientras su época sea la del modelo.
@@ -94,10 +100,20 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             move_focus(s, focus, mut cmds)
         }
         .OpenIntro(focus) => {
-            open_intro(mut s)
+            s.page = .About
+            leave_game(mut s, .Intro { reopened: true })
             move_focus(s, focus, mut cmds)
         }
         .ShowPage(page) => s.page = page
+        .OpenGallery(focus) => {
+            leave_game(mut s, .Gallery)
+            move_focus(s, focus, mut cmds)
+        }
+        .LoadPattern(choice, focus) => if petri.patterns.ALL[choice].fits(s.grid.w, s.grid.h) {
+            restart(mut s, petri.patterns.ALL[choice].centred(s.grid.w, s.grid.h))
+            s.screen = .Game
+            move_focus(s, focus, mut cmds)
+        }
         .TogglePlay => toggle_play(mut s, mut cmds)
         .Step => {
             pause(mut s)
@@ -131,11 +147,10 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 /// Sin foco previo no lo da: el host dibujaría el anillo pero no le mandaría las teclas.
 priv fn move_focus(s: Model, to: ui.Id, mut cmds: ui.Cmds<Msg>) { if s.focused { cmds.focus(to) } }
 
-priv fn open_intro(mut s: Model) {
+priv fn leave_game(mut s: Model, to: Screen) {
     pause(mut s)
     s.stroke = .None
-    s.page = .About
-    s.screen = .Intro { reopened: true }
+    s.screen = to
 }
 
 /// Patrón pequeño que evoluciona durante muchas generaciones.

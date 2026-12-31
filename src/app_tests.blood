@@ -29,7 +29,7 @@ priv fn running() -> Model {
 test "the app opens paused at zero with the R-pentomino in the centre" {
     let s = Model.new(8, 9, false)
     assert !s.running && s.generation == 0
-    assert s.grid == petri.testing.parse([
+    assert s.grid == petri.grid.parse([
         "........", "........", "........", "....##..", "...##...", "....#...", "........", "........", "........",
     ])
 }
@@ -169,7 +169,7 @@ test "clear empties the grid, pauses and resets the counter" {
     let s = at_generation_25(true)
     let stale = s.epoch
     assert send(mut s, .Clear) is .None
-    assert petri.testing.living(s.grid) == 0
+    assert petri.grid.Grid.population(s.grid) == 0
     assert !s.running && s.generation == 0
     assert send(mut s, .Tick(stale)) is .None
     assert s.generation == 0
@@ -199,7 +199,7 @@ priv fn cell(x: i64, y: i64) -> petri.stroke.Cell { petri.stroke.Cell { x, y } }
 /// Modelo en pausa con la malla dibujada en `rows`.
 priv fn drawn(rows: [str]) -> Model {
     let s = paused()
-    s.grid = petri.testing.parse(rows)
+    s.grid = petri.grid.parse(rows)
     s
 }
 
@@ -212,21 +212,21 @@ priv fn drag(mut s: Model, start: petri.stroke.Cell, end: petri.stroke.Cell) {
 test "a stroke from a dead cell draws every cell it crosses" {
     let s = drawn([".#.#."])
     drag(mut s, cell(0, 0), cell(4, 0))
-    assert s.grid == petri.testing.parse(["#####"])
+    assert s.grid == petri.grid.parse(["#####"])
 }
 
 test "a stroke from a live cell erases every cell it crosses" {
     let s = drawn(["#.#.#"])
     drag(mut s, cell(0, 0), cell(4, 0))
-    assert s.grid == petri.testing.parse(["....."])
+    assert s.grid == petri.grid.parse(["....."])
 }
 
 test "a press without moving toggles its cell once" {
     let s = drawn(["..."])
     drag(mut s, cell(1, 0), cell(1, 0))
-    assert s.grid == petri.testing.parse([".#."])
+    assert s.grid == petri.grid.parse([".#."])
     drag(mut s, cell(1, 0), cell(1, 0))
-    assert s.grid == petri.testing.parse(["..."])
+    assert s.grid == petri.grid.parse(["..."])
 }
 
 test "a stroke has no gaps between moves nor before the release" {
@@ -234,7 +234,7 @@ test "a stroke has no gaps between moves nor before the release" {
     let _ = send(mut s, .StrokeStart(cell(0, 0)))
     let _ = send(mut s, .StrokeMove(cell(3, 3)))
     let _ = send(mut s, .StrokeEnd(cell(0, 3)))
-    assert s.grid == petri.testing.parse(["#...", ".#..", "..#.", "####"])
+    assert s.grid == petri.grid.parse(["#...", ".#..", "..#.", "####"])
 }
 
 test "a stroke that leaves the grid and returns only paints what it crosses" {
@@ -243,11 +243,11 @@ test "a stroke that leaves the grid and returns only paints what it crosses" {
     let _ = send(mut s, .StrokeMove(cell(6, 0)))
     let _ = send(mut s, .StrokeMove(cell(6, 2)))
     let _ = send(mut s, .StrokeMove(cell(4, 2)))
-    assert s.grid == petri.testing.parse(["...##", ".....", "....#"])
+    assert s.grid == petri.grid.parse(["...##", ".....", "....#"])
     let _ = send(mut s, .StrokeMove(cell(4, 5)))
     let _ = send(mut s, .StrokeMove(cell(-2, 5)))
     let _ = send(mut s, .StrokeMove(cell(-2, -3)))
-    assert s.grid == petri.testing.parse(["...##", ".....", "....#"])
+    assert s.grid == petri.grid.parse(["...##", ".....", "....#"])
 }
 
 test "a cancelled stroke keeps what it painted and the next one picks its mode" {
@@ -256,16 +256,16 @@ test "a cancelled stroke keeps what it painted and the next one picks its mode" 
     let _ = send(mut s, .StrokeMove(cell(1, 0)))
     let _ = send(mut s, .StrokeCancel)
     let _ = send(mut s, .StrokeMove(cell(4, 0)))
-    assert s.grid == petri.testing.parse(["##..."])
+    assert s.grid == petri.grid.parse(["##..."])
     drag(mut s, cell(1, 0), cell(0, 0))
-    assert s.grid == petri.testing.parse(["....."])
+    assert s.grid == petri.grid.parse(["....."])
 }
 
 test "a finished stroke ignores later moves" {
     let s = drawn(["....."])
     drag(mut s, cell(0, 0), cell(1, 0))
     let _ = send(mut s, .StrokeMove(cell(4, 0)))
-    assert s.grid == petri.testing.parse(["##..."])
+    assert s.grid == petri.grid.parse(["##..."])
 }
 
 test "a stroke that starts outside the grid paints nothing" {
@@ -273,7 +273,7 @@ test "a stroke that starts outside the grid paints nothing" {
         let s = drawn(["..."])
         let _ = send(mut s, .StrokeStart(start))
         let _ = send(mut s, .StrokeMove(cell(1, 0)))
-        assert petri.testing.living(s.grid) == 0
+        assert petri.grid.Grid.population(s.grid) == 0
     }
 }
 
@@ -333,24 +333,24 @@ test "a stroke outside the grid on any side paints nothing" {
 /// Un parpadeador que acaba de avanzar: dos vivas nuevas y dos manchas, en `(1, 2)` y `(3, 2)`.
 priv fn stained() -> Model {
     let s = Model.new(5, 5, false)
-    s.grid = petri.testing.parse([".....", ".....", ".###.", ".....", "....."])
+    s.grid = petri.grid.parse([".....", ".....", ".###.", ".....", "....."])
     let _ = send(mut s, .Step)
     s
 }
 
 test "each generation leaves stains only where cells have just died" {
     let s = stained()
-    assert s.stains == petri.testing.parse([".....", ".....", ".#.#.", ".....", "....."])
+    assert s.stains == petri.grid.parse([".....", ".....", ".#.#.", ".....", "....."])
     let _ = send(mut s, .Step)
-    assert s.stains == petri.testing.parse([".....", "..#..", ".....", "..#..", "....."])
+    assert s.stains == petri.grid.parse([".....", "..#..", ".....", "..#..", "....."])
 }
 
 test "a new model, clear and random have no stains" {
-    assert petri.testing.living(Model.new(5, 5, false).stains) == 0
+    assert petri.grid.Grid.population(Model.new(5, 5, false).stains) == 0
     for msg in [Msg.Clear, Msg.Randomize] {
         let s = stained()
         let _ = send(mut s, msg)
-        assert petri.testing.living(s.stains) == 0
+        assert petri.grid.Grid.population(s.stains) == 0
     }
 }
 
@@ -358,11 +358,11 @@ test "painting, erasing or toggling a cell removes its stain and no other" {
     let s = stained()
     let _ = send(mut s, .StrokeStart(petri.stroke.Cell { x: 1, y: 2 }))
     let _ = send(mut s, .StrokeEnd(petri.stroke.Cell { x: 1, y: 2 }))
-    assert s.stains == petri.testing.parse([".....", ".....", "...#.", ".....", "....."])
+    assert s.stains == petri.grid.parse([".....", ".....", "...#.", ".....", "....."])
     s.cursor = (3, 2)
     let _ = send(mut s, .ToggleCursor)
     let _ = send(mut s, .ToggleCursor)
-    assert !s.grid.get(3, 2) && petri.testing.living(s.stains) == 0
+    assert !s.grid.get(3, 2) && petri.grid.Grid.population(s.stains) == 0
 }
 
 priv const FOCUS: ui.Id = ui.key("destino")
@@ -414,4 +414,39 @@ test "reopening the intro ends the stroke in progress and starts on its first pa
     assert s.page == .About
     let _ = on(mut s, .ShowPage(.Rules), .new())
     assert s.page == .Rules
+}
+
+test "opening the gallery pauses and leaves the game as it was" {
+    let s = running()
+    s.screen = .Game
+    s.focused = true
+    let (grid, epoch) = (s.grid.clone(), s.epoch)
+    let cmds = on(mut s, .OpenGallery(FOCUS), .new())
+    assert s.screen == .Gallery && !s.running
+    assert cmds.pop() is .Some(.Focus { key }) && key == FOCUS
+    let _ = on(mut s, .Tick(epoch), .new())
+    let _ = on(mut s, .EnterGame(FOCUS), .new())
+    assert s.screen == .Game && s.grid == grid && s.generation == 0 && !s.running
+}
+
+test "loading a pattern centres it on a clean grid, at zero and paused" {
+    let s = Model.new(20, 20, false)
+    s.focused = true
+    let _ = on(mut s, .TogglePlay, .new())
+    let _ = on(mut s, .Tick(s.epoch), .new())
+    let _ = on(mut s, .OpenGallery(FOCUS), .new())
+    let pulsar = petri.patterns.Choice(2)
+    let cmds = on(mut s, .LoadPattern(pulsar, FOCUS), .new())
+    assert s.screen == .Game && !s.running && s.generation == 0
+    assert s.grid == petri.patterns.ALL[pulsar].centred(20, 20)
+    assert s.stains.population() == 0
+    assert cmds.pop() is .Some(.Focus { key }) && key == FOCUS
+}
+
+test "a pattern that does not fit changes nothing" {
+    let s = Model.new(15, 15, false)
+    s.screen = .Gallery
+    let grid = s.grid.clone()
+    let _ = on(mut s, .LoadPattern(petri.patterns.Choice(2), FOCUS), .new())
+    assert s.screen == .Gallery && s.grid == grid
 }

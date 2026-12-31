@@ -53,23 +53,23 @@ priv struct Group { heading: str, rules: Vec<Rule> }
 /// Un caso y su siguiente generación. La celda central es la protagonista.
 priv struct Example { before: petri.grid.Grid, after: petri.grid.Grid, died: petri.grid.Grid }
 
-/// Botón que lleva al juego con el mensaje `msg`.
-priv struct Start { name: str, msg: petri.app.Msg }
+/// Botón que lleva al juego con el mensaje `msg`, y el patrón que se sugiere para estrenarlo.
+priv struct Start { name: str, msg: petri.app.Msg, tip: petri.patterns.Choice }
 
 /// Identidad del botón que lleva al juego, que cambia de sitio con la composición.
 pub fn start_id(width: f32, height: f32) -> ui.Id {
     let root = ui.key(ROOT)
-    match petri.layout.intro_arrangement(width, height) {
+    match petri.layout.page_arrangement(width, height) {
         .Wide => root.child(COVER).child(START)
         .Tall => root.child(CONTENT).child(START)
         .Short => root.child(HEADER).child(START)
     }
 }
 
-/// `enter` es el mensaje que lleva al juego.
-pub fn draw(page: petri.app.Page, reopened: bool, enter: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
-    let start = Start { name: if reopened { "Volver" } else { "Empezar" }, msg: enter }
-    match petri.layout.intro_arrangement(v.width(), v.height()) {
+/// Presenta el juego que espera detrás. `enter` es el mensaje que lleva a él.
+pub fn draw(g: petri.grid.Grid, page: petri.app.Page, reopened: bool, enter: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
+    let start = Start { name: if reopened { "Volver" } else { "Empezar" }, msg: enter, tip: petri.patterns.suggested(g.w, g.h) }
+    match petri.layout.page_arrangement(v.width(), v.height()) {
         .Wide => wide(start, mut v)
         .Tall => tall(page, start, mut v)
         .Short => short(page, start, mut v)
@@ -80,11 +80,6 @@ pub fn draw(page: petri.app.Page, reopened: bool, enter: petri.app.Msg, mut v: u
 
 priv fn start_button(start: Start, w: f32, mut v: ui.View<petri.app.Msg>) {
     petri.widgets.stamp_button(START, start.name, "E", w, start.msg, mut v)
-}
-
-/// Caja de toda la superficie, con el fondo de Petri.
-priv fn full_box(mut v: ui.View<petri.app.Msg>) -> ui.Box {
-    ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(petri.theme.ground()) }) }
 }
 
 priv fn plain(move text: str) -> petri.prose.Run { petri.prose.Run { text: move text } }
@@ -106,7 +101,21 @@ priv fn about() -> Vec<petri.prose.Run> {
 priv fn play() -> Vec<petri.prose.Run> {
     [
         strong("dibuja"), plain(" con el ratón o el dedo y pulsa "), strong("reproducir")
-        plain(". si no sabes qué dibujar, pulsa "), strong("aleatorio"), plain(".")
+        plain(". si no sabes qué dibujar, pulsa "), strong("aleatorio"), plain(" o elige uno de los "), strong("patrones")
+        plain(".")
+    ]
+}
+
+/// Qué pasa de verdad con cada patrón sugerido: la malla se cierra sobre sí misma y al cañón le vuelven sus disparos.
+priv fn tip(choice: petri.patterns.Choice) -> Vec<petri.prose.Run> {
+    let effect = match petri.patterns.ALL[choice].name {
+        "cañón de gosper" => ": dispara planeadores hasta que dan la vuelta a la malla y lo rompen."
+        "pentadecatlón" => ": se estira y se encoge sin parar."
+        _ => ": cruza la malla en diagonal y vuelve por el otro lado."
+    }
+    [
+        plain("en patrones, elige "), strong(petri.patterns.ALL[choice].name.clone()), plain(" y pulsa ")
+        strong("reproducir"), plain(effect)
     ]
 }
 
@@ -180,35 +189,38 @@ priv fn centre(g: petri.grid.Grid) -> petri.grid.Grid {
 }
 
 priv fn wide(start: Start, mut v: ui.View<petri.app.Msg>) {
-    let box = full_box(mut v)
+    let box = petri.widgets.full_box(petri.layout.STACK_MARGIN, mut v)
     v.row(ROOT, ui.Box { gap: COLUMN_GAP, align: .Center, justify: .Center, ..box }) { mut v =>
         v.col(COVER, ui.Box { w: .Fixed { pt: WIDE_TEXT_WIDTH }, gap: SECTION_GAP }) { mut v =>
             petri.widgets.title(WIDE_TITLE_CELL, mut v)
             paragraph("entrada", lead(), WIDE_TEXT_WIDTH, LEAD_SIZE, mut v)
-            section("QUÉ ES", about(), mut v)
-            section("CÓMO SE JUEGA", play(), mut v)
-            section("CÓMO ESTÁ HECHO", made(), mut v)
+            section("QUÉ ES", about(), WIDE_TEXT_WIDTH, mut v)
+            section("CÓMO SE JUEGA", play(), WIDE_TEXT_WIDTH, mut v)
+            section("CÓMO ESTÁ HECHO", made(), WIDE_TEXT_WIDTH, mut v)
             start_button(start, WIDE_START_WIDTH, mut v)
         }
-        rules_box(WIDE_RULES_WIDTH, ROOMY, mut v)
+        v.col("derecha", ui.Box { w: .Fixed { pt: WIDE_RULES_WIDTH }, gap: SECTION_GAP }) { mut v =>
+            rules_box(WIDE_RULES_WIDTH, ROOMY, mut v)
+            section("PRUEBA ESTO", tip(start.tip), WIDE_RULES_WIDTH, mut v)
+        }
     }
 }
 
-priv fn section(name: str, runs: [petri.prose.Run], mut v: ui.View<petri.app.Msg>) {
+priv fn section(name: str, runs: [petri.prose.Run], w: f32, mut v: ui.View<petri.app.Msg>) {
     v.col(name, ui.Box { gap: HEADING_GAP }) { mut v =>
         petri.widgets.words("título", name, BODY_SIZE, petri.theme.text(), mut v)
-        paragraph("texto", runs, WIDE_TEXT_WIDTH, BODY_SIZE, mut v)
+        paragraph("texto", runs, w, BODY_SIZE, mut v)
     }
 }
 
 priv fn tall(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) {
     let w = std.num.min(v.width() - 2.0 * petri.layout.STACK_MARGIN, TALL_MAX_WIDTH)
-    let box = full_box(mut v)
-    v.row(ROOT, ui.Box { justify: .Center, pad: ui.Insets.all(petri.layout.STACK_MARGIN), ..box }) { mut v =>
+    let box = petri.widgets.full_box(petri.layout.STACK_MARGIN, mut v)
+    v.row(ROOT, ui.Box { justify: .Center, ..box }) { mut v =>
         v.col(CONTENT, ui.Box { w: .Fixed { pt: w }, h: .Fill, gap: TALL_GAP }) { mut v =>
             petri.widgets.title(TALL_TITLE_CELL, mut v)
             tabs(page, w, mut v)
-            body(page, w, mut v)
+            body(page, start.tip, w, mut v)
             v.space()
             start_button(start, w, mut v)
         }
@@ -217,15 +229,15 @@ priv fn tall(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) 
 
 priv fn short(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) {
     let w = v.width() - 2.0 * petri.layout.STACK_MARGIN
-    let box = full_box(mut v)
-    v.col(ROOT, ui.Box { gap: petri.layout.STACK_GAP, pad: ui.Insets.all(petri.layout.STACK_MARGIN), ..box }) { mut v =>
+    let box = petri.widgets.full_box(petri.layout.STACK_MARGIN, mut v)
+    v.col(ROOT, ui.Box { gap: petri.layout.STACK_GAP, ..box }) { mut v =>
         v.row(HEADER, ui.Box { h: .Fixed { pt: petri.layout.HEADER_HEIGHT }, gap: TALL_GAP, align: .Center }) { mut v =>
             petri.widgets.title(SHORT_TITLE_CELL, mut v)
             let taken = petri.ink.lettering_size(SHORT_TITLE_CELL).w + SHORT_START_WIDTH + 2.0 * TALL_GAP
             tabs(page, w - taken, mut v)
             start_button(start, SHORT_START_WIDTH, mut v)
         }
-        body(page, w, mut v)
+        body(page, start.tip, w, mut v)
     }
 }
 
@@ -241,14 +253,17 @@ priv fn tabs(page: petri.app.Page, w: f32, mut v: ui.View<petri.app.Msg>) {
 }
 
 /// Contenido de la pestaña `page`.
-priv fn body(page: petri.app.Page, w: f32, mut v: ui.View<petri.app.Msg>) {
+priv fn body(page: petri.app.Page, choice: petri.patterns.Choice, w: f32, mut v: ui.View<petri.app.Msg>) {
     match page {
         .About => v.col("qué es", ui.Box { gap: TALL_GAP }) { mut v =>
             paragraph("entrada", lead(), w, BODY_SIZE, mut v)
             paragraph("texto", about(), w, BODY_SIZE, mut v)
         }
         .Rules => rules_box(w, TIGHT, mut v)
-        .Play => paragraph("texto", play(), w, BODY_SIZE, mut v)
+        .Play => v.col("jugar", ui.Box { gap: TALL_GAP }) { mut v =>
+            paragraph("texto", play(), w, BODY_SIZE, mut v)
+            section("PRUEBA ESTO", tip(choice), w, mut v)
+        }
         .Made => paragraph("texto", made(), w, BODY_SIZE, mut v)
     }
 }
