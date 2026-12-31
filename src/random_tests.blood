@@ -1,0 +1,23 @@
+namespace petri.random
+
+test "the same seed gives the same grid" {
+    assert randomize(64, 64, 7) == randomize(64, 64, 7)
+}
+
+test "different seeds give different grids" {
+    assert randomize(64, 64, 7) != randomize(64, 64, 8)
+}
+
+test "the grid keeps the requested dimensions" {
+    let g = randomize(7, 3, 1)
+    assert g.w == 7 && g.h == 3
+}
+
+test "the share of live cells stays within five points of the density" {
+    let cells: u64 = 64 * 64
+    for seed in [0u64, 1, 42, 1_000_003, std.u64.MAX] {
+        let percent = petri.testing.living(randomize(64, 64, seed)) * 100
+        assert percent >= (RANDOM_DENSITY_PERCENT - 5) * cells
+        assert percent <= (RANDOM_DENSITY_PERCENT + 5) * cells
+    }
+}

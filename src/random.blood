@@ -1,0 +1,15 @@
+/// Relleno aleatorio reproducible.
+namespace petri.random
+
+/// Porcentaje de celdas que nacen vivas.
+pub const RANDOM_DENSITY_PERCENT: u64 = 30
+
+/// Malla de `w` por `h` que depende solo de sus dimensiones y de `seed`.
+pub fn randomize(w: petri.grid.Dim, h: petri.grid.Dim, seed: u64) -> petri.grid.Grid {
+    let rng = std.rand.seeded(seed)
+    let g = petri.grid.Grid.new(w, h)
+    for y in 0..h {
+        for x in 0..w { g.set(x, y, rng.below(100) < RANDOM_DENSITY_PERCENT) }
+    }
+    g
+}
