@@ -29,7 +29,6 @@ test "the palette has the agreed colours" {
 test "button text keeps AA contrast in every state" {
     for tone in [Tone.Primary, Tone.Secondary] {
         assert worst_text_contrast(button(tone, ui.Id.none())) >= 4.5
-        assert contrast(hint_ink(tone), button(tone, ui.Id.none()).bg ?? hint_ink(tone)) >= 4.5
     }
 }
 

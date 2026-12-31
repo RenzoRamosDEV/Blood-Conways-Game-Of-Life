@@ -15,7 +15,6 @@ priv const RADIUS: f32 = 6.0
 /// Cuánto se acerca el fondo de un botón al texto bajo el puntero y al pulsarlo.
 priv const HOVER_MIX: f32 = 0.10
 priv const PRESSED_MIX: f32 = 0.18
-priv const HINT_MIX: f32 = 0.25
 
 @derive(Copy, Eq)
 pub enum Tone {
@@ -37,9 +36,6 @@ pub fn tone_ink(tone: Tone) -> ui.Color {
         .Secondary => text()
     }
 }
-
-/// Tinta de la tecla que acompaña al nombre de un botón.
-pub fn hint_ink(tone: Tone) -> ui.Color { tone_ink(tone).mix_srgb(tone_fill(tone), HINT_MIX) }
 
 /// Botón que dibuja el anillo de foco alrededor de `focus_for`.
 pub fn button(tone: Tone, focus_for: ui.Id) -> ui.Style {

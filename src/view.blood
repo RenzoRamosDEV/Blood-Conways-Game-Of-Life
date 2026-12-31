@@ -138,7 +138,7 @@ priv fn button(
         let size = petri.theme.CONTROL_SIZE
         v.text("nombre", name, v.style(petri.theme.label(size, ui.FACE_MEDIUM, petri.theme.tone_ink(tone))))
         let hint = ui.Style {
-            font: ui.Font.aligned(size, ui.FACE_REGULAR, .Center), color: .Some(petri.theme.hint_ink(tone))
+            font: ui.Font.aligned(size, ui.FACE_REGULAR, .Center), color: .Some(petri.theme.tone_ink(tone))
         }
         v.text_box("tecla", letter, .Fixed { pt: HINT_WIDTH }, .Hug, v.style(hint))
     }
