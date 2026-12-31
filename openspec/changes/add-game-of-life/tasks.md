@@ -9,7 +9,7 @@ Reglas para las tres fases:
 
 ## 1. Fase 1: núcleo puro
 
-- [ ] 1.1 Crear `package.blood` (Blood 0.0.28 fijado con `blood toolchain use`, dependencias y exports de D1), `package.lock` e ignorar `dist/`, `build/` y `.blood/`. Verificar con un export y un `main` mínimos que ambos conviven en el paquete: `blood check`, el build a WebAssembly y `blood run` terminan bien. Si no conviven, aplicar la alternativa de D2 y actualizar `design.md`
+- [x] 1.1 Crear `package.blood` (Blood 0.0.28 fijado con `blood toolchain use`, dependencias y exports de D1), `package.lock` e ignorar `dist/`, `build/` y `.blood/`. Verificar con un export y un `main` mínimos que ambos conviven en el paquete: `blood check`, el build a WebAssembly y `blood run` terminan bien. Si no conviven, aplicar la alternativa de D2 y actualizar `design.md`
 - [ ] 1.2 Implementar `grid` (`Dim`, creación, lectura, escritura) a partir de tests que fallan: dimensiones 0, 1 y rectangulares. Verificar que pasan
 - [ ] 1.3 Implementar `life.step` a partir de tests que fallan: recuentos de 0 a 8, bloque, blinker, glider, envoltura en bordes y esquinas, 1x1, una fila y pureza. Verificar que pasan
 - [ ] 1.4 Implementar `stroke` a partir de tests que fallan: un punto, horizontal, vertical, diagonal, pendientes en los ocho octantes y extremos fuera de la malla. Verificar que cada camino es contiguo e incluye ambos extremos

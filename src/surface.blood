@@ -1,0 +1,5 @@
+/// Exports de WebAssembly que llama el host oficial de `ui.web`.
+namespace petri.surface
+
+@export("close_surface")
+pub fn close_surface(handle: u64) -> bool { std.hot.try_box_drop<u64>(handle) }

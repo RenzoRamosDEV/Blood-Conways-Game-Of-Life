@@ -4,3 +4,8 @@ apm_modules/
 
 # Requisitos temporales de trabajo
 requirements/
+
+# Salidas de Blood
+.blood/
+build/
+dist/
