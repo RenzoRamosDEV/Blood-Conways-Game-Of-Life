@@ -77,3 +77,32 @@ test "a closed surface answers nothing" {
     assert read_surface_text(handle, mut text) == 0
     assert !edit_surface(handle, 0, 0, 0, 0, 0, 0, text)
 }
+
+/// Cuántos caracteres hay en `bytes`, que es UTF-8.
+priv fn characters(bytes: [u8]) -> u64 {
+    let n: u64 = 0
+    for b in bytes { if b & 0xC0 != 0x80 { n += 1 } }
+    n
+}
+
+test "every text uses the shipped letter, has room for it and stays inside the surface" {
+    for (width, height) in [(1280.0f32, 740.0f32), (540.0, 440.0), (540.0, 230.0), (320.0, 420.0)] {
+        let handle = open_surface(width, height, false)
+        let header: [u32; 32] = [0; 32]
+        assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
+        assert step_surface(handle, 1, ui.engine.EV_KEY, 0, 'p', 0, mut header) == 1
+        let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
+        let bytes: Vec<u8> = Vec.filled(4096, 0)
+        assert s.surface.copy_text(mut bytes) <= 4096
+        for run in s.surface.runs {
+            let r = std.simd.f32x4.to_array(run.rect)
+            let at = run.byte_off.to_u64()
+            let needed = characters(bytes[at..at + run.byte_len.to_u64()]).to_f32() * run.size_pt() * 0.6
+            assert run.face == ui.FACE_MONO
+            assert r[2] + 0.01 >= needed
+            assert r[0] >= 0.0 && r[1] >= 0.0 && r[0] + r[2] <= width && r[1] + r[3] <= height
+        }
+        std.hot.box_put<State>(handle, move s)
+        assert close_surface(handle)
+    }
+}

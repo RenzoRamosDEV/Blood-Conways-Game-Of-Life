@@ -1,56 +1,76 @@
-/// Paleta y estilos de Petri.
+/// Paleta, letra y estilos de Petri.
 namespace petri.theme
 
-pub fn background() -> ui.Color { ui.Color.from_rgb(0x10161A, 1.0) }
-pub fn panel() -> ui.Color { ui.Color.from_rgb(0x1A2429, 1.0) }
-pub fn line() -> ui.Color { ui.Color.from_rgb(0x33434A, 1.0) }
-pub fn text() -> ui.Color { ui.Color.from_rgb(0xE6EFEA, 1.0) }
-/// Células vivas, acción principal y velocidad elegida.
-pub fn accent() -> ui.Color { ui.Color.from_rgb(0x8FE3B0, 1.0) }
+pub fn ground() -> ui.Color { ui.Color.from_rgb(0x0A0A0A, 1.0) }
+pub fn text() -> ui.Color { ui.Color.from_rgb(0xF2F2F2, 1.0) }
+pub fn muted() -> ui.Color { ui.Color.from_rgb(0xA2A2A2, 1.0) }
+pub fn hairline() -> ui.Color { ui.Color.from_rgb(0x2A2A2A, 1.0) }
+/// Decorativa: casi se confunde con el fondo para que manden las células.
+pub fn grid_line() -> ui.Color { ui.Color.from_rgb(0x1C1C1C, 1.0) }
+/// Células vivas y adornos. Con texto negro encima no llega a AA: para eso está el sello.
+pub fn blood() -> ui.Color { ui.Color.from_rgb(0xDC1F3A, 1.0) }
+/// Células que acaban de morir.
+pub fn stain() -> ui.Color { ui.Color.from_rgb(0x3D0F17, 1.0) }
 
-pub const TITLE_SIZE: f32 = 20.0
+priv fn stamp() -> ui.Color { ui.Color.from_rgb(0xE8324C, 1.0) }
+priv fn raised() -> ui.Color { ui.Color.from_rgb(0x151413, 1.0) }
+
+pub const COUNTER_SIZE: f32 = 20.0
 pub const CONTROL_SIZE: f32 = 14.0
+pub const CAPTION_SIZE: f32 = 13.0
 
-priv const RADIUS: f32 = 6.0
-/// Cuánto se acerca el fondo de un botón al texto bajo el puntero y al pulsarlo.
-priv const HOVER_MIX: f32 = 0.10
-priv const PRESSED_MIX: f32 = 0.18
+/// Cuánto se acerca el fondo de un botón al texto claro bajo el puntero y al pulsarlo.
+priv const HOVER_MIX: f32 = 0.07
+priv const PRESSED_MIX: f32 = 0.12
 
 @derive(Copy, Eq)
 pub enum Tone {
-    /// Acción principal u opción elegida.
-    Primary
-    Secondary
+    /// Bloque rojo con texto negro: la acción principal.
+    Stamp
+    /// Caja plana algo más clara que el fondo.
+    Raised
 }
 
-priv fn tone_fill(tone: Tone) -> ui.Color {
+priv fn fill(tone: Tone) -> ui.Color {
     match tone {
-        .Primary => accent()
-        .Secondary => line()
+        .Stamp => stamp()
+        .Raised => raised()
     }
 }
 
-pub fn tone_ink(tone: Tone) -> ui.Color {
+pub fn name_ink(tone: Tone) -> ui.Color {
     match tone {
-        .Primary => background()
-        .Secondary => text()
+        .Stamp => ground()
+        .Raised => text()
+    }
+}
+
+/// Tinta de la tecla que acompaña al nombre de un botón.
+pub fn hint_ink(tone: Tone) -> ui.Color {
+    match tone {
+        .Stamp => ground()
+        .Raised => muted()
     }
 }
 
 /// Botón que dibuja el anillo de foco alrededor de `focus_for`.
 pub fn button(tone: Tone, focus_for: ui.Id) -> ui.Style {
-    let fill = tone_fill(tone)
+    let rest = fill(tone)
     ui.Style {
-        bg: .Some(fill)
-        hover_bg: .Some(fill.mix_srgb(text(), HOVER_MIX))
-        pressed_bg: .Some(fill.mix_srgb(text(), PRESSED_MIX))
-        color: .Some(tone_ink(tone))
-        radius: RADIUS
+        bg: .Some(rest)
+        hover_bg: .Some(rest.mix_srgb(text(), HOVER_MIX))
+        pressed_bg: .Some(rest.mix_srgb(text(), PRESSED_MIX))
         focus_for
     }
 }
 
-/// Texto de `size` puntos con la letra `face`.
-pub fn label(size: f32, face: u8, ink: ui.Color) -> ui.Style {
-    ui.Style { font: ui.Font.sized(size, face), color: .Some(ink) }
+/// Texto de `size` puntos. Toda la interfaz usa la misma letra, la única que la página puede elegir.
+pub fn label(size: f32, ink: ui.Color, align: ui.TextAlign) -> ui.Style {
+    ui.Style { font: ui.Font.aligned(size, ui.FACE_MONO, align), color: .Some(ink) }
+}
+
+/// Ancho de `text` en OpenMono, cuyos caracteres miden 3/5 del cuerpo. Blood supone una letra más
+/// estrecha, y el host recorta lo que no cabe en la caja.
+pub fn text_width(text: str, size: f32) -> f32 {
+    std.text.char_count(text).to_f32() * size * 3.0 / 5.0
 }

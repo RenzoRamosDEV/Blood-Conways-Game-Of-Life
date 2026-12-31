@@ -1,0 +1,76 @@
+/// Tinta sobre papel: rótulo de celdas, bordes rasgados y subrayado irregular.
+namespace petri.ink
+
+pub const UNDERLINE_HEIGHT: f32 = 5.0
+
+/// "PETRI" en celdas, como un patrón más del juego.
+priv const WORD: [str; 5] = [
+    "###.###.###.##..#",
+    "#.#.#....#..#.#.#",
+    "###.##...#..##..#",
+    "#...#....#..#.#.#",
+    "#...###..#..#.#.#",
+]
+/// Separación entre las celdas del rótulo.
+priv const WORD_GAP: f32 = 1.0
+
+/// Irregularidad fija: con azar, los bordes temblarían entre fotogramas.
+priv const TEAR: [f32; 16] = [0.0, 0.0, 0.5, 2.0, 2.0, 1.5, 0.5, 0.0, 0.0, 1.0, 1.0, 3.0, 2.5, 0.5, 0.5, 1.5]
+priv const MAX_DEPTH: f32 = 3.0
+priv const TEAR_STEP: f32 = 3.0
+/// Solape entre mordiscos vecinos, para que el suavizado no deje rayas entre ellos.
+priv const TEAR_OVERLAP: f32 = 0.5
+/// Mordiscos por lado como mucho, para no superar los trazos de un canvas.
+priv const MAX_TEARS: f32 = 80.0
+
+/// Tamaño del rótulo con celdas de lado `cell`.
+pub fn lettering_size(cell: f32) -> ui.Size {
+    ui.Size.new(WORD[0].len().to_f32() * cell, WORD.len().to_f32() * cell)
+}
+
+pub fn lettering(cell: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle { width: cell - WORD_GAP, ink }
+    for y in 0..WORD.len() {
+        for x in 0..WORD[y].len() {
+            if WORD[y].byte(x) != '#' { continue }
+            let left = x.to_f32() * cell
+            let middle = (y.to_f32() + 0.5) * cell
+            c.line(ui.canvas.Pt.new(left, middle), ui.canvas.Pt.new(left + cell - WORD_GAP, middle), style)
+        }
+    }
+}
+
+/// Muerde con `ground` los cuatro bordes del canvas. Así el bloque de debajo parece rasgado sea cual
+/// sea su color bajo el puntero o al pulsarlo.
+pub fn torn_edges(ground: ui.Color, mut c: ui.canvas.Ctx) {
+    let (w, h) = (c.bounds.w, c.bounds.h)
+    let step = std.num.max(TEAR_STEP, w / MAX_TEARS)
+    let style = ui.canvas.StrokeStyle { width: step + TEAR_OVERLAP, ink: ground }
+    for i in 0..(w / step).to_u64() + 1 {
+        let x = i.to_f32() * step
+        c.line(ui.canvas.Pt.new(x, 0.0), ui.canvas.Pt.new(x, depth(i, 0)), style)
+        c.line(ui.canvas.Pt.new(x, h), ui.canvas.Pt.new(x, h - depth(i, 7)), style)
+    }
+    let side = ui.canvas.StrokeStyle { width: TEAR_STEP + TEAR_OVERLAP, ink: ground }
+    for i in 0..(h / TEAR_STEP).to_u64() + 1 {
+        let y = i.to_f32() * TEAR_STEP
+        c.line(ui.canvas.Pt.new(0.0, y), ui.canvas.Pt.new(depth(i, 3), y), side)
+        c.line(ui.canvas.Pt.new(w, y), ui.canvas.Pt.new(w - depth(i, 11), y), side)
+    }
+}
+
+pub fn ragged_underline(ink: ui.Color, mut c: ui.canvas.Ctx) {
+    let w = c.bounds.w
+    for i in 0..std.f32.ceil(w / TEAR_STEP).to_u64() {
+        let x = i.to_f32() * TEAR_STEP
+        let y = 2.0 + depth(i, 5) / 4.0
+        let style = ui.canvas.StrokeStyle { width: 2.5 + depth(i, 9) / 2.0, ink }
+        c.line(ui.canvas.Pt.new(x, y), ui.canvas.Pt.new(std.num.min(x + TEAR_STEP, w), y), style)
+    }
+}
+
+/// Profundidad del rasgón número `i`; `side` hace distintos los lados de un mismo bloque. Suma dos
+/// recorridos de la tabla a distinto paso para que no se note que se repite.
+priv fn depth(i: u64, side: u64) -> f32 {
+    (TEAR[(i + side) % TEAR.len()] + TEAR[(i * 3 / 7 + 2 * side) % TEAR.len()]) / 2.0
+}

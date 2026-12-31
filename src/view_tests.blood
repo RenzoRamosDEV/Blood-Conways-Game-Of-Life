@@ -39,31 +39,47 @@ priv fn strokes_of(s: Stage, ink: ui.Color) -> u64 {
     n
 }
 
+/// Trazos rojos de las células de `s`, sin contar los del título y el subrayado.
+priv fn cell_strokes(s: Stage) -> u64 {
+    let blank = petri.app.Model.new(s.model.grid.w, s.model.grid.h, false)
+    blank.grid = petri.grid.Grid.new(blank.grid.w, blank.grid.h)
+    let vp = s.scene.vp()
+    strokes_of(s, petri.theme.blood()) - strokes_of(open(vp.w, vp.h, move blank), petri.theme.blood())
+}
+
 /// Los trazos guardan la tinta en media precisión.
 priv fn near(a: f32, b: f32) -> bool { std.f32.abs(a - b) < 0.001 }
 
 test "a 96x64 chessboard, the worst case, drops no strokes" {
     let s = open(1808.0, 1056.0, chessboard(96, 64))
     for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
-    assert strokes_of(s, petri.theme.accent()) == 96 * 64 / 2
-    assert strokes_of(s, petri.theme.line()) == 97 + 65
+    assert cell_strokes(s) == 96 * 64 / 2
+    assert strokes_of(s, petri.theme.grid_line()) == 97 + 65
 }
 
 test "consecutive live cells share a stroke" {
     let model = petri.app.Model.new(8, 8, false)
     model.grid = petri.grid.Grid.new(8, 8)
     for x in [0u64, 1, 2, 5, 7] { model.grid.set(x, 3, true) }
-    assert strokes_of(open(800.0, 600.0, model), petri.theme.accent()) == 3
+    assert cell_strokes(open(800.0, 600.0, model)) == 3
+}
+
+test "stains are drawn apart from live cells and never overflow a row" {
+    let model = chessboard(96, 64)
+    for y in 0..64u64 { for x in 0..96u64 { model.stains.set(x, y, !model.grid.get(x, y)) } }
+    let s = open(1808.0, 1056.0, model)
+    for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
+    assert strokes_of(s, petri.theme.stain()) == 96 * 64 / 2
 }
 
 test "the cursor has an outer outline in text colour and an inner one in background colour" {
     let s = stage(800.0, 600.0)
     assert strokes_of(s, petri.theme.text()) == 4
-    assert strokes_of(s, petri.theme.background()) == 4
+    assert strokes_of(s, petri.theme.ground()) >= 4
 }
 
 priv const SCREENS: [(f32, f32); 6] = [
-    (1280.0, 740.0), (540.0, 400.0), (540.0, 260.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
+    (1280.0, 740.0), (540.0, 440.0), (540.0, 230.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
 ]
 
 /// Control accionable tal como lo recibe un lector de pantalla.
@@ -309,11 +325,17 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
     }
 }
 
-test "a key hint reserves room for the widest capital of any system font" {
-    let s = stage(540.0, 300.0)
-    let row = ui.key("petri").child("panel").child("marcha")
-    for name in ["reproducir", "paso"] {
-        let hint = s.scene.rect_of(row.child(name).child("tecla")) ?? ui.Rect.zero()
-        assert hint.w >= petri.theme.CONTROL_SIZE
+test "names and keys stay inside their button, clear of its torn edge" {
+    for (width, height, group) in [(540.0f32, 230.0f32, "panel"), (320.0, 420.0, "pila")] {
+        let s = stage(width, height)
+        let rows = ui.key("petri").child(group)
+        for (row, key) in [("marcha", "reproducir"), ("marcha", "paso"), ("relleno", "limpiar"), ("relleno", "aleatorio")] {
+            let id = rows.child(row).child(key)
+            let button = s.scene.rect_of(id) ?? ui.Rect.zero()
+            let name = s.scene.rect_of(id.child("texto").child("nombre")) ?? ui.Rect.zero()
+            let letter = s.scene.rect_of(id.child("texto").child("tecla")) ?? ui.Rect.zero()
+            assert name.w > 0.0 && letter.w > 0.0
+            assert name.x >= button.x + 4.0 && letter.x + letter.w <= button.x + button.w - 4.0
+        }
     }
 }
