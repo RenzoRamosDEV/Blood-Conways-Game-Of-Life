@@ -450,3 +450,79 @@ test "a pattern that does not fit changes nothing" {
     let _ = on(mut s, .LoadPattern(petri.patterns.Choice(2), FOCUS), .new())
     assert s.screen == .Gallery && s.grid == grid
 }
+
+priv fn size_of(s: Model) -> (u64, u64) {
+    let columns: u64 = s.grid.w
+    let rows: u64 = s.grid.h
+    (columns, rows)
+}
+
+test "more and fewer cells keep the drawing, the generation, the speed and the run" {
+    let s = Model.open(1280.0, 740.0, false)
+    let _ = on(mut s, .TogglePlay, .new())
+    let _ = on(mut s, .Tick(s.epoch), .new())
+    let (grid, epoch) = (s.grid.clone(), s.epoch)
+    let _ = on(mut s, .MoreCells, .new())
+    assert size_of(s).0 > grid.w && size_of(s).1 > grid.h
+    assert s.grid.population() == grid.population() && s.stains.w == s.grid.w && s.stains.h == s.grid.h
+    assert s.generation == 1 && s.running && s.epoch == epoch
+    let _ = on(mut s, .FewerCells, .new())
+    assert s.grid == grid
+}
+
+test "at either end of the sizes nothing changes" {
+    let s = Model.open(1280.0, 740.0, false)
+    for _ in 0..9u64 { let _ = on(mut s, .MoreCells, .new()) }
+    let most = size_of(s)
+    let _ = on(mut s, .MoreCells, .new())
+    assert size_of(s) == most && s.area.more_cells(s.step) is .None
+    for _ in 0..9u64 { let _ = on(mut s, .FewerCells, .new()) }
+    assert size_of(s).0 >= 8 && s.area.fewer_cells(s.step) is .None
+}
+
+test "resizing the surface follows its area with the same step, cursor and stains included" {
+    let s = Model.open(1280.0, 740.0, false)
+    let _ = on(mut s, .Tick(s.epoch), .new())
+    s.stains.set(s.grid.w / 2, s.grid.h / 2, true)
+    let (step, population) = (s.step, s.grid.population())
+    s.cursor = (0, s.grid.h / 2)
+    s.resize(320.0, 420.0)
+    assert size_of(s) == size_of(Model.open(320.0, 420.0, false)) && s.step == step
+    assert s.grid.population() == population
+    assert s.stains.get(s.grid.w / 2, s.grid.h / 2)
+    assert s.cursor == (0, s.grid.h / 2)
+    s.cursor = (s.grid.w - 1, 0)
+    s.resize(150.0, 420.0)
+    assert s.cursor == (s.grid.w - 1, 0)
+}
+
+test "changing size ends the stroke in progress" {
+    let s = Model.open(1280.0, 740.0, false)
+    let _ = on(mut s, .Clear, .new())
+    let _ = on(mut s, .StrokeStart(cell(3, 3)), .new())
+    let _ = on(mut s, .MoreCells, .new())
+    let _ = on(mut s, .StrokeMove(cell(9, 9)), .new())
+    assert s.grid.population() == 1
+}
+
+test "a pattern that needs more cells switches to the first size where it fits" {
+    let s = Model.open(320.0, 420.0, false)
+    let gun = petri.patterns.Choice(6)
+    assert !petri.patterns.ALL[gun].fits(s.grid.w, s.grid.h)
+    let .Some(step) = s.step_for(gun) else { assert false; return }
+    let _ = on(mut s, .LoadPattern(gun, FOCUS), .new())
+    assert s.screen == .Game && s.step == step
+    assert s.grid == petri.patterns.ALL[gun].centred(s.grid.w, s.grid.h)
+    let (columns, rows) = s.area.grid_size(petri.layout.Step(step - 1))
+    assert !petri.patterns.ALL[gun].fits(columns, rows)
+    assert s.step_for(petri.patterns.GLIDER) is .Some(kept) && kept == step
+}
+
+test "the suggestion is the showiest pattern that some size can hold" {
+    let suggested: [(f32, f32, str); 4] = [
+        (1280.0, 740.0, "cañón de gosper"), (320.0, 420.0, "cañón de gosper"), (150.0, 420.0, "pentadecatlón"), (110.0, 420.0, "planeador"),
+    ]
+    for (width, height, name) in suggested {
+        assert petri.patterns.ALL[Model.open(width, height, false).suggestion()].name == name
+    }
+}

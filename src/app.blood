@@ -46,6 +46,10 @@ pub enum Msg {
     SetGear(Gear)
     Slower
     Faster
+    /// Celdas más pequeñas, para que quepan más.
+    MoreCells
+    /// Celdas más grandes, y por tanto menos.
+    FewerCells
     Clear
     Randomize
     StrokeStart(petri.stroke.Cell)
@@ -63,6 +67,9 @@ priv struct Stroke { draws: bool, last: petri.stroke.Cell }
 pub struct Model {
     pub screen: Screen = .Intro { reopened: false }
     pub page: Page = .About
+    /// Sitio que hay para la malla.
+    pub area: petri.layout.Area = petri.layout.Area { w: 0.0, h: 0.0 }
+    pub step: petri.layout.Step = petri.layout.DEFAULT_STEP
     pub grid: petri.grid.Grid
     /// Celdas muertas en la última generación.
     pub stains: petri.grid.Grid
@@ -91,6 +98,36 @@ pub fn Model.new(w: petri.grid.Dim, h: petri.grid.Dim, reduced_motion: bool) -> 
     }
 }
 
+/// Modelo para una superficie de `width` por `height`.
+pub fn Model.open(width: f32, height: f32, reduced_motion: bool) -> Model {
+    let area = petri.layout.grid_area(width, height)
+    let (w, h) = area.grid_size(petri.layout.DEFAULT_STEP)
+    Model { area, ..Model.new(w, h, reduced_motion) }
+}
+
+/// Adapta la malla a una superficie que ahora mide `width` por `height`.
+pub fn Model.resize(mut s: Model, width: f32, height: f32) {
+    s.area = petri.layout.grid_area(width, height)
+    let step = s.step
+    refit(mut s, step)
+}
+
+/// Medida más cercana a la actual en la que cabe un patrón, sin quitar celdas.
+pub fn Model.step_for(s: Model, choice: petri.patterns.Choice) -> Option<petri.layout.Step> {
+    if petri.patterns.ALL[choice].fits(s.grid.w, s.grid.h) { return .Some(s.step) }
+    for i in s.step + 1..petri.layout.STEPS.len() {
+        let (w, h) = s.area.grid_size(petri.layout.Step(i))
+        if petri.patterns.ALL[choice].fits(w, h) { return .Some(petri.layout.Step(i)) }
+    }
+    .None
+}
+
+/// El patrón más vistoso para empezar de los que se pueden cargar.
+pub fn Model.suggestion(s: Model) -> petri.patterns.Choice {
+    for choice in petri.patterns.SHOWIEST { if s.step_for(choice) is .Some(_) { return choice } }
+    petri.patterns.GLIDER
+}
+
 pub fn Model.generations_per_second(s: Model) -> u64 { SPEEDS[s.gear] }
 
 pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
@@ -109,7 +146,8 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             leave_game(mut s, .Gallery)
             move_focus(s, focus, mut cmds)
         }
-        .LoadPattern(choice, focus) => if petri.patterns.ALL[choice].fits(s.grid.w, s.grid.h) {
+        .LoadPattern(choice, focus) => if s.step_for(choice) is .Some(step) {
+            if step != s.step { refit(mut s, step) }
             restart(mut s, petri.patterns.ALL[choice].centred(s.grid.w, s.grid.h))
             s.screen = .Game
             move_focus(s, focus, mut cmds)
@@ -123,6 +161,8 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .SetGear(gear) => set_gear(mut s, gear, mut cmds)
         .Slower => if s.gear > 0 { set_gear(mut s, Gear(s.gear - 1), mut cmds) }
         .Faster => if s.gear + 1 < SPEEDS.len() { set_gear(mut s, Gear(s.gear + 1), mut cmds) }
+        .MoreCells => if s.area.more_cells(s.step) is .Some(step) { refit(mut s, step) }
+        .FewerCells => if s.area.fewer_cells(s.step) is .Some(step) { refit(mut s, step) }
         .Clear => {
             pause(mut s)
             restart(mut s, petri.grid.Grid.new(s.grid.w, s.grid.h))
@@ -142,6 +182,22 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         }
     }
     move cmds
+}
+
+/// Pasa a la malla que da `step`, si es otra, sin mover el centro ni detener la marcha.
+priv fn refit(mut s: Model, step: petri.layout.Step) {
+    s.step = step
+    let (w, h) = s.area.grid_size(step)
+    if w == s.grid.w && h == s.grid.h { return }
+    s.cursor = (nearest(s.grid.w, w, s.cursor.0), nearest(s.grid.h, h, s.cursor.1))
+    s.grid = s.grid.recentred(w, h)
+    s.stains = s.stains.recentred(w, h)
+    s.stroke = .None
+}
+
+/// Dónde queda `at` al pasar de `from` a `to`; si se sale, en el borde de su lado.
+priv fn nearest(from: petri.grid.Dim, to: petri.grid.Dim, at: u64) -> u64 {
+    from.place_in(to, at) ?? if at < from / 2 { 0 } else { to - 1 }
 }
 
 /// Sin foco previo no lo da: el host dibujaría el anillo pero no le mandaría las teclas.

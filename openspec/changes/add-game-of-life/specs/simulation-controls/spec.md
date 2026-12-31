@@ -75,8 +75,12 @@ La aplicación SHALL ofrecer una galería con planeador, nave ligera, púlsar, p
 - **WHEN** se elige un patrón que cabe
 - **THEN** la malla contiene solo ese patrón, centrado, con el contador a 0 y en pausa
 
+#### Scenario: Patrón que necesita más celdas
+- **WHEN** un patrón no cabe en la malla actual, pero sí con otra medida
+- **THEN** la galería dice a qué tamaño pasará, y al elegirlo la malla cambia a la primera medida en la que cabe
+
 #### Scenario: Patrón que no cabe
-- **WHEN** la malla es menor que la que el patrón necesita para comportarse como dice
+- **WHEN** ninguna medida da la malla que el patrón necesita
 - **THEN** aparece desactivado con el tamaño que pide, y no se puede cargar
 
 #### Scenario: Aislamiento
@@ -84,7 +88,7 @@ La aplicación SHALL ofrecer una galería con planeador, nave ligera, púlsar, p
 - **THEN** no ocurre nada
 
 ### Requirement: Manchas
-Cada celda que muere en una generación SHALL dejar una mancha hasta la siguiente, distinguible de una viva por color y por tamaño. Limpiar, rellenar, cargar un patrón y pintar MUST NOT dejar manchas antiguas.
+Cada celda que muere en una generación SHALL dejar una mancha hasta la siguiente, distinguible de una viva por color y por tamaño, salvo con celdas demasiado pequeñas para verla bien. Limpiar, rellenar, cargar un patrón y pintar MUST NOT dejar manchas antiguas.
 
 #### Scenario: Muerte
 - **WHEN** una celda muere y se avanza otra generación

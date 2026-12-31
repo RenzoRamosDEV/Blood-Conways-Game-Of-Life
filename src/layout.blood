@@ -7,6 +7,8 @@ pub const CONTROL_HEIGHT: f32 = 44.0
 pub const HEADER_HEIGHT: f32 = 44.0
 /// Margen alrededor de la malla cuando el panel va a su lado.
 pub const PANEL_MARGIN: f32 = 16.0
+pub const SHORT_PANEL_WIDTH: f32 = 250.0
+pub const SHORT_PANEL_MARGIN: f32 = 12.0
 /// Margen de la superficie cuando todo va apilado.
 pub const STACK_MARGIN: f32 = 12.0
 pub const STACK_GAP: f32 = 8.0
@@ -14,15 +16,28 @@ pub const STACK_GAP: f32 = 8.0
 /// Deja sitio a una barra de desplazamiento clásica en una ventana de 568 de ancho: si el apilado la
 /// hiciera aparecer y ella estrechara la superficie, la página no saldría nunca del apilado.
 priv const PANEL_MIN_WIDTH: f32 = 540.0
-priv const FULL_PANEL_MIN_HEIGHT: f32 = 590.0
+priv const FULL_PANEL_MIN_HEIGHT: f32 = 600.0
 priv const WIDE_PAGE_MIN_WIDTH: f32 = 980.0
 priv const WIDE_PAGE_MIN_HEIGHT: f32 = 640.0
 pub const TALL_PAGE_MIN_HEIGHT: f32 = 408.0
 priv const STACKED_CONTROL_ROWS: f32 = 3.0
-priv const TARGET_CELL: f32 = 16.0
+
+/// Lados de celda que se pueden elegir, de menos a más celdas.
+pub const STEPS: [f32; 6] = [32.0, 24.0, 16.0, 12.0, 8.0, 6.0]
+/// Posición de un lado en `STEPS`.
+pub type Step = u64 where self <= 5
+pub const DEFAULT_STEP: Step = 2
+
 priv const MIN_CELLS: u64 = 8
-priv const MAX_COLUMNS: u64 = 96
-priv const MAX_ROWS: u64 = 64
+/// Lo más que se ha comprobado a 30 generaciones por segundo. Además, un canvas admite 256 trazos y cada
+/// columna puede pedir uno.
+priv const MAX_COLUMNS: u64 = 250
+priv const MAX_ROWS: u64 = 160
+/// Evita que un redondeo a la baja quite una celda que cabe justa.
+priv const ROUNDING: f32 = 0.001
+
+/// Por debajo de este lado, retícula y manchas pesan más a la vista que las células.
+pub const MIN_RULED_CELL: f32 = 14.0
 
 @derive(Copy, Eq, Show)
 pub enum Arrangement {
@@ -61,7 +76,8 @@ pub fn arrangement(width: f32, height: f32) -> Arrangement {
 pub fn grid_area(width: f32, height: f32) -> Area {
     let (w, h) = match arrangement(width, height) {
         .Stacked => (width - 2.0 * STACK_MARGIN, height - stacked_chrome())
-        .Panel | .ShortPanel => (width - PANEL_WIDTH - 2.0 * PANEL_MARGIN, height - 2.0 * PANEL_MARGIN)
+        .Panel => (width - PANEL_WIDTH - 2.0 * PANEL_MARGIN, height - 2.0 * PANEL_MARGIN)
+        .ShortPanel => (width - SHORT_PANEL_WIDTH - 2.0 * SHORT_PANEL_MARGIN, height - 2.0 * SHORT_PANEL_MARGIN)
     }
     Area { w: std.num.max(w, 0.0), h: std.num.max(h, 0.0) }
 }
@@ -72,13 +88,37 @@ priv fn stacked_chrome() -> f32 {
     2.0 * STACK_MARGIN + HEADER_HEIGHT + STACKED_CONTROL_ROWS * CONTROL_HEIGHT + gaps
 }
 
-/// Columnas y filas que caben con celdas del tamaño objetivo.
-pub fn Area.grid_size(area: Area) -> (petri.grid.Dim, petri.grid.Dim) {
-    (cells_along(area.w, MAX_COLUMNS), cells_along(area.h, MAX_ROWS))
+/// Si con celdas de lado `cell` se dibujan la retícula y las manchas.
+pub fn ruled(cell: f32) -> bool { cell >= MIN_RULED_CELL }
+
+/// Columnas y filas que llenan la zona con celdas del lado de `step`, o del más cercano que respeta los límites.
+pub fn Area.grid_size(area: Area, step: Step) -> (petri.grid.Dim, petri.grid.Dim) {
+    let largest = std.num.min(area.w, area.h) / MIN_CELLS.to_f32()
+    let smallest = std.num.max(area.w / MAX_COLUMNS.to_f32(), area.h / MAX_ROWS.to_f32())
+    let side = std.num.max(std.num.min(STEPS[step], largest), smallest)
+    (cells_along(area.w, side, MAX_COLUMNS), cells_along(area.h, side, MAX_ROWS))
 }
 
-priv fn cells_along(length: f32, max: u64) -> petri.grid.Dim {
-    petri.grid.Dim(std.num.clamp((length / TARGET_CELL).to_u64(), MIN_CELLS, max))
+priv fn cells_along(length: f32, side: f32, max: u64) -> petri.grid.Dim {
+    if side <= 0.0 { return petri.grid.Dim(MIN_CELLS) }
+    petri.grid.Dim(std.num.clamp((length / side + ROUNDING).to_u64(), MIN_CELLS, max))
+}
+
+/// La medida más cercana a `step` que da una malla con más celdas.
+pub fn Area.more_cells(area: Area, step: Step) -> Option<Step> {
+    for i in step + 1..STEPS.len() { if area.differs(step, Step(i)) { return .Some(Step(i)) } }
+    .None
+}
+
+/// La medida más cercana a `step` que da una malla con menos celdas.
+pub fn Area.fewer_cells(area: Area, step: Step) -> Option<Step> {
+    for back in 1..step + 1 { if area.differs(step, Step(step - back)) { return .Some(Step(step - back)) } }
+    .None
+}
+
+priv fn Area.differs(area: Area, a: Step, b: Step) -> bool {
+    let (one, other) = (area.grid_size(a), area.grid_size(b))
+    one.0 != other.0 || one.1 != other.1
 }
 
 /// Lado de la celda cuadrada más grande con la que la malla cabe entera.

@@ -70,12 +70,12 @@ pub fn start_id(width: f32, height: f32) -> ui.Id {
 }
 
 /// Presenta el juego que espera detrás. `enter` es el mensaje que lleva a él.
-pub fn draw(g: petri.grid.Grid, page: petri.app.Page, reopened: bool, enter: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
-    let start = Start { name: if reopened { "Volver" } else { "Empezar" }, msg: enter, tip: petri.patterns.suggested(g.w, g.h) }
+pub fn draw(s: petri.app.Model, reopened: bool, enter: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
+    let start = Start { name: if reopened { "Volver" } else { "Empezar" }, msg: enter, tip: s.suggestion() }
     match petri.layout.page_arrangement(v.width(), v.height()) {
         .Wide => wide(start, mut v)
-        .Tall => tall(page, start, mut v)
-        .Short => short(page, start, mut v)
+        .Tall => tall(s.page, start, mut v)
+        .Short => short(s.page, start, mut v)
     }
     petri.widgets.shortcut('e', enter, mut v)
     if reopened { v.key(.Escape, .{}, enter) }
@@ -112,7 +112,7 @@ priv fn play() -> Vec<petri.prose.Run> {
 /// Qué pasa de verdad con cada patrón sugerido: la malla se cierra sobre sí misma y al cañón le vuelven sus disparos.
 priv fn tip(choice: petri.patterns.Choice) -> Vec<petri.prose.Run> {
     let effect = match petri.patterns.ALL[choice].name {
-        "cañón de gosper" => ": dispara planeadores hasta que dan la vuelta a la malla y lo rompen."
+        "cañón de gosper" => ": dispara planeadores que acaban rompiéndolo."
         "pentadecatlón" => ": se estira y se encoge sin parar."
         _ => ": cruza la malla en diagonal y vuelve por el otro lado."
     }

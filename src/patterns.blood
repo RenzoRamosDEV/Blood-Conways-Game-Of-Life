@@ -14,9 +14,12 @@ pub struct Pattern {
 /// Posición de un patrón en `ALL`.
 pub type Choice = u64 where self <= 6
 
-priv const GLIDER: Choice = 0
+/// El que cabe en cualquier malla.
+pub const GLIDER: Choice = 0
 priv const PENTADECATHLON: Choice = 3
 priv const GOSPER_GUN: Choice = 6
+/// Los mejores para empezar, del más vistoso al menos.
+pub const SHOWIEST: [Choice; 2] = [GOSPER_GUN, PENTADECATHLON]
 
 pub const ALL: [Pattern; 7] = [
     Pattern {
@@ -110,10 +113,4 @@ pub fn Pattern.centred(p: Pattern, w: petri.grid.Dim, h: petri.grid.Dim) -> petr
         for x in 0..cells.w { g.set(left + x, top + y, cells.get(x, y)) }
     }
     g
-}
-
-/// El patrón más vistoso para empezar en una malla de `w` por `h`.
-pub fn suggested(w: petri.grid.Dim, h: petri.grid.Dim) -> Choice {
-    for choice in [GOSPER_GUN, PENTADECATHLON] { if ALL[choice].fits(w, h) { return choice } }
-    GLIDER
 }

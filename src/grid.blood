@@ -10,6 +10,14 @@ pub fn Dim.before(size: Dim, at: u64) -> u64 { (at + size - 1) % size }
 /// Posición siguiente a `at`; después de la última está la primera.
 pub fn Dim.after(size: Dim, at: u64) -> u64 { (at + 1) % size }
 
+/// Posición que ocupa `at` al pasar de `size` a `to` sin mover el centro, si sigue dentro.
+pub fn Dim.place_in(size: Dim, to: Dim, at: u64) -> Option<u64> {
+    let shifted = at + to / 2
+    if shifted < size / 2 { return .None }
+    let place = shifted - size / 2
+    if place < to { .Some(place) } else { .None }
+}
+
 @derive(Eq)
 pub struct Grid {
     pub w: Dim
@@ -33,6 +41,19 @@ pub fn Grid.set(mut g: Grid, x: u64, y: u64, alive: bool)
     requires x < g.w && y < g.h
 {
     g.cells[y * g.w + x] = alive
+}
+
+/// Copia de `w` por `h` con el mismo centro: lo que ya no cabe se pierde.
+pub fn Grid.recentred(g: Grid, w: Dim, h: Dim) -> Grid {
+    let out = Grid.new(w, h)
+    for y in 0..g.h {
+        let .Some(row) = g.h.place_in(h, y) else { continue }
+        for x in 0..g.w {
+            if !g.get(x, y) { continue }
+            if g.w.place_in(w, x) is .Some(column) { out.set(column, row, true) }
+        }
+    }
+    out
 }
 
 /// Cuántas celdas vivas hay.

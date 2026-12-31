@@ -35,8 +35,9 @@ pub fn outline(r: ui.Rect, width: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {
 }
 
 /// Vivas de la fila `y`. Un trazo por tramo de contiguas: uno por celda superaría el máximo de un canvas.
-pub fn live_runs(g: petri.grid.Grid, y: u64, cell: f32, mut c: ui.canvas.Ctx) {
-    let style = ui.canvas.StrokeStyle { width: cell, ink: petri.theme.blood() }
+/// `bleed` es lo que cada trazo monta sobre las filas vecinas.
+pub fn live_runs(g: petri.grid.Grid, y: u64, cell: f32, bleed: f32, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle { width: cell + 2.0 * bleed, ink: petri.theme.blood() }
     let start: Option<u64> = .None
     for x in 0..=g.w {
         let alive = x < g.w && g.get(x, y)
@@ -50,13 +51,23 @@ pub fn live_runs(g: petri.grid.Grid, y: u64, cell: f32, mut c: ui.canvas.Ctx) {
     }
 }
 
-/// Retícula de toda la malla.
+/// Retícula de una malla pequeña, en un solo canvas.
 pub fn lines(g: petri.grid.Grid, cell: f32, mut c: ui.canvas.Ctx) {
+    column_lines(g, cell, mut c)
+    row_lines(g, cell, mut c)
+}
+
+/// Líneas que separan las columnas. Van aparte de las filas porque juntas pueden superar el máximo de un canvas.
+pub fn column_lines(g: petri.grid.Grid, cell: f32, mut c: ui.canvas.Ctx) {
     let style = ui.canvas.StrokeStyle.plain(petri.theme.grid_line())
     for x in 0..=g.w {
         let at = x.to_f32() * cell
         c.line(ui.canvas.Pt.new(at, 0.0), ui.canvas.Pt.new(at, c.bounds.h), style)
     }
+}
+
+pub fn row_lines(g: petri.grid.Grid, cell: f32, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle.plain(petri.theme.grid_line())
     for y in 0..=g.h {
         let at = y.to_f32() * cell
         c.line(ui.canvas.Pt.new(0.0, at), ui.canvas.Pt.new(c.bounds.w, at), style)

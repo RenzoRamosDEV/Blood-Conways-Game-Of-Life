@@ -6,16 +6,38 @@ Define cómo se presenta Petri en el navegador: adaptación a la pantalla, acces
 
 ## ADDED Requirements
 
-### Requirement: Tamaño de malla según el espacio inicial
-La aplicación SHALL elegir las dimensiones de la malla al abrirse según el espacio disponible. Después, un cambio de tamaño MUST cambiar solo el tamaño de las celdas.
+### Requirement: Malla según el espacio
+La malla SHALL llenar el espacio disponible con celdas cuadradas del lado elegido, entre 8 celdas por lado y 250 columnas por 160 filas. Al abrir, el lado MUST ser de unos 16 px. Al cambiar el espacio, la malla SHALL adaptarse con la medida elegida, sin detener la marcha.
 
 #### Scenario: Pantallas distintas
 - **WHEN** se abre en una ventana de 1280x800 y en otra de 320x568
 - **THEN** la primera tiene más celdas y en ambas la malla cabe entera en su zona
 
-#### Scenario: Redimensionar
+#### Scenario: Redimensionar en plena partida
 - **WHEN** se redimensiona la ventana o se gira el dispositivo
-- **THEN** la malla conserva dimensiones, celdas y contador, y las celdas siguen siendo cuadradas
+- **THEN** el dibujo sigue centrado, se conservan generación, velocidad y marcha, y solo se pierden las celdas que ya no caben
+
+### Requirement: Tamaño elegido por la persona
+El juego SHALL tener un control con el tamaño actual y dos botones, menos y más celdas, con atajo. Un botón MUST estar desactivado si ninguna medida en su sentido cambiaría la malla. Cambiar de tamaño MUST conservar el centro del dibujo, la generación, la velocidad y la marcha.
+
+#### Scenario: Más celdas y vuelta atrás
+- **WHEN** se piden más celdas y después menos, sin avanzar
+- **THEN** la malla, sus manchas y el cursor son los de antes
+
+#### Scenario: Celdas que no caben
+- **WHEN** se piden menos celdas y alguna viva queda fuera
+- **THEN** esa se pierde, las demás conservan su sitio respecto al centro y el cursor queda dentro
+
+#### Scenario: Malla más grande
+- **WHEN** se elige la medida con más celdas y se rellena al azar
+- **THEN** la simulación sostiene 30 generaciones por segundo en un ordenador de escritorio
+
+### Requirement: Celdas pequeñas sin adornos
+Con celdas de menos de 14 px en pantalla, la malla SHALL dibujar solo las células vivas, sin retícula, manchas ni separación entre ellas, dentro de un borde fino. El cursor y el foco MUST seguir viéndose con claridad.
+
+#### Scenario: A cada lado del umbral
+- **WHEN** se pasa de la medida de 16 px a la siguiente
+- **THEN** desaparecen retícula y manchas, y aparece el borde
 
 ### Requirement: Adaptación a móvil
 La interfaz SHALL poder usarse desde 320 px de ancho sin desplazamiento horizontal. Los controles táctiles MUST medir al menos 44 px de alto.
@@ -110,11 +132,11 @@ Las reglas SHALL mostrarse en un recuadro con dos grupos, celda viva y celda vac
 - **THEN** se ven muerte por soledad, muerte por agobio, supervivencia y nacimiento, cada una con su ejemplo
 
 ### Requirement: Sugerencia veraz
-La presentación SHALL sugerir un patrón que quepa en la malla actual y describir lo que de verdad ocurre con él en una malla que se cierra sobre sí misma.
+La presentación SHALL sugerir un patrón que se pueda cargar con alguna medida y describir lo que de verdad ocurre con él en una malla que se cierra sobre sí misma.
 
-#### Scenario: Malla de escritorio y de móvil
+#### Scenario: Escritorio y móvil
 - **WHEN** se abre en 1280x800 y en 320x568
-- **THEN** la primera sugiere el cañón de Gosper y avisa de que sus planeadores acaban por romperlo, y la segunda sugiere otro patrón que cabe
+- **THEN** ambas sugieren el cañón de Gosper y avisan de que sus planeadores acaban por romperlo
 
 ### Requirement: Pie
 La página SHALL mostrar "Hecho 100% con Blood" enlazado a https://blood-lang.org/, el texto "Proyecto no oficial, sin afiliación con Anomaly" y un enlace a https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life.

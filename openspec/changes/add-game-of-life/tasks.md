@@ -53,6 +53,7 @@ Reglas para las tres fases:
 - [x] 4.8 Actualizar README, con una captura, y estos documentos. Verificar con `openspec validate --strict`
 - [x] 4.9 Incluir en `dist/` los iconos y la imagen social, a partir de tests que fallan, y enlazarlos en `index.html`. Verificar que el servidor los entrega
 - [x] 4.10 Sustituir el título de celdas por el logotipo, a partir de tests que fallan. Verificar que cabe en un canvas, que no se aprieta con lo que tiene al lado, y su parecido con el original en un navegador real
+- [x] 4.11 Dejar elegir el tamaño de la malla, a partir de tests que fallan. Verificar límites, que crecer y volver no pierde celdas, que las celdas pequeñas se ven sin retícula ni manchas, y 30 generaciones/s con la malla mayor
 
 ## Workflow follow-up
 

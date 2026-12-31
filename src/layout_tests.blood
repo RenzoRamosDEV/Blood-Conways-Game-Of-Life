@@ -1,17 +1,23 @@
 namespace petri.layout
 
-/// Columnas y filas que elige una superficie de `width` por `height` al abrirse.
-priv fn chosen(width: f32, height: f32) -> (u64, u64) {
-    let size = grid_area(width, height).grid_size()
-    let cols: u64 = size.0
+/// Columnas y filas de una zona de `width` por `height` con la medida `step`.
+priv fn cells(width: f32, height: f32, step: Step) -> (u64, u64) {
+    let size = Area { w: width, h: height }.grid_size(step)
+    let columns: u64 = size.0
     let rows: u64 = size.1
-    (cols, rows)
+    (columns, rows)
 }
 
-test "the arrangement changes at 540 wide and at 590 high" {
+/// Columnas y filas que elige una superficie de `width` por `height` al abrirse.
+priv fn chosen(width: f32, height: f32) -> (u64, u64) {
+    let area = grid_area(width, height)
+    cells(area.w, area.h, DEFAULT_STEP)
+}
+
+test "the arrangement changes at 540 wide and at 600 high" {
     assert arrangement(539.0, 800.0) == .Stacked
-    assert arrangement(540.0, 590.0) == .Panel
-    assert arrangement(540.0, 589.0) == .ShortPanel
+    assert arrangement(540.0, 600.0) == .Panel
+    assert arrangement(540.0, 599.0) == .ShortPanel
     assert arrangement(539.0, 300.0) == .Stacked
 }
 
@@ -21,12 +27,35 @@ test "each reference screen gets its own grid" {
     assert chosen(568.0, 320.0) == (18, 18)
 }
 
-test "the grid never goes below 8x8 nor above 96x64" {
-    assert chosen(0.0, 0.0) == (8, 8)
-    assert chosen(150.0, 356.0) == (8, 8)
-    assert chosen(1808.0, 1056.0) == (96, 64)
-    assert chosen(1807.0, 1055.0) == (95, 63)
-    assert chosen(9000.0, 9000.0) == (96, 64)
+test "each step gives the cells of its size" {
+    let expected: [(u64, u64); 6] = [(30, 15), (40, 20), (60, 30), (80, 40), (120, 60), (160, 80)]
+    for i in 0..STEPS.len() { assert cells(960.0, 480.0, Step(i)) == expected[i] }
+}
+
+test "the grid stays between 8 and its maximum on each side, filling the area" {
+    let last = Step(STEPS.len() - 1)
+    assert cells(0.0, 0.0, DEFAULT_STEP) == (8, 8)
+    assert cells(100.0, 200.0, 0) == (8, 16)
+    assert cells(6.0 * 250.0, 6.0 * 160.0, last) == (250, 160)
+    assert cells(6.0 * 250.0 - 1.0, 6.0 * 160.0 - 1.0, last) == (249, 159)
+    assert cells(5000.0, 2560.0, last) == (250, 128)
+    assert cells(3200.0, 3200.0, last) == (160, 160)
+}
+
+test "changing size skips the steps that give the same grid and stops at the ends" {
+    let area = Area { w: 960.0, h: 480.0 }
+    assert area.more_cells(2) is .Some(3) && area.fewer_cells(2) is .Some(1)
+    assert area.more_cells(5) is .None && area.fewer_cells(0) is .None
+    // Aquí el máximo de columnas no deja bajar de 16 px por celda.
+    let huge = Area { w: 4000.0, h: 2048.0 }
+    assert huge.more_cells(2) is .None && huge.fewer_cells(5) is .Some(1)
+    let tiny = Area { w: 130.0, h: 130.0 }
+    assert tiny.fewer_cells(2) is .None && tiny.more_cells(0) is .Some(3)
+}
+
+test "lines are only drawn from their minimum cell size on" {
+    assert !ruled(MIN_RULED_CELL - 0.1) && ruled(MIN_RULED_CELL)
+    assert ruled(STEPS[DEFAULT_STEP]) && !ruled(STEPS[DEFAULT_STEP + 1])
 }
 
 test "square cells fit the area by its tightest side" {
@@ -38,7 +67,7 @@ test "square cells fit the area by its tightest side" {
 test "a grid opened on any screen fits after resizing to any other" {
     let screens: [(f32, f32); 5] = [(1280.0, 800.0), (320.0, 568.0), (568.0, 320.0), (3840.0, 2160.0), (320.0, 420.0)]
     for (open_w, open_h) in screens {
-        let (cols, rows) = grid_area(open_w, open_h).grid_size()
+        let (cols, rows) = grid_area(open_w, open_h).grid_size(DEFAULT_STEP)
         for (width, height) in screens {
             let area = grid_area(width, height)
             let size = area.cell_size(cols, rows)

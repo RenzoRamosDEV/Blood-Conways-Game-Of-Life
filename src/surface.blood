@@ -1,6 +1,9 @@
 /// Exports de WebAssembly que llama el host oficial de `ui.web`.
 namespace petri.surface
 
+/// En cuántas partes de punto llegan las medidas de un cambio de tamaño.
+priv const RESIZE_FRACTION: f32 = 16.0
+
 priv struct State {
     priv model: petri.app.Model
     priv surface: ui.web.Surface<petri.app.Msg>
@@ -8,9 +11,8 @@ priv struct State {
 
 @export("open_surface")
 pub fn open_surface(width: f32, height: f32, reduced: bool) -> u64 {
-    let (columns, rows) = petri.layout.grid_area(width, height).grid_size()
     std.hot.box_new<State>(State {
-        model: petri.app.Model.new(columns, rows, reduced)
+        model: petri.app.Model.open(width, height, reduced)
         surface: ui.web.Surface.open<petri.app.Msg>(width, height, reduced)
     })
 }
@@ -24,6 +26,7 @@ pub fn step_surface(handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i
     defer { std.hot.box_put<State>(handle, move s) }
     s.model.now_ns = now_ns
     s.model.focused = !s.surface.win.focused().is_none()
+    if kind == ui.engine.EV_RESIZE { s.model.resize(a.to_f32() / RESIZE_FRACTION, b.to_f32() / RESIZE_FRACTION) }
     let frame = s.surface.step_with(mut s.model, now_ns, kind, mods, a, b, petri.view.draw, petri.app.on)
     ui.web.write_header(frame, mut header)
 }

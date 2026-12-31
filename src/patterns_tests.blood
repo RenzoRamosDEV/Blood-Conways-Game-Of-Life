@@ -109,14 +109,6 @@ test "what the gun adds is a glider" {
     assert alone == shifted(first, 1, 1)
 }
 
-test "the suggestion is the gun where it fits, then an oscillator, then the glider" {
-    assert ALL[suggested(63, 45)].name == "cañón de gosper"
-    assert ALL[suggested(39, 45)].name == "pentadecatlón"
-    assert ALL[suggested(18, 13)].name == "pentadecatlón"
-    assert ALL[suggested(16, 40)].name == "planeador"
-    assert ALL[suggested(8, 8)].name == "planeador"
-}
-
 test "on the grid of a 1280x800 screen the gun fires five times before its gliders break it" {
     let gun = named("cañón de gosper").centred(63, 45)
     assert contains(after(gun, 150), gun)

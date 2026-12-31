@@ -42,7 +42,7 @@ pub fn stamp_button(
         v.on_click(msg)
         v.describe_label("${name} (tecla ${letter})")
         v.canvas("borde", size) { mut c, _ => petri.ink.torn_edges(petri.theme.ground(), mut c) }
-        button_text(std.text.ascii_upper_str(name), letter, .Stamp, mut v)
+        button_text(std.text.ascii_upper_str(name), petri.theme.name_ink(.Stamp), letter, petri.theme.hint_ink(.Stamp), mut v)
     }
 }
 
@@ -62,26 +62,54 @@ pub struct ButtonLabel {
     /// Vacía si no hay sitio para ella.
     pub hint: str
     pub name: str
+    pub enabled: bool = true
 }
 
 /// Botón secundario: caja plana.
 pub fn raised_button(
     key: str, label: ButtonLabel, w: f32, msg: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
 ) {
-    let style = v.style(petri.theme.button(.Raised, v.scope_id().child(key)))
+    let look = if label.enabled { petri.theme.button(.Raised, v.scope_id().child(key)) } else { petri.theme.block(.Raised) }
+    let style = v.style(look)
     v.stack(key, ui.Box { style, ..ui.Box.fixed(w, petri.layout.CONTROL_HEIGHT) }) { mut v =>
         v.on_click(msg)
         v.describe_label(label.name)
-        button_text(std.text.ascii_lower_str(label.shown), std.text.ascii_lower_str(label.hint), .Raised, mut v)
+        if !label.enabled { v.describe(ui.DISABLED, "") }
+        let (ink, hint_ink) = if label.enabled { (petri.theme.name_ink(.Raised), petri.theme.hint_ink(.Raised)) } else {
+            (petri.theme.disabled(), petri.theme.disabled())
+        }
+        button_text(std.text.ascii_lower_str(label.shown), ink, std.text.ascii_lower_str(label.hint), hint_ink, mut v)
+    }
+}
+
+/// Valor que sube y baja con un botón a cada lado.
+pub struct Stepper {
+    pub title: str
+    pub value: str
+    pub less: ButtonLabel
+    pub less_msg: petri.app.Msg
+    pub more: ButtonLabel
+    pub more_msg: petri.app.Msg
+}
+
+/// `button` es el ancho de cada botón; el rótulo y el valor ocupan el resto de `w`.
+pub fn stepper(key: str, s: Stepper, w: f32, button: f32, mut v: ui.View<petri.app.Msg>) {
+    v.row(key, ui.Box { w: .Fixed { pt: w }, align: .Center }) { mut v =>
+        raised_button("menos", s.less.clone(), button, s.less_msg, mut v)
+        v.col("valor", ui.Box { w: .Fill, align: .Center }) { mut v =>
+            words("rótulo", s.title, petri.theme.CAPTION_SIZE, petri.theme.muted(), mut v)
+            words("cifra", s.value, petri.theme.CAPTION_SIZE, petri.theme.text(), mut v)
+        }
+        raised_button("más", s.more.clone(), button, s.more_msg, mut v)
     }
 }
 
 /// Nombre y tecla de un botón, centrados en él.
-priv fn button_text(name: str, letter: str, tone: petri.theme.Tone, mut v: ui.View<petri.app.Msg>) {
+priv fn button_text(name: str, ink: ui.Color, letter: str, hint_ink: ui.Color, mut v: ui.View<petri.app.Msg>) {
     let box = ui.Box { h: .Fill, gap: HINT_GAP, align: .Center, justify: .Center }
     v.row("texto", box) { mut v =>
-        words("nombre", name, petri.theme.CONTROL_SIZE, petri.theme.name_ink(tone), mut v)
-        if !letter.is_empty() { words("tecla", letter, petri.theme.CONTROL_SIZE, petri.theme.hint_ink(tone), mut v) }
+        words("nombre", name, petri.theme.CONTROL_SIZE, ink, mut v)
+        if !letter.is_empty() { words("tecla", letter, petri.theme.CONTROL_SIZE, hint_ink, mut v) }
     }
 }
 
@@ -117,13 +145,13 @@ priv fn thin_underline(mut c: ui.canvas.Ctx) {
 
 /// Control discreto: solo texto, sin caja ni línea.
 pub fn quiet_button(
-    key: str, shown: str, name: str, w: f32, msg: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
+    key: str, shown: str, name: str, w: f32, align: ui.TextAlign, msg: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
 ) {
     let style = v.style(ui.Style { focus_for: v.scope_id().child(key) })
     v.stack(key, ui.Box { style, ..ui.Box.fixed(w, petri.layout.CONTROL_HEIGHT) }) { mut v =>
         v.on_click(msg)
         v.describe_label(name)
-        v.text_box("rótulo", shown, .Fill, .Fill, v.style(reactive(petri.theme.CAPTION_SIZE, petri.theme.muted(), .Left)))
+        v.text_box("rótulo", shown, .Fill, .Fill, v.style(reactive(petri.theme.CAPTION_SIZE, petri.theme.muted(), align)))
     }
 }
 

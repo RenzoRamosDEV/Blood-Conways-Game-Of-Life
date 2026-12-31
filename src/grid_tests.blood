@@ -42,3 +42,31 @@ test "the population counts live cells, corners included" {
     g.set(2, 1, true)
     assert g.population() == 2
 }
+
+test "a grid keeps its centre when it grows, and what still fits when it shrinks" {
+    let g = parse(["#..", ".#.", "..#"])
+    assert g.recentred(6, 5) == parse(["......", "..#...", "...#..", "....#.", "......"])
+    assert g.recentred(1, 3) == parse([".", "#", "."])
+    assert g.recentred(3, 3) == g
+}
+
+test "growing in any number of steps and coming back loses nothing" {
+    for w in 1..8u64 {
+        for h in 1..8u64 {
+            let full = Grid.new(Dim(w), Dim(h))
+            for y in 0..h { for x in 0..w { full.set(x, y, true) } }
+            for more in 0..6u64 {
+                let grown = full.recentred(Dim(w + more), Dim(h + 1)).recentred(Dim(w + 5), Dim(h + 9)).recentred(Dim(w + 6), Dim(h + 10))
+                assert grown.population() == w * h
+                assert grown.recentred(Dim(w), Dim(h)) == full
+            }
+        }
+    }
+}
+
+test "a position that falls outside a smaller grid has no place in it" {
+    assert Dim(5).place_in(3, 0) is .None
+    assert Dim(5).place_in(3, 1) == .Some(0u64)
+    assert Dim(5).place_in(3, 3) == .Some(2u64)
+    assert Dim(5).place_in(3, 4) is .None
+}

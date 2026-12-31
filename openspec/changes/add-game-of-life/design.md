@@ -86,12 +86,16 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 
 ### D5. Tamaño y dibujo de la malla
 
-- Al abrir: `columnas = clamp(ancho_zona / 16, 8, 96)` y `filas = clamp(alto_zona / 16, 8, 64)`, con 16 px de celda objetivo.
+- **Medidas**: celdas de 32, 24, 16, 12, 8 o 6 px; se abre con 16. `columnas = zona / lado`, entre 8 y 250, y `filas`, entre 8 y 160. Si un límite no deja usar ese lado se usa el más cercano que lo respeta, para que la malla llene siempre la zona. Los botones saltan las medidas que darían la misma malla.
+- **Máximo, medido** en Chrome con WebGPU (AMD RDNA 2), con relleno aleatorio y población: de 29,8 a 30 generaciones/s con 168x120, 238x160 y 250x148, con entre 4 y 9 ms de trabajo por generación. Con 288x203, retícula y manchas, una de tres medidas bajó a 15.
+- **Cambio de medida o de ventana**: cada celda conserva su posición respecto al centro, `n / 2`. Así, crecer en varios pasos y volver no pierde nada; con márgenes repartidos a medias, el redondeo desplazaría el dibujo. Lo que queda fuera se pierde. La marcha no se detiene y el trazo en curso se corta.
+- `surface` aplica el nuevo tamaño al modelo cuando recibe `EV_RESIZE`, antes de dibujar.
 - Al dibujar: `celda = min(ancho_zona / columnas, alto_zona / filas)`; la malla se centra.
-- Un canvas para las líneas: como mucho 97 + 65 = 162 trazos.
-- Un canvas por fila para las células, con un trazo por mancha y otro por tramo contiguo de vivas: como mucho 96 por fila.
-- **Alternativas**: un nodo por celda (hasta 6144 nodos) o un solo canvas (supera los 256 trazos).
-- La tarea 2.5 comprueba que `Rec.dropped` es 0 en el peor caso, un tablero de ajedrez de 96x64.
+- **Celdas de menos de 14 px**: ni retícula ni manchas, que a ese lado pesan más que las células; un borde fino marca la malla. Cada célula monta medio punto sobre las vecinas para que el suavizado no deje rayas, y el cursor no baja de 12 px. Con 12 px la retícula aún se distinguía, pero recargaba.
+- Un canvas para las líneas de columna y otro para las de fila: juntas pueden pasar de 256 trazos.
+- Un canvas por fila para las células, con un trazo por mancha y otro por tramo contiguo de vivas: como mucho uno por columna.
+- **Alternativas**: un nodo por celda (hasta 40000) o un solo canvas (supera los 256 trazos).
+- Un test comprueba que `Rec.dropped` es 0 en el peor caso, un tablero de ajedrez de 250x160, con y sin retícula.
 - Patrón inicial: R-pentominó centrado. Cabe en la malla mínima y evoluciona durante muchas generaciones.
 
 ### D6. Puntero y teclado
@@ -107,7 +111,7 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 | C | Limpiar | E | Conmutar celda |
 | R | Aleatorio | Enter / Espacio | Activar el control enfocado |
 | G | Abrir o cerrar patrones | I / E | Abrir la presentación / salir de ella |
-| Escape | Volver al juego | | |
+| Escape | Volver al juego | V / B | Menos / más celdas |
 
 `data-capture-scroll="true"` permite los atajos sin foco previo. Se registran minúsculas y mayúsculas. El nombre accesible de la malla incluye el cursor; durante la marcha omite si la celda está viva y nunca es una región activa.
 
@@ -152,9 +156,9 @@ Composiciones del juego, según el ancho y el alto de la superficie:
 
 | Composición | Cuándo | Reparto |
 |---|---|---|
-| Panel | ≥ 540 x 590 | Panel de 240 px con todo, a la izquierda de la malla |
-| Panel bajo | ≥ 540 de ancho, < 590 de alto | Filas compartidas, contadores abreviados, sin ayuda; Patrones ocupa el sitio del título |
-| Apilada | < 540 de ancho | Cabecera, malla y controles; los tres que cambian la malla comparten fila, sin sus teclas |
+| Panel | ≥ 540 x 600 | Panel de 240 px con todo, a la izquierda de la malla |
+| Panel bajo | ≥ 540 de ancho, < 600 de alto | Panel de 250 px con filas compartidas, contadores abreviados y ritmo plegado en menos y más |
+| Apilada | < 540 de ancho | Cabecera, malla y controles; ritmo y tamaño comparten fila, plegados en menos y más |
 
 La presentación y la galería:
 
@@ -171,7 +175,7 @@ La presentación y la galería:
 
 - Cada uno es un dibujo de texto. `room` es la malla mínima en la que se comporta como dice; los tests lo verifican justo en ese tamaño: desplazamiento de planeador y nave, periodos 3 y 15, y un planeador cada 30 generaciones del cañón.
 - El cañón pide 40x26, donde dispara tres veces antes de estropearse. En la malla de 1280x800 (63x45) sus planeadores dan la vuelta y lo rompen entre las generaciones 150 y 180; la presentación lo dice así.
-- Lo que no cabe sale desactivado con el motivo, nunca recortado.
+- Lo que no cabe en la malla actual la amplía a la primera medida en la que cabe. Si no cabe con ninguna, sale desactivado con el motivo.
 
 ### D9. Generación de `dist/`
 
@@ -213,12 +217,12 @@ blood run petri.dist.main
 ## Risks / Trade-offs
 
 - [Blood y `ui` son pre-alpha y pueden cambiar] → Versión fijada y `package.lock` versionado.
-- [30 generaciones/s con 96x64 puede ir lento en móviles o con Canvas 2D] → Medir en la tarea 2.10; si no llega, bajar los máximos de D5.
+- [La malla mayor puede ir lenta en equipos modestos o con Canvas 2D] → Un móvil no llega a tantas celdas, y siempre se puede elegir una medida mayor.
 - [`touch-action: none` impide desplazar la página desde `#surface`] → El pie queda siempre visible en parte y permite desplazarla; comprobar en 568x320.
 - [Sin autorrepetición, el cursor avanza una celda por pulsación] → Límite del host; se acepta.
 - [Los atajos de una letra pueden chocar con lectores de pantalla o dictado (WCAG 2.1.4)] → Todo es accesible también con Tab y Enter/Espacio; no se añade un ajuste para desactivarlos.
 - [Una pausa aislada del navegador baja la media de un tramo corto a 30 generaciones/s] → No se recuperan generaciones; el ritmo sigue igual después.
-- [Tras girar el móvil las celdas pueden quedar pequeñas] → Consecuencia de conservar la malla; recargar elige otra.
+- [Al girar el móvil se pierde lo que ya no cabe] → Consecuencia de llenar siempre la zona; el centro del dibujo se conserva.
 - [`dist` depende de la estructura interna de la caché] → Fallo explícito que nombra el archivo, y versión fijada.
 - [El instalador se descarga de la red en cada publicación] → Fijar la versión; el instalador oficial comprueba el SHA-256.
 - [Mensajes de error del host en inglés] → Se acompañan de un texto fijo en español en la página.

@@ -15,8 +15,7 @@ priv fn render(mut s: Stage) { let _ = s.scene.step_with(s.model, mut s.window, 
 
 /// Modelo del tamaño que elige la aplicación en esa superficie.
 priv fn model_for(width: f32, height: f32) -> petri.app.Model {
-    let (columns, rows) = petri.layout.grid_area(width, height).grid_size()
-    let model = petri.app.Model.new(columns, rows, false)
+    let model = petri.app.Model.open(width, height, false)
     model.screen = .Game
     model
 }
@@ -54,11 +53,13 @@ priv fn cell_strokes(s: Stage) -> u64 {
 /// Los trazos guardan la tinta en media precisión.
 priv fn near(a: f32, b: f32) -> bool { std.f32.abs(a - b) < 0.001 }
 
-test "a 96x64 chessboard, the worst case, drops no strokes" {
-    let s = open(1808.0, 1056.0, chessboard(96, 64))
-    for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
-    assert cell_strokes(s) == 96 * 64 / 2
-    assert strokes_of(s, petri.theme.grid_line()) == 97 + 65
+test "a chessboard with the most cells, the worst case, drops no strokes with or without lines" {
+    for (width, height, lines) in [(4272.0f32, 2592.0f32, 251u64 + 161), (1772.0, 992.0, 0)] {
+        let s = open(width, height, chessboard(250, 160))
+        for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
+        assert cell_strokes(s) == 250 * 160 / 2
+        assert strokes_of(s, petri.theme.grid_line()) == lines
+    }
 }
 
 test "consecutive live cells share a stroke" {
@@ -84,7 +85,7 @@ test "the cursor has an outer outline in text colour and an inner one in backgro
 }
 
 priv const SCREENS: [(f32, f32); 6] = [
-    (1280.0, 740.0), (540.0, 590.0), (540.0, 245.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
+    (1280.0, 740.0), (540.0, 600.0), (540.0, 245.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
 ]
 
 /// Control accionable tal como lo recibe un lector de pantalla.
@@ -126,11 +127,16 @@ priv fn grid_name_of(mut s: Stage) -> str {
     ""
 }
 
-priv const PANEL_NAMES: [str; 10] = [
-    "Reproducir (tecla P)", "Paso (tecla N)", "2 generaciones por segundo", "5 generaciones por segundo",
+priv const RUN_NAMES: [str; 2] = ["Reproducir (tecla P)", "Paso (tecla N)"]
+priv const TAB_NAMES: [str; 5] = [
+    "2 generaciones por segundo", "5 generaciones por segundo",
     "10 generaciones por segundo", "20 generaciones por segundo", "30 generaciones por segundo",
-    "Limpiar (tecla C)", "Aleatorio (tecla R)", "Patrones (tecla G)",
 ]
+priv const SPEED_NAMES: [str; 2] = [
+    "Más lento, ahora 10 generaciones por segundo (tecla Z)", "Más rápido, ahora 10 generaciones por segundo (tecla X)",
+]
+priv const FILL_NAMES: [str; 2] = ["Limpiar (tecla C)", "Aleatorio (tecla R)"]
+priv const PATTERNS_NAME: str = "Patrones (tecla G)"
 
 priv const HELP_NAME: str = "¿Qué es esto? (tecla I)"
 
@@ -141,24 +147,72 @@ priv fn names_of(order: Vec<Control>) -> Vec<str> {
     names
 }
 
+priv fn size_names(s: Stage) -> [str; 2] {
+    let columns: u64 = s.model.grid.w
+    let rows: u64 = s.model.grid.h
+    let now = "${columns} por ${rows}"
+    ["Menos celdas, ahora $now (tecla V)", "Más celdas, ahora $now (tecla B)"]
+}
+
 test "Tab follows the visual order in every arrangement" {
     let panel = stage(1280.0, 740.0)
     let expected: Vec<str> = []
-    for name in PANEL_NAMES { expected.push(name.clone()) }
-    expected.push(HELP_NAME.clone())
-    expected.push("Malla")
+    for group in [RUN_NAMES[..], TAB_NAMES[..], size_names(panel)[..], FILL_NAMES[..], [PATTERNS_NAME, HELP_NAME, "Malla"][..]] {
+        for name in group { expected.push(name.clone()) }
+    }
     assert names_of(tab_order(mut panel)) == expected
 
     let short = stage(540.0, 245.0)
-    let expected: Vec<str> = [PANEL_NAMES[9].clone(), HELP_NAME.clone()]
-    for i in 0..9u64 { expected.push(PANEL_NAMES[i].clone()) }
-    expected.push("Malla")
+    let expected: Vec<str> = []
+    for group in [size_names(short)[..], RUN_NAMES[..], SPEED_NAMES[..], [PATTERNS_NAME][..], FILL_NAMES[..], [HELP_NAME, "Malla"][..]] {
+        for name in group { expected.push(name.clone()) }
+    }
     assert names_of(tab_order(mut short)) == expected
 
     let stacked = stage(320.0, 420.0)
-    let expected: Vec<str> = [HELP_NAME.clone(), "Malla"]
-    for name in PANEL_NAMES { expected.push(name.clone()) }
+    let expected: Vec<str> = []
+    for group in [[HELP_NAME, "Malla"][..], RUN_NAMES[..], SPEED_NAMES[..], size_names(stacked)[..], FILL_NAMES[..], [PATTERNS_NAME][..]] {
+        for name in group { expected.push(name.clone()) }
+    }
     assert names_of(tab_order(mut stacked)) == expected
+}
+
+test "a size or speed button is disabled where it has nothing left to change" {
+    for (width, height) in SCREENS {
+        for (step, gear, expected) in [(0u64, 0u64, ["Menos celdas", "Más lento"]), (5, 4, ["Más celdas", "Más rápido"])] {
+            let s = stage(width, height)
+            s.model.step = petri.layout.Step(step)
+            s.model.gear = petri.app.Gear(gear)
+            s.scene.invalidate()
+            render(mut s)
+            for control in all_controls(s) {
+                let ends = control.name.starts_with(expected[0]) || control.name.starts_with(expected[1])
+                assert (control.flags & ui.DISABLED != 0) == ends
+            }
+        }
+    }
+}
+
+/// Una malla ajedrezada de `step`, con manchas en las celdas muertas.
+priv fn stained_stage(step: u64) -> Stage {
+    let model = petri.app.Model.open(1280.0, 740.0, false)
+    model.screen = .Game
+    model.step = petri.layout.Step(step)
+    let (columns, rows) = model.area.grid_size(model.step)
+    model.grid = chessboard(columns, rows).grid
+    model.stains = petri.grid.Grid.new(columns, rows)
+    model.stains.set(1, 0, true)
+    open(1280.0, 740.0, move model)
+}
+
+test "with small cells only the live ones are drawn, inside a border" {
+    let ruled = stained_stage(2)
+    assert strokes_of(ruled, petri.theme.stain()) == 1
+    assert strokes_of(ruled, petri.theme.grid_line()) == ruled.model.grid.w + ruled.model.grid.h + 2
+    let bare = stained_stage(3)
+    assert strokes_of(bare, petri.theme.stain()) == 0 && strokes_of(bare, petri.theme.grid_line()) == 0
+    assert strokes_of(bare, petri.theme.hairline()) == strokes_of(ruled, petri.theme.hairline()) + 4
+    assert strokes_of(bare, petri.theme.text()) == 4
 }
 
 test "every control is at least 44 high and inside the surface, without overlaps" {
@@ -231,6 +285,10 @@ test "every shortcut works in lower and upper case without focus" {
         assert s.model.generations_per_second() == 20
         press_letter(mut s, 'z' - shift)
         assert s.model.generations_per_second() == 10
+        press_letter(mut s, 'b' - shift)
+        assert s.model.step == 3
+        press_letter(mut s, 'v' - shift)
+        assert s.model.step == 2
         press_letter(mut s, 'n' - shift)
         assert s.model.generation == 1
         press_letter(mut s, 'p' - shift)
@@ -427,7 +485,7 @@ test "a tab shows its page and is the only one selected" {
 test "the game shortcuts do nothing while the intro is showing" {
     let s = intro_stage(1280.0, 740.0)
     let before = s.model.clone()
-    for letter in std.bytes.of_str("pncrzxwasdPNCRZXWASDiI") { press_letter(mut s, letter) }
+    for letter in std.bytes.of_str("pncrzxwasdvbPNCRZXWASDVBiI") { press_letter(mut s, letter) }
     press(mut s, .Escape, .{})
     assert s.model.screen == .Intro { reopened: false }
     assert s.model.grid == before.grid && s.model.cursor == before.cursor && s.model.gear == before.gear
@@ -490,13 +548,22 @@ test "the gallery offers every pattern that fits, and a way back" {
     ]
 }
 
-test "a pattern that does not fit is disabled and says what it needs" {
+test "a pattern that needs more cells says which grid it switches to" {
     let s = gallery_stage(320.0, 420.0)
+    let names = names_in_tab_order(mut s)
+    assert names[3] == "púlsar: late cada 3 pasos, amplía a 37 × 23"
+    assert names[7] == "cañón de gosper: dispara cada 30 pasos, amplía a 49 × 31"
+    click(mut s, names[7])
+    assert s.model.screen == .Game && s.model.grid.w == 49 && s.model.grid.h == 31
+}
+
+test "a pattern that does not fit with any size is disabled and says what it needs" {
+    let s = gallery_stage(150.0, 420.0)
     let disabled: Vec<str> = []
     for control in all_controls(s) {
         if control.flags & ui.DISABLED != 0 { disabled.push(control.name.clone()) }
     }
-    assert disabled == ["púlsar: no cabe, pide 16 x 16", "cañón de gosper: no cabe, pide 40 x 26"]
+    assert disabled == ["cañón de gosper: no cabe, pide 40 × 26"]
     for name in names_in_tab_order(mut s) { assert !name.contains("no cabe") }
 }
 
@@ -515,9 +582,9 @@ test "every gallery control is at least 44 high and inside the surface, without 
 }
 
 test "a click loads the pattern, unless it does not fit" {
-    let s = gallery_stage(320.0, 420.0)
+    let s = gallery_stage(150.0, 420.0)
     let before = s.model.grid.clone()
-    click(mut s, "púlsar: no cabe, pide 16 x 16")
+    click(mut s, "cañón de gosper: no cabe, pide 40 × 26")
     assert s.model.screen == .Gallery && s.model.grid == before
     click(mut s, "planeador: viaja en diagonal")
     assert s.model.screen == .Game && s.model.grid == petri.patterns.ALL[0].centred(before.w, before.h)
@@ -540,7 +607,7 @@ test "G opens and closes the gallery, Escape closes it, and no other shortcut wo
     let grid = s.model.grid.clone()
     press_letter(mut s, 'g')
     assert s.model.screen == .Gallery
-    for letter in std.bytes.of_str("pncrzxwasdeiPNCRZXWASDEI") { press_letter(mut s, letter) }
+    for letter in std.bytes.of_str("pncrzxwasdeivbPNCRZXWASDEIVB") { press_letter(mut s, letter) }
     assert s.model.screen == .Gallery && s.model.grid == grid && s.model.generation == 0
     press_letter(mut s, 'G')
     assert s.model.screen == .Game
@@ -593,8 +660,8 @@ priv fn fits(s: Stage, parent: ui.Id, keys: [str]) -> bool {
 }
 
 test "the logo heads the game and the intro, legible and without crowding what is next to it" {
-    let panel = stage(540.0, 590.0)
-    assert fits(panel, ui.key("petri").child("panel"), ["título", "contadores", "reproducir", "patrones", "ayuda del ritmo", "ayuda"])
+    let panel = stage(540.0, 600.0)
+    assert fits(panel, ui.key("petri").child("panel"), ["título", "contadores", "marcha", "tamaño", "patrones", "ayuda del ritmo", "ayuda"])
     let header = ui.key("petri").child("pila").child("cabecera")
     let stacked = stage(320.0, 420.0)
     assert fits(stacked, header, ["título", "ayuda", "contadores"])

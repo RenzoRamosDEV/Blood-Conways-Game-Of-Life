@@ -10,7 +10,9 @@ Todo el código propio es Blood. La página solo añade un `index.html` sin lóg
 
 Al abrir, una presentación explica qué es, las reglas y cómo se juega. Se vuelve a ella con "¿qué es esto?".
 
-Dibuja o borra celdas con el ratón o el dedo y pulsa Reproducir. La malla se cierra sobre sí misma: lo que sale por un borde entra por el opuesto. Su tamaño se elige al abrir la página y no cambia al redimensionar la ventana; recarga para obtener otro.
+Dibuja o borra celdas con el ratón o el dedo y pulsa Reproducir. La malla se cierra sobre sí misma: lo que sale por un borde entra por el opuesto.
+
+Con − y + eliges cuántas celdas hay, desde 8 por lado hasta 250 columnas por 160 filas; la malla siempre llena el hueco. El dibujo se queda en el centro y sigue en marcha si lo estaba. Al redimensionar la ventana o girar el móvil pasa lo mismo: solo se pierde lo que ya no cabe. Con celdas muy pequeñas se dibujan solo las vivas, sin retícula ni manchas.
 
 | Tecla | Acción |
 |---|---|
@@ -23,11 +25,12 @@ Dibuja o borra celdas con el ratón o el dedo y pulsa Reproducir. La malla se ci
 | E, en la presentación | Empezar o volver al juego |
 | Escape | Volver al juego |
 | Z / X | Más lento / más rápido (2, 5, 10, 20 o 30 generaciones por segundo) |
+| V / B | Menos / más celdas |
 | W A S D | Mover el cursor |
 | E | Cambiar la celda del cursor |
 | Tab, Enter, Espacio | Recorrer y activar los controles; en la malla, cambian la celda del cursor |
 
-La galería ofrece siete patrones clásicos: planeador, nave ligera, púlsar, pentadecatlón, r-pentominó, bellota y cañón de Gosper. Elegir uno vacía la malla y lo deja centrado y en pausa. Los que no caben salen desactivados con el tamaño que piden.
+La galería ofrece siete patrones clásicos: planeador, nave ligera, púlsar, pentadecatlón, r-pentominó, bellota y cañón de Gosper. Elegir uno vacía la malla y lo deja centrado y en pausa. Si uno necesita más celdas, la malla cambia sola a un tamaño en el que cabe.
 
 Junto al contador de generaciones está la población: cuántas celdas vivas hay. Las manchas oscuras son las que acaban de morir.
 
