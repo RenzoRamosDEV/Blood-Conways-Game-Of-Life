@@ -312,3 +312,20 @@ test "the cursor crosses each edge to the opposite side" {
     let _ = send(mut s, .MoveCursor(.Down))
     assert s.cursor == (0, 0)
 }
+
+test "choosing the current speed while running keeps the scheduled tick" {
+    let s = running()
+    let scheduled = s.epoch
+    assert send(mut s, .SetGear(s.gear)) is .None
+    assert send(mut s, .Tick(scheduled)) is .Some(_)
+}
+
+test "a stroke outside the grid on any side paints nothing" {
+    let s = paused()
+    let before = s.grid.clone()
+    for (x, y) in [(-1i64, 0i64), (0, -1), (s.grid.w.to_i64(), 0), (0, s.grid.h.to_i64())] {
+        let _ = send(mut s, .StrokeStart(petri.stroke.Cell { x, y }))
+        let _ = send(mut s, .StrokeEnd(petri.stroke.Cell { x, y }))
+        assert s.grid == before
+    }
+}
