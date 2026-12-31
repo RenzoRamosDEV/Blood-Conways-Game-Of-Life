@@ -1,0 +1,115 @@
+namespace petri.dist
+
+priv const LOCK: str = """
+Lock {
+  deps: [
+    LockedDep {
+      name: "ui"
+      hash: "blake3:aaa"
+      deps: ["ui.web"]
+    }
+    LockedDep {
+      name: "ui.web"
+      hash: "blake3:bbb"
+    }
+  ]
+}
+"""
+
+/// Rutas de origen, con la caché en `/caché`, y nombre de cada una en `dist/`.
+priv const SOURCES: [(str, str); 10] = [
+    ("index.html", "index.html"), ("THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md"),
+    ("build/surface.wasm", "surface.wasm"), ("/caché/bbb/js/abi.js", "abi.js"), ("/caché/bbb/js/trap.js", "trap.js"),
+    ("/caché/bbb/js/host.js", "host.js"), ("/caché/bbb/js/window.js", "window.js"),
+    ("/caché/bbb/js/render.js", "render.js"), ("/caché/bbb/js/editor.js", "editor.js"),
+    ("/caché/aaa/linux/shaders.wgsl.inc", "ui.wgsl"),
+]
+
+/// Proyecto listo para generar: el contenido de cada archivo es su propia ruta.
+priv fn write_project() needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.write_text("package.lock", LOCK)?
+    for dir in ["build", "/caché/aaa/linux", "/caché/bbb/js"] { std.sys.Fs.make_dir_all(dir)? }
+    for (source, _) in SOURCES {
+        std.sys.write_text(source, source)?
+    }
+}
+
+test "a complete project produces exactly the expected files" {
+    provide { std.sys.MemFs, std.sys.Env.Test } {
+        std.sys.Env.Test.set("BLOOD_PKG_CACHE", "/caché")
+        write_project()?
+        generate()?
+        for (source, target) in SOURCES { assert std.sys.Fs.read_text("dist/${target}")? == source }
+        assert std.sys.Fs.list("dist")?.len() == SOURCES.len()
+    }
+}
+
+test "leftovers from a previous run disappear" {
+    provide { std.sys.MemFs, std.sys.Env.Test } {
+        std.sys.Env.Test.set("BLOOD_PKG_CACHE", "/caché")
+        write_project()?
+        std.sys.Fs.make_dir_all("dist/old")?
+        std.sys.write_text("dist/old/file.js", "old")?
+        generate()?
+        assert !std.sys.Fs.exists("dist/old")?
+    }
+}
+
+test "each missing file is named and the previous dist stays intact" {
+    for (source, _) in SOURCES {
+        provide { std.sys.MemFs, std.sys.Env.Test } {
+            std.sys.Env.Test.set("BLOOD_PKG_CACHE", "/caché")
+            write_project()?
+            std.sys.Fs.make_dir_all("dist")?
+            std.sys.write_text("dist/index.html", "previous")?
+            std.sys.Fs.remove(source)?
+            let named = try { generate()?; "" } catch {
+                std.sys.IoError { path, .. } => path
+                _ => ?
+            }
+            assert named == source
+            assert std.sys.Fs.read_text("dist/index.html")? == "previous"
+        }
+    }
+}
+
+test "without BLOOD_PKG_CACHE, or with it empty, the cache is the one in the home directory" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("HOME", "/home/ana")
+        assert cache_dir()? == "/home/ana/.cache/blood/v1/pkgs"
+        std.sys.Env.Test.set("BLOOD_PKG_CACHE", "")
+        assert cache_dir()? == "/home/ana/.cache/blood/v1/pkgs"
+        std.sys.Env.Test.set("BLOOD_PKG_CACHE", "/other")
+        assert cache_dir()? == "/other"
+    }
+}
+
+test "without a home directory there is no cache to guess" {
+    provide { std.sys.Env.Test } { assert (try cache_dir()) is .Err(NoCache {}) }
+}
+
+test "the hash of a package is its own, not that of one with a similar name" {
+    assert package_hash(LOCK, "ui")? == "aaa"
+    assert package_hash(LOCK, "ui.web")? == "bbb"
+}
+
+test "a lockfile without the package, or without its hash, names the package" {
+    let without_ui = "LockedDep {\n name: \"ui.web\"\n hash: \"blake3:bbb\"\n }"
+    let without_hash = "LockedDep {\n name: \"ui\"\n }\n ${without_ui}"
+    for lock in ["", without_ui, without_hash] {
+        let named = try { package_hash(lock, "ui")?; "" } catch { MissingPackage { name } => name }
+        assert named == "ui"
+    }
+}
+
+test "main says what failed and returns an error status" {
+    provide { std.sys.MemFs, std.sys.Env.Test, std.sys.Stdio.Capture } {
+        std.sys.Env.Test.set("BLOOD_PKG_CACHE", "/caché")
+        write_project()?
+        assert main() == 0
+        assert std.sys.Stdio.Capture.stderr_text()? == ""
+        std.sys.Fs.remove("build/surface.wasm")?
+        assert main() == 1
+        assert std.sys.Stdio.Capture.stderr_text()?.contains("build/surface.wasm")
+    }
+}

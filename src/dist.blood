@@ -1,4 +1,78 @@
 /// Genera el sitio estático en `dist/`.
 namespace petri.dist
 
-pub fn main() -> u8 { 0 }
+priv const OUTPUT: str = "dist"
+priv const HOST_PACKAGE: str = "ui.web"
+priv const HOST_FILES: [str; 6] = ["abi.js", "trap.js", "host.js", "window.js", "render.js", "editor.js"]
+priv const SHADER_PACKAGE: str = "ui"
+
+/// `package.lock` no fija un paquete que hace falta.
+@derive(Show)
+pub struct MissingPackage { pub name: str }
+
+/// Ni `BLOOD_PKG_CACHE` ni `HOME` dicen dónde está la caché de paquetes.
+@derive(Copy, Show)
+pub struct NoCache {}
+
+priv struct Asset { name: str, content: std.Vec<u8> }
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } {
+    let problem = try {
+        generate()?
+        return 0
+    } catch {
+        std.sys.IoError { path, kind } => "$path: $kind"
+        std.Malformed { .. } => "package.lock no es UTF-8"
+        MissingPackage { name } => "package.lock no fija $name"
+        NoCache {} => "define BLOOD_PKG_CACHE o HOME"
+    }
+    std.sys.Stdio.eprintln("No se ha generado dist/: $problem")
+    1
+}
+
+/// Rehace `dist/` entero, y solo después de haber leído todos los archivos.
+priv fn generate() needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError, std.Malformed, MissingPackage, NoCache } {
+    let assets = read_assets()?
+    std.sys.Fs.remove_tree(OUTPUT)?
+    std.sys.Fs.make_dir_all(OUTPUT)?
+    for asset in assets { std.sys.Fs.write(std.path.join(OUTPUT, asset.name), asset.content)? }
+}
+
+priv fn read_assets() -> Vec<Asset> needs { std.sys.Fs, std.sys.Env } fails {
+    std.sys.IoError, std.Malformed, MissingPackage, NoCache
+} {
+    let lock = std.sys.Fs.read_text("package.lock")?
+    let cache = cache_dir()?
+    let host = "${cache}/${package_hash(lock, HOST_PACKAGE)?}/js"
+    let shaders = "${cache}/${package_hash(lock, SHADER_PACKAGE)?}/linux/shaders.wgsl.inc"
+    let assets: Vec<Asset> = [
+        read_asset("index.html", "index.html")?
+        read_asset("THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md")?
+        read_asset("surface.wasm", "build/surface.wasm")?
+        read_asset("ui.wgsl", shaders)?
+    ]
+    for name in HOST_FILES { assets.push(read_asset(name, "${host}/${name}")?) }
+    assets
+}
+
+priv fn read_asset(name: str, source: str) -> Asset needs { std.sys.Fs } fails { std.sys.IoError } {
+    Asset { name: name.clone(), content: std.sys.Fs.read(source)? }
+}
+
+/// Directorio donde Blood guarda los paquetes descargados.
+priv fn cache_dir() -> str needs { std.sys.Env } fails { NoCache } {
+    if std.sys.Env.var_non_empty("BLOOD_PKG_CACHE") is .Some(dir) { return dir }
+    let .Some(home) = std.sys.Env.var_non_empty("HOME") else { fail NoCache {} }
+    "${home}/.cache/blood/v1/pkgs"
+}
+
+/// Hash con el que `lock` fija el paquete `name`; nombra su carpeta en la caché.
+priv fn package_hash(lock: str, name: str) -> str fails { MissingPackage } {
+    for entry in lock.split("LockedDep {") {
+        if !entry.contains("name: \"${name}\"\n") { continue }
+        return entry.split_once("hash: \"blake3:")?.after.split_once("\"")?.before catch {
+            NotFound { .. } => fail MissingPackage { name: name.clone() }
+        }
+    }
+    fail MissingPackage { name: name.clone() }
+}
