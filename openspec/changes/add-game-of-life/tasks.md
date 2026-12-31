@@ -38,8 +38,8 @@ Reglas para las tres fases:
 - [x] 3.2 Añadir `THIRD-PARTY-NOTICES.md` con la licencia MIT de los archivos del host. Verificar que los comandos de D9 generan un `dist/` real que lo incluye junto a todos los archivos previstos
 - [x] 3.3 Crear el workflow de Pages según D10. Verificar que el YAML es válido, que `deploy` depende de `build` y que los permisos son los mínimos
 - [x] 3.4 Escribir el README: qué es, requisitos, compilar, probar, servir en local, desplegar (con el prerrequisito de Pages), atajos y versión del compilador. Verificar ejecutando sus comandos en una copia limpia
-- [ ] 3.5 Puerta de la fase 3: `blood test`, `blood check` y `blood lint` limpios. Verificar con `git ls-files` que la aplicación no versiona código en otros lenguajes ni `dist/`
-- [ ] 3.6 Verificar `dist/` en un navegador real, servido bajo `/Blood-Conways-Game-Of-Life/` y sin errores de consola ni de red: todos los controles, pintado con ratón y táctil, recorrido completo con teclado, foco visible, movimiento reducido, redimensión, 1280x800, 320x568 y 568x320 sin desplazamiento horizontal, y aviso de error si falta el módulo
+- [x] 3.5 Puerta de la fase 3: `blood test`, `blood check` y `blood lint` limpios. Verificar con `git ls-files` que la aplicación no versiona código en otros lenguajes ni `dist/`
+- [x] 3.6 Verificar `dist/` en un navegador real, servido bajo `/Blood-Conways-Game-Of-Life/` y sin errores de consola ni de red: todos los controles, pintado con ratón y táctil, recorrido completo con teclado, foco visible, movimiento reducido, redimensión, 1280x800, 320x568 y 568x320 sin desplazamiento horizontal, y aviso de error si falta el módulo
 
 ## Workflow follow-up
 
