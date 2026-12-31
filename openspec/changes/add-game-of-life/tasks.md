@@ -15,7 +15,7 @@ Reglas para las tres fases:
 - [x] 1.4 Implementar `stroke` a partir de tests que fallan: un punto, horizontal, vertical, diagonal, pendientes en los ocho octantes y extremos fuera de la malla. Verificar que cada camino es contiguo e incluye ambos extremos
 - [x] 1.5 Implementar `random.randomize` con `std.rand.seeded` y la densidad con nombre, a partir de tests que fallan: misma semilla, semillas distintas y tolerancia de densidad. Verificar que pasan
 - [x] 1.6 Aplicar mutaciones manuales a los cuatro módulos (umbrales 2 y 3, módulo del borde, comparaciones, signo de los incrementos). Verificar que algún test falla con cada una, o justificar las que sobrevivan
-- [ ] 1.7 Puerta de la fase 1: `blood test`, `blood check` y `blood lint` limpios, y ningún módulo del núcleo depende de `ui`
+- [x] 1.7 Puerta de la fase 1: `blood test`, `blood check` y `blood lint` limpios, y ningún módulo del núcleo depende de `ui`
 
 ## 2. Fase 2: aplicación web
 
@@ -26,7 +26,7 @@ Reglas para las tres fases:
 - [x] 2.5 Implementar `theme` y el dibujo de la malla en `view`. Verificar con `ui.Window.headless` que un ajedrez de 96x64 no descarta trazos y que el cursor se dibuja con doble contorno
 - [x] 2.6 Añadir controles, contador, atajos y nombres accesibles, en las dos composiciones de D8. Verificar con tests sin ventana el orden de foco, los nombres, la velocidad seleccionada, el alto mínimo de 44 px y los atajos en minúscula y mayúscula
 - [x] 2.7 Conectar puntero y activación de la malla. Verificar con tests sin ventana que una pulsación conmuta una sola vez y que Enter y Espacio conmutan la celda del cursor
-- [ ] 2.8 Implementar los exports de `surface`, con dimensiones iniciales y semilla desde `now_ns`. Verificar que el build a WebAssembly termina y el módulo tiene todos los exports de `ui.web` y ningún import
+- [x] 2.8 Implementar los exports de `surface`, con dimensiones iniciales y semilla desde `now_ns`. Verificar que el build a WebAssembly termina y el módulo tiene todos los exports de `ui.web` y ningún import
 - [ ] 2.9 Crear `index.html` con el contenedor, el aviso de error y el pie. Verificar textos y destinos exactos, rutas relativas y ausencia de JavaScript en línea
 - [ ] 2.10 Probar en un navegador real con una carpeta temporal fuera del repositorio: arranque, pintado, atajos y 30 generaciones/s con la malla máxima. Verificar que el contador sube entre 27 y 30 por segundo en escritorio; si no, bajar los máximos de D5
 - [ ] 2.11 Aplicar mutaciones manuales a `app` y `layout` (época, contador, modo del trazo, límites). Verificar que algún test falla con cada una, o justificar las que sobrevivan

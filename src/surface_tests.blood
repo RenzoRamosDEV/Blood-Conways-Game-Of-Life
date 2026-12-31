@@ -1,0 +1,79 @@
+namespace petri.surface
+
+// Solo el cuerpo de un test puede llamar a un export, así que aquí no hay función de apertura común.
+
+/// Posiciones de la cabecera que escribe `ui.web.write_header`.
+priv const HEADER_FLAGS: u64 = 1
+priv const HEADER_STROKES: u64 = 7
+priv const HEADER_CONTROLS: u64 = 11
+
+/// Evento que solo pide un fotograma.
+priv const NO_EVENT: u32 = 0
+
+priv fn model(handle: u64) -> petri.app.Model {
+    let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return petri.app.Model.new(1, 1, false) }
+    let model = s.model.clone()
+    std.hot.box_put<State>(handle, move s)
+    model
+}
+
+test "a surface opens with the grid that fits its size and the default speed" {
+    let handle = open_surface(320.0, 420.0, false)
+    let m = model(handle)
+    let columns: u64 = m.grid.w
+    let rows: u64 = m.grid.h
+    assert columns == 18 && rows == 12
+    assert m.generations_per_second() == 10
+    assert close_surface(handle)
+}
+
+test "reduced motion opens at the slowest speed" {
+    let handle = open_surface(320.0, 420.0, true)
+    assert model(handle).generations_per_second() == 2
+    assert close_surface(handle)
+}
+
+test "random uses the time of its own event as seed" {
+    let handle = open_surface(320.0, 420.0, false)
+    let header: [u32; 32] = [0; 32]
+    assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
+    assert step_surface(handle, 123_456, ui.engine.EV_KEY, 0, 'r', 0, mut header) == 1
+    assert model(handle).grid == petri.random.randomize(18, 12, 123_456)
+    assert close_surface(handle)
+}
+
+test "playing asks the host to wake up for the next generation" {
+    let handle = open_surface(320.0, 420.0, false)
+    let header: [u32; 32] = [0; 32]
+    assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
+    assert step_surface(handle, 1_000, ui.engine.EV_KEY, 0, 'p', 0, mut header) == 1
+    assert header[HEADER_FLAGS] & ui.web.FLAG_HAS_DEADLINE != 0
+    assert step_surface(handle, 100_000_999, NO_EVENT, 0, 0, 0, mut header) == 1
+    assert model(handle).generation == 0
+    assert step_surface(handle, 100_001_000, NO_EVENT, 0, 0, 0, mut header) == 1
+    assert model(handle).generation == 1
+    assert close_surface(handle)
+}
+
+test "planes report the counts of the header" {
+    let handle = open_surface(320.0, 420.0, false)
+    let header: [u32; 32] = [0; 32]
+    assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
+    assert header[HEADER_CONTROLS] == 10
+    let strokes: [ui.engine.StrokeInst; 0] = []
+    assert read_surface_strokes(handle, mut strokes) == header[HEADER_STROKES]
+    let controls: [ui.engine.A11yNode; 0] = []
+    assert read_surface_controls(handle, mut controls) == header[HEADER_CONTROLS]
+    assert close_surface(handle)
+}
+
+test "a closed surface answers nothing" {
+    let handle = open_surface(320.0, 420.0, false)
+    assert close_surface(handle)
+    assert !close_surface(handle)
+    let header: [u32; 32] = [0; 32]
+    assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 0
+    let text: [u8; 0] = []
+    assert read_surface_text(handle, mut text) == 0
+    assert !edit_surface(handle, 0, 0, 0, 0, 0, 0, text)
+}
