@@ -11,6 +11,9 @@ priv const REDUCED_MOTION_GEAR: Gear = 0
 priv const NANOS_PER_SECOND: u64 = 1_000_000_000
 
 @derive(Copy, Eq)
+pub enum Direction { Up, Down, Left, Right }
+
+@derive(Copy, Eq)
 pub enum Msg {
     TogglePlay
     Step
@@ -21,7 +24,17 @@ pub enum Msg {
     Faster
     Clear
     Randomize
+    StrokeStart(petri.stroke.Cell)
+    StrokeMove(petri.stroke.Cell)
+    StrokeEnd(petri.stroke.Cell)
+    StrokeCancel
+    MoveCursor(Direction)
+    ToggleCursor
 }
+
+/// Trazo en curso: su primera celda decidió si dibuja o borra.
+@derive(Copy)
+priv struct Stroke { draws: bool, last: petri.stroke.Cell }
 
 pub struct Model {
     pub grid: petri.grid.Grid
@@ -32,12 +45,16 @@ pub struct Model {
     pub epoch: u64 = 0
     /// Semilla del próximo relleno aleatorio; la renueva quien tenga acceso a un reloj.
     pub entropy: u64 = 0
+    /// Columna y fila de la celda que se edita con el teclado.
+    pub cursor: (u64, u64)
+    priv stroke: Option<Stroke> = .None
 }
 
 pub fn Model.new(w: petri.grid.Dim, h: petri.grid.Dim, reduced_motion: bool) -> Model {
     Model {
         grid: r_pentomino(w, h)
         gear: if reduced_motion { REDUCED_MOTION_GEAR } else { DEFAULT_GEAR }
+        cursor: (w / 2, h / 2)
     }
 }
 
@@ -59,6 +76,15 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             restart(mut s, petri.grid.Grid.new(s.grid.w, s.grid.h))
         }
         .Randomize => restart(mut s, petri.random.randomize(s.grid.w, s.grid.h, s.entropy))
+        .StrokeStart(cell) => start_stroke(mut s, cell)
+        .StrokeMove(cell) => extend_stroke(mut s, cell)
+        .StrokeEnd(cell) => {
+            extend_stroke(mut s, cell)
+            s.stroke = .None
+        }
+        .StrokeCancel => s.stroke = .None
+        .MoveCursor(direction) => s.cursor = moved(s, direction)
+        .ToggleCursor => toggle(mut s.grid, s.cursor.0, s.cursor.1)
     }
     move cmds
 }
@@ -118,3 +144,36 @@ priv fn set_gear(mut s: Model, gear: Gear, mut cmds: ui.Cmds<Msg>) {
     s.gear = gear
     if s.running { reschedule(mut s, mut cmds) }
 }
+
+priv fn start_stroke(mut s: Model, cell: petri.stroke.Cell) {
+    let .Some((x, y)) = inside(s.grid, cell) else { return }
+    s.stroke = .Some(Stroke { draws: !s.grid.get(x, y), last: cell })
+    extend_stroke(mut s, cell)
+}
+
+priv fn extend_stroke(mut s: Model, to: petri.stroke.Cell) {
+    let .Some(stroke) = s.stroke else { return }
+    for cell in petri.stroke.line(stroke.last, to) {
+        if inside(s.grid, cell) is .Some((x, y)) { s.grid.set(x, y, stroke.draws) }
+    }
+    s.stroke = .Some(Stroke { last: to, ..stroke })
+}
+
+/// Columna y fila de `cell`, o nada si cae fuera de la malla.
+priv fn inside(g: petri.grid.Grid, cell: petri.stroke.Cell) -> Option<(u64, u64)> {
+    if cell.x < 0 || cell.y < 0 { return .None }
+    let (x, y) = (cell.x.to_u64(), cell.y.to_u64())
+    if x < g.w && y < g.h { .Some((x, y)) } else { .None }
+}
+
+priv fn moved(s: Model, direction: Direction) -> (u64, u64) {
+    let (x, y) = s.cursor
+    match direction {
+        .Up => (x, s.grid.h.before(y))
+        .Down => (x, s.grid.h.after(y))
+        .Left => (s.grid.w.before(x), y)
+        .Right => (s.grid.w.after(x), y)
+    }
+}
+
+priv fn toggle(mut g: petri.grid.Grid, x: u64, y: u64) { g.set(x, y, !g.get(x, y)) }

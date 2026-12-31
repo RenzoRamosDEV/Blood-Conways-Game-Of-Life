@@ -173,3 +173,122 @@ test "random while running keeps the single tick already scheduled" {
     assert send(mut s, .Tick(scheduled)) is .Some(_)
     assert s.generation == 1
 }
+
+priv fn cell(x: i64, y: i64) -> petri.stroke.Cell { petri.stroke.Cell { x, y } }
+
+/// Modelo en pausa con la malla dibujada en `rows`.
+priv fn drawn(rows: [str]) -> Model {
+    let s = paused()
+    s.grid = petri.testing.parse(rows)
+    s
+}
+
+priv fn drag(mut s: Model, start: petri.stroke.Cell, end: petri.stroke.Cell) {
+    let _ = send(mut s, .StrokeStart(start))
+    let _ = send(mut s, .StrokeMove(end))
+    let _ = send(mut s, .StrokeEnd(end))
+}
+
+test "a stroke from a dead cell draws every cell it crosses" {
+    let s = drawn([".#.#."])
+    drag(mut s, cell(0, 0), cell(4, 0))
+    assert s.grid == petri.testing.parse(["#####"])
+}
+
+test "a stroke from a live cell erases every cell it crosses" {
+    let s = drawn(["#.#.#"])
+    drag(mut s, cell(0, 0), cell(4, 0))
+    assert s.grid == petri.testing.parse(["....."])
+}
+
+test "a press without moving toggles its cell once" {
+    let s = drawn(["..."])
+    drag(mut s, cell(1, 0), cell(1, 0))
+    assert s.grid == petri.testing.parse([".#."])
+    drag(mut s, cell(1, 0), cell(1, 0))
+    assert s.grid == petri.testing.parse(["..."])
+}
+
+test "a stroke has no gaps between moves nor before the release" {
+    let s = drawn(["....", "....", "....", "...."])
+    let _ = send(mut s, .StrokeStart(cell(0, 0)))
+    let _ = send(mut s, .StrokeMove(cell(3, 3)))
+    let _ = send(mut s, .StrokeEnd(cell(0, 3)))
+    assert s.grid == petri.testing.parse(["#...", ".#..", "..#.", "####"])
+}
+
+test "a stroke that leaves the grid and returns only paints what it crosses" {
+    let s = drawn([".....", ".....", "....."])
+    let _ = send(mut s, .StrokeStart(cell(3, 0)))
+    let _ = send(mut s, .StrokeMove(cell(6, 0)))
+    let _ = send(mut s, .StrokeMove(cell(6, 2)))
+    let _ = send(mut s, .StrokeMove(cell(4, 2)))
+    assert s.grid == petri.testing.parse(["...##", ".....", "....#"])
+    let _ = send(mut s, .StrokeMove(cell(4, 5)))
+    let _ = send(mut s, .StrokeMove(cell(-2, 5)))
+    let _ = send(mut s, .StrokeMove(cell(-2, -3)))
+    assert s.grid == petri.testing.parse(["...##", ".....", "....#"])
+}
+
+test "a cancelled stroke keeps what it painted and the next one picks its mode" {
+    let s = drawn(["....."])
+    let _ = send(mut s, .StrokeStart(cell(0, 0)))
+    let _ = send(mut s, .StrokeMove(cell(1, 0)))
+    let _ = send(mut s, .StrokeCancel)
+    let _ = send(mut s, .StrokeMove(cell(4, 0)))
+    assert s.grid == petri.testing.parse(["##..."])
+    drag(mut s, cell(1, 0), cell(0, 0))
+    assert s.grid == petri.testing.parse(["....."])
+}
+
+test "a finished stroke ignores later moves" {
+    let s = drawn(["....."])
+    drag(mut s, cell(0, 0), cell(1, 0))
+    let _ = send(mut s, .StrokeMove(cell(4, 0)))
+    assert s.grid == petri.testing.parse(["##..."])
+}
+
+test "a stroke that starts outside the grid paints nothing" {
+    for start in [cell(-1, 0), cell(0, -1), cell(3, 0), cell(0, 1)] {
+        let s = drawn(["..."])
+        let _ = send(mut s, .StrokeStart(start))
+        let _ = send(mut s, .StrokeMove(cell(1, 0)))
+        assert petri.testing.living(s.grid) == 0
+    }
+}
+
+test "painting while running keeps the counter, the speed and the scheduled tick" {
+    let s = at_generation_25(true)
+    let scheduled = s.epoch
+    assert send(mut s, .StrokeStart(cell(0, 0))) is .None
+    assert send(mut s, .StrokeMove(cell(1, 0))) is .None
+    assert send(mut s, .StrokeEnd(cell(2, 0))) is .None
+    assert s.grid.get(0, 0) && s.grid.get(1, 0) && s.grid.get(2, 0)
+    assert s.running && s.generation == 25 && s.epoch == scheduled
+    assert s.generations_per_second() == 10
+}
+
+test "the cursor moves one cell and toggles only that cell" {
+    let s = Model.new(9, 9, false)
+    let before = s.grid.clone()
+    let (x, y) = s.cursor
+    assert send(mut s, .MoveCursor(.Right)) is .None
+    assert s.cursor == (x + 1, y)
+    let was_alive = s.grid.get(x + 1, y)
+    assert send(mut s, .ToggleCursor) is .None
+    before.set(x + 1, y, !was_alive)
+    assert s.grid == before && s.generation == 0
+}
+
+test "the cursor crosses each edge to the opposite side" {
+    let s = Model.new(8, 9, false)
+    s.cursor = (0, 0)
+    let _ = send(mut s, .MoveCursor(.Left))
+    assert s.cursor == (7, 0)
+    let _ = send(mut s, .MoveCursor(.Up))
+    assert s.cursor == (7, 8)
+    let _ = send(mut s, .MoveCursor(.Right))
+    assert s.cursor == (0, 8)
+    let _ = send(mut s, .MoveCursor(.Down))
+    assert s.cursor == (0, 0)
+}
