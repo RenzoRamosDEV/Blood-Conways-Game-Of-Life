@@ -1,0 +1,43 @@
+namespace petri.stroke
+
+priv fn at(x: i64, y: i64) -> Cell { Cell { x, y } }
+
+/// Cada celda del camino toca a la siguiente y ninguna se repite.
+priv fn is_contiguous(path: Vec<Cell>) -> bool {
+    for i in 1..path.len() {
+        let dx = std.i64.abs(path[i].x - path[i - 1].x)
+        let dy = std.i64.abs(path[i].y - path[i - 1].y)
+        if std.num.max(dx, dy) != 1 { return false }
+    }
+    true
+}
+
+test "a point is a path of one cell" {
+    assert line(at(3, 4), at(3, 4)) == [at(3, 4)]
+}
+
+test "horizontal, vertical and diagonal paths visit every cell in order" {
+    assert line(at(1, 2), at(4, 2)) == [at(1, 2), at(2, 2), at(3, 2), at(4, 2)]
+    assert line(at(2, 4), at(2, 1)) == [at(2, 4), at(2, 3), at(2, 2), at(2, 1)]
+    assert line(at(0, 0), at(3, 3)) == [at(0, 0), at(1, 1), at(2, 2), at(3, 3)]
+}
+
+test "a gentle slope stays next to the ideal line" {
+    assert line(at(0, 0), at(5, 2)) == [at(0, 0), at(1, 0), at(2, 1), at(3, 1), at(4, 2), at(5, 2)]
+}
+
+test "paths in the eight octants are contiguous and include both ends" {
+    for end in [at(7, 3), at(3, 7), at(-3, 7), at(-7, 3), at(-7, -3), at(-3, -7), at(3, -7), at(7, -3)] {
+        let path = line(at(0, 0), end)
+        assert path.len() == 8
+        assert path[0] == at(0, 0) && path[7] == end
+        assert is_contiguous(path)
+    }
+}
+
+test "paths may start and end at negative cells" {
+    let path = line(at(-2, -1), at(1, 1))
+    assert path[0] == at(-2, -1) && path[path.len() - 1] == at(1, 1)
+    assert path.len() == 4
+    assert is_contiguous(path)
+}

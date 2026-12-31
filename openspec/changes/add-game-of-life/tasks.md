@@ -12,7 +12,7 @@ Reglas para las tres fases:
 - [x] 1.1 Crear `package.blood` (Blood 0.0.28 fijado con `blood toolchain use`, dependencias y exports de D1), `package.lock` e ignorar `dist/`, `build/` y `.blood/`. Verificar con un export y un `main` mínimos que ambos conviven en el paquete: `blood check`, el build a WebAssembly y `blood run` terminan bien. Si no conviven, aplicar la alternativa de D2 y actualizar `design.md`
 - [x] 1.2 Implementar `grid` (`Dim`, creación, lectura, escritura) a partir de tests que fallan: dimensiones 0, 1 y rectangulares. Verificar que pasan
 - [x] 1.3 Implementar `life.step` a partir de tests que fallan: recuentos de 0 a 8, bloque, blinker, glider, envoltura en bordes y esquinas, 1x1, una fila y pureza. Verificar que pasan
-- [ ] 1.4 Implementar `stroke` a partir de tests que fallan: un punto, horizontal, vertical, diagonal, pendientes en los ocho octantes y extremos fuera de la malla. Verificar que cada camino es contiguo e incluye ambos extremos
+- [x] 1.4 Implementar `stroke` a partir de tests que fallan: un punto, horizontal, vertical, diagonal, pendientes en los ocho octantes y extremos fuera de la malla. Verificar que cada camino es contiguo e incluye ambos extremos
 - [ ] 1.5 Implementar `random.randomize` con `std.rand.seeded` y la densidad con nombre, a partir de tests que fallan: misma semilla, semillas distintas y tolerancia de densidad. Verificar que pasan
 - [ ] 1.6 Aplicar mutaciones manuales a los cuatro módulos (umbrales 2 y 3, módulo del borde, comparaciones, signo de los incrementos). Verificar que algún test falla con cada una, o justificar las que sobrevivan
 - [ ] 1.7 Puerta de la fase 1: `blood test`, `blood check` y `blood lint` limpios, y ningún módulo del núcleo depende de `ui`

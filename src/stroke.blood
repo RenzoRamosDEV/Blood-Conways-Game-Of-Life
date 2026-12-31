@@ -1,0 +1,30 @@
+/// Camino de celdas entre dos puntos de un trazo.
+namespace petri.stroke
+
+/// Celda con signo: un trazo puede salir de la malla por cualquier lado.
+@derive(Copy, Eq, Show)
+pub struct Cell { pub x: i64, pub y: i64 }
+
+/// Celdas de la recta entre `from` y `to`, ambas incluidas, sin huecos (algoritmo de Bresenham).
+pub fn line(from: Cell, to: Cell) -> Vec<Cell> {
+    let dx = std.i64.abs(to.x - from.x)
+    let dy = std.i64.abs(to.y - from.y)
+    let path: Vec<Cell> = [from]
+    let at = from
+    let error = dx - dy
+    while at != to {
+        let doubled = 2 * error
+        if doubled > -dy {
+            error -= dy
+            at.x += towards(from.x, to.x)
+        }
+        if doubled < dx {
+            error += dx
+            at.y += towards(from.y, to.y)
+        }
+        path.push(at)
+    }
+    path
+}
+
+priv fn towards(from: i64, to: i64) -> i64 { if from < to { 1 } else { -1 } }
