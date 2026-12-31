@@ -1,0 +1,72 @@
+/// Reparto de la superficie y tamaño de la malla.
+namespace petri.layout
+
+pub const PANEL_WIDTH: f32 = 240.0
+/// Alto mínimo cómodo para tocar un control.
+pub const CONTROL_HEIGHT: f32 = 44.0
+pub const HEADER_HEIGHT: f32 = 28.0
+/// Margen alrededor de la malla cuando el panel va a su lado.
+pub const PANEL_MARGIN: f32 = 16.0
+/// Margen de la superficie cuando todo va apilado.
+pub const STACK_MARGIN: f32 = 12.0
+pub const STACK_GAP: f32 = 8.0
+
+priv const PANEL_MIN_WIDTH: f32 = 560.0
+priv const FULL_PANEL_MIN_HEIGHT: f32 = 400.0
+priv const STACKED_CONTROL_ROWS: f32 = 3.0
+priv const TARGET_CELL: f32 = 16.0
+priv const MIN_CELLS: u64 = 8
+priv const MAX_COLUMNS: u64 = 96
+priv const MAX_ROWS: u64 = 64
+
+@derive(Copy, Eq, Show)
+pub enum Arrangement {
+    /// Título, malla y controles, de arriba abajo.
+    Stacked
+    /// Panel completo a la izquierda de la malla.
+    Panel
+    /// Panel sin ayuda y con filas compartidas, para pantallas bajas.
+    ShortPanel
+}
+
+/// Espacio disponible para la malla.
+@derive(Copy)
+pub struct Area { pub w: f32, pub h: f32 }
+
+pub fn arrangement(width: f32, height: f32) -> Arrangement {
+    if width < PANEL_MIN_WIDTH { return .Stacked }
+    if height < FULL_PANEL_MIN_HEIGHT { .ShortPanel } else { .Panel }
+}
+
+pub fn grid_area(width: f32, height: f32) -> Area {
+    let (w, h) = match arrangement(width, height) {
+        .Stacked => (width - 2.0 * STACK_MARGIN, height - stacked_chrome())
+        .Panel | .ShortPanel => (width - PANEL_WIDTH - 2.0 * PANEL_MARGIN, height - 2.0 * PANEL_MARGIN)
+    }
+    Area { w: std.num.max(w, 0.0), h: std.num.max(h, 0.0) }
+}
+
+/// Alto que ocupa todo menos la malla en la composición apilada.
+priv fn stacked_chrome() -> f32 {
+    let gaps = (STACKED_CONTROL_ROWS + 1.0) * STACK_GAP
+    2.0 * STACK_MARGIN + HEADER_HEIGHT + STACKED_CONTROL_ROWS * CONTROL_HEIGHT + gaps
+}
+
+/// Columnas y filas que caben con celdas del tamaño objetivo.
+pub fn Area.grid_size(area: Area) -> (petri.grid.Dim, petri.grid.Dim) {
+    (cells_along(area.w, MAX_COLUMNS), cells_along(area.h, MAX_ROWS))
+}
+
+priv fn cells_along(length: f32, max: u64) -> petri.grid.Dim {
+    petri.grid.Dim(std.num.clamp((length / TARGET_CELL).to_u64(), MIN_CELLS, max))
+}
+
+/// Lado de la celda cuadrada más grande con la que la malla cabe entera.
+pub fn Area.cell_size(area: Area, columns: petri.grid.Dim, rows: petri.grid.Dim) -> f32 {
+    std.num.min(area.w / columns.to_f32(), area.h / rows.to_f32())
+}
+
+/// Celda que contiene un punto medido desde la esquina de la malla.
+pub fn cell_at(x: f32, y: f32, cell_size: f32) -> petri.stroke.Cell {
+    petri.stroke.Cell { x: std.f32.floor(x / cell_size).to_i64(), y: std.f32.floor(y / cell_size).to_i64() }
+}

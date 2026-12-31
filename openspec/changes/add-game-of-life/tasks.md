@@ -22,7 +22,7 @@ Reglas para las tres fases:
 - [x] 2.1 Implementar en `app` el estado inicial, reproducir/pausar, `Tick` con época, paso y velocidades, a partir de tests que fallan. Verificar que tras pausar y reanudar, o cambiar de velocidad, solo un `Tick` tiene efecto, y que con movimiento reducido se empieza en 2
 - [x] 2.2 Añadir limpiar, aleatorio y contador a partir de tests que fallan. Verificar los escenarios en marcha y en pausa, con semilla fija
 - [x] 2.3 Añadir trazos (`Start`, `Move`, `End`, `Cancel`) y cursor de celda a partir de tests que fallan. Verificar modo fijado por la primera celda, ausencia de huecos, salida y reentrada, cancelación y contador intacto
-- [ ] 2.4 Implementar `layout` a partir de tests que fallan: 1280x800, 320x568, 568x320, tamaños extremos y redimensión. Verificar que las dimensiones respetan los límites, la malla cabe y las celdas son cuadradas
+- [x] 2.4 Implementar `layout` a partir de tests que fallan: 1280x800, 320x568, 568x320, tamaños extremos y redimensión. Verificar que las dimensiones respetan los límites, la malla cabe y las celdas son cuadradas
 - [ ] 2.5 Implementar `theme` y el dibujo de la malla en `view`. Verificar con `ui.Window.headless` que un ajedrez de 96x64 no descarta trazos y que el cursor se dibuja con doble contorno
 - [ ] 2.6 Añadir controles, contador, atajos y nombres accesibles, en las dos composiciones de D8. Verificar con tests sin ventana el orden de foco, los nombres, la velocidad seleccionada, el alto mínimo de 44 px y los atajos en minúscula y mayúscula
 - [ ] 2.7 Conectar puntero y activación de la malla. Verificar con tests sin ventana que una pulsación conmuta una sola vez y que Enter y Espacio conmutan la celda del cursor
