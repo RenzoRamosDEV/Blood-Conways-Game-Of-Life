@@ -520,7 +520,7 @@ test "a pattern that needs more cells switches to the first size where it fits" 
 
 test "the suggestion is the showiest pattern that some size can hold" {
     let suggested: [(f32, f32, str); 4] = [
-        (1280.0, 800.0, "cañón de gosper"), (320.0, 480.0, "cañón de gosper"), (150.0, 420.0, "pentadecatlón"), (110.0, 420.0, "planeador"),
+        (1280.0, 800.0, "cañón de gosper"), (320.0, 480.0, "cañón de gosper"), (150.0, 420.0, "pentadecatlón"), (80.0, 420.0, "planeador"),
     ]
     for (width, height, name) in suggested {
         assert petri.patterns.ALL[Model.open(width, height, false).suggestion()].name == name
@@ -553,4 +553,82 @@ test "reopening the gallery starts at the list, in the category it was left" {
     let _ = on(mut s, .EnterGame(FOCUS), .new())
     let _ = on(mut s, .OpenGallery(FOCUS), .new())
     assert s.category == .Oscillators && !s.inspecting
+}
+
+test "only one setting is open at a time, and closing it hands the focus back" {
+    let s = Model.open(1280.0, 800.0, false)
+    s.screen = .Game
+    s.focused = true
+    let cmds = on(mut s, .OpenSetting(.Size, FOCUS), .new())
+    assert s.setting == .Some(Setting.Size)
+    assert cmds.pop() is .Some(.Focus { key }) && key == FOCUS
+    let _ = on(mut s, .OpenSetting(.Speed, FOCUS), .new())
+    assert s.setting == .Some(Setting.Speed)
+    let cmds = on(mut s, .CloseSetting(FOCUS), .new())
+    assert s.setting is .None
+    assert cmds.pop() is .Some(.Focus { key }) && key == FOCUS
+}
+
+test "with a setting open, a press on the grid closes it and paints nothing" {
+    let s = Model.new(9, 9, false)
+    let before = s.grid.clone()
+    let _ = on(mut s, .OpenSetting(.Speed, FOCUS), .new())
+    drag(mut s, cell(0, 0), cell(4, 0))
+    assert s.setting is .None && s.grid == before
+    drag(mut s, cell(0, 0), cell(4, 0))
+    assert s.grid.population() == before.population() + 5
+}
+
+test "a setting stays open while it changes, by button or shortcut, and while the game runs" {
+    let s = Model.open(1280.0, 800.0, false)
+    let _ = on(mut s, .OpenSetting(.Speed, FOCUS), .new())
+    for msg in [Msg.SetGear(Gear(1)), .Faster(.None), .Slower(.None), .MoreCells(.None), .FewerCells(.None), .TogglePlay, .Step, .Clear, .Randomize] {
+        let _ = on(mut s, msg, .new())
+        assert s.setting is .Some(_)
+    }
+    let _ = on(mut s, .TogglePlay, .new())
+    let _ = on(mut s, .Tick(s.epoch), .new())
+    assert s.setting is .Some(_)
+}
+
+test "pressing a button outside the setting does its job and closes it" {
+    for (action, msg) in [(Action.Play, Msg.TogglePlay), (.Step, .Step), (.Clear, .Clear), (.Randomize, .Randomize)] {
+        let s = Model.open(1280.0, 800.0, false)
+        let expected = s.clone()
+        let _ = on(mut expected, msg, .new())
+        let _ = on(mut s, .OpenSetting(.Size, FOCUS), .new())
+        let _ = on(mut s, .Press(action), .new())
+        assert s.setting is .None
+        assert s.grid == expected.grid && s.generation == expected.generation && s.running == expected.running
+    }
+}
+
+test "leaving the game closes the setting" {
+    for msg in [Msg.OpenIntro(FOCUS), .OpenGallery(FOCUS)] {
+        let s = Model.open(1280.0, 800.0, false)
+        let _ = on(mut s, .OpenSetting(.Size, FOCUS), .new())
+        let _ = on(mut s, msg, .new())
+        assert s.setting is .None
+    }
+}
+
+test "a pattern loads where no floating box covers it, if some size allows it" {
+    let wrong = ""
+    for (width, height) in [(1280.0f32, 800.0f32), (1920.0, 1080.0), (844.0, 390.0), (568.0, 320.0), (768.0, 1024.0)] {
+        for choice in 0..petri.patterns.ALL.len() {
+            let s = Model.open(width, height, false)
+            let pattern = petri.patterns.ALL[choice].clone()
+            let shown = false
+            for step in 0..petri.layout.STEPS.len() {
+                let (w, h) = s.area.grid_size(petri.layout.Step(step))
+                let cells = pattern.cells()
+                if step >= s.step && pattern.fits(w, h) && !s.area.covers(w, h, cells.w, cells.h) { shown = true }
+            }
+            let .Some(step) = s.step_for(petri.patterns.Choice(choice)) else { continue }
+            let (w, h) = s.area.grid_size(step)
+            let cells = pattern.cells()
+            if !pattern.fits(w, h) || s.area.covers(w, h, cells.w, cells.h) == shown { wrong.push("${width}x${height} ${pattern.name}, ") }
+        }
+    }
+    assert wrong == ""
 }

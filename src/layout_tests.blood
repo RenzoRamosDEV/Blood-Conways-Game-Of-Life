@@ -14,14 +14,9 @@ priv fn chosen(width: f32, height: f32) -> (u64, u64) {
     cells(area.w, area.h, DEFAULT_STEP)
 }
 
-test "the arrangement changes at 540 wide, at 614 high and when the screen stands upright" {
-    assert arrangement(539.0, 800.0) == .Stacked
-    assert arrangement(539.0, 300.0) == .Stacked
-    assert arrangement(540.0, 539.0) == .ShortPanel
-    assert arrangement(540.0, 540.0) == .Stacked
-    assert arrangement(615.0, 614.0) == .Panel
-    assert arrangement(615.0, 613.0) == .ShortPanel
-    assert arrangement(615.0, 615.0) == .Stacked
+test "the boxes float in the corners from 560 wide, whatever the height, and form rows below" {
+    assert arrangement(559.0) == .Rows && arrangement(320.0) == .Rows
+    assert arrangement(560.0) == .Corners && arrangement(2560.0) == .Corners
 }
 
 test "the interface grows only when both sides have room to spare, up to double" {
@@ -36,8 +31,10 @@ test "the interface grows only when both sides have room to spare, up to double"
 }
 
 test "scaling up never changes to an arrangement meant for smaller screens" {
-    assert arrangement(2560.0, 1440.0) == .Panel && page_arrangement(2560.0, 1440.0) == .Wide
-    assert arrangement(1080.0, 1850.0) == .Stacked && page_arrangement(1080.0, 1850.0) == .Tall
+    for (width, height) in [(1080.0f32, 1850.0f32), (2160.0, 3840.0), (768.0, 1024.0), (2560.0, 1440.0)] {
+        assert width / scale(width, height) >= CORNERS_MIN_WIDTH
+    }
+    assert page_arrangement(2560.0, 1440.0) == .Wide && page_arrangement(1080.0, 1850.0) == .Tall
 }
 
 test "the grid keeps most of every common screen, with the default cell size" {
@@ -47,7 +44,7 @@ test "the grid keeps most of every common screen, with the default cell size" {
     ]
     for (width, height) in screens {
         let area = grid_area(width, height)
-        assert area.w * area.h >= 0.4 * width * height
+        assert area.w == width && area.h >= (if width >= CORNERS_MIN_WIDTH { 1.0 } else { 0.6 }) * height
         let (columns, rows) = area.grid_size(DEFAULT_STEP)
         let cell = area.cell_size(columns, rows)
         assert cell >= 14.0 && cell < 24.0
@@ -55,9 +52,9 @@ test "the grid keeps most of every common screen, with the default cell size" {
 }
 
 test "each reference screen gets its own grid" {
-    assert chosen(1280.0, 800.0) == (61, 48)
-    assert chosen(320.0, 568.0) == (18, 17)
-    assert chosen(568.0, 320.0) == (18, 18)
+    assert chosen(1280.0, 800.0) == (80, 50)
+    assert chosen(320.0, 568.0) == (20, 24)
+    assert chosen(568.0, 320.0) == (35, 20)
 }
 
 test "each step gives the cells of its size" {
@@ -113,7 +110,7 @@ test "a grid opened on any screen fits after resizing to any other" {
 
 test "an area without room has no size instead of a negative one" {
     let area = grid_area(10.0, 10.0)
-    assert area.w == 0.0 && area.h == 0.0
+    assert area.w == 10.0 && area.h == 0.0
     assert area.cell_size(8, 8) == 0.0
 }
 
@@ -131,17 +128,63 @@ test "the intro and the gallery are roomy from 980x692 and tight below 460 high"
     assert page_arrangement(1280.0, 459.0) == .Short
 }
 
-test "titles and keys appear only where they fit" {
-    assert panel_detail(1280.0, 800.0) == .Full && panel_detail(1280.0, 799.0) == .Titled
-    assert panel_detail(1280.0, 714.0) == .Titled && panel_detail(1280.0, 713.0) == .Plain
-    assert panel_detail(1920.0, 1080.0) == .Full && panel_detail(2560.0, 1440.0) == .Full
-    assert stack_titled(390.0, 740.0) && !stack_titled(390.0, 739.0)
-    assert stack_titled(768.0, 1024.0)
+/// Todas las cajas y enlaces de la partida.
+priv fn everything_floating(width: f32, height: f32) -> Vec<Spot> {
+    let b = boxes(width, height)
+    [b.brand, b.counters, b.run, b.icons]
 }
 
-test "the links sit at the foot of the panel, or of the screen where there is none" {
-    assert links(1280.0, 800.0) == Spot { x: 16.0, y: 740.0, w: 232.0, h: 44.0 }
-    assert links(1920.0, 1200.0) == Spot { x: 24.0, y: 1110.0, w: 348.0, h: 66.0 }
-    assert links(844.0, 390.0) == Spot { x: 12.0, y: 334.0, w: 226.0, h: 44.0 }
-    assert links(390.0, 844.0) == Spot { x: 12.0, y: 788.0, w: 366.0, h: 44.0 }
+priv fn inside(a: Spot, b: Spot) -> bool {
+    a.x >= b.x - 0.01 && a.y >= b.y - 0.01 && a.x + a.w <= b.x + b.w + 0.01 && a.y + a.h <= b.y + b.h + 0.01
+}
+
+test "boxes stay inside the window, apart from each other and, in rows, from the grid" {
+    for (width, height) in [(560.0f32, 300.0f32), (559.0, 480.0), (320.0, 480.0), (844.0, 390.0), (1280.0, 800.0), (768.0, 1024.0), (2560.0, 1440.0)] {
+        let all = everything_floating(width, height)
+        let window = Spot { x: 0.0, y: 0.0, w: width, h: height }
+        for i in 0..all.len() {
+            assert inside(all[i], window)
+            for j in 0..i { assert !all[i].touches(all[j]) }
+            if arrangement(width) == .Rows { assert !all[i].touches(board(width, height)) }
+        }
+    }
+}
+
+test "in the corners every box is 14 from its two edges" {
+    let b = boxes(1280.0, 800.0)
+    assert b.brand.x == 14.0 && b.brand.y == 14.0
+    assert b.counters.x + b.counters.w == 1266.0 && b.counters.y == 14.0
+    assert b.run.x == 14.0 && b.run.y + b.run.h == 786.0
+    assert b.icons.x + b.icons.w == 1266.0 && b.icons.y + b.icons.h == 786.0
+}
+
+test "each icon has 44 or more on each side, inside its box and clear of its neighbours" {
+    for (width, height) in [(320.0f32, 480.0f32), (559.0, 480.0), (560.0, 300.0), (2560.0, 1440.0)] {
+        for i in 0..ICONS {
+            let icon = icon_spot(width, height, i)
+            assert icon.w >= 44.0 && icon.h >= 44.0 && inside(icon, boxes(width, height).icons)
+            if i > 0 { assert !icon.touches(icon_spot(width, height, i - 1)) }
+        }
+    }
+}
+
+test "in the game the credit hangs under the logo and the repository takes the last icon" {
+    assert game_links(1280.0, 800.0).credit == Spot { x: 26.0, y: 50.0, w: 156.0, h: 44.0 }
+    assert game_links(1280.0, 800.0).repo == Spot { x: 1219.0, y: 739.0, w: 44.0, h: 44.0 }
+    assert game_links(320.0, 480.0).credit == Spot { x: 12.0, y: 18.0, w: 156.0, h: 44.0 }
+    assert game_links(320.0, 480.0).repo == Spot { x: 270.0, y: 376.0, w: 44.0, h: 44.0 }
+}
+
+test "in the other screens both links sit at the foot, one on each side" {
+    let links = page_links(1920.0, 1200.0)
+    assert links.credit == Spot { x: 18.0, y: 1116.0, w: 234.0, h: 66.0 }
+    assert links.repo == Spot { x: 1836.0, y: 1116.0, w: 66.0, h: 66.0 }
+}
+
+test "a centred drawing is covered only where it reaches a floating box" {
+    let area = grid_area(1280.0, 800.0)
+    assert !area.covers(80, 50, 36, 9) && !area.covers(80, 50, 40, 36)
+    assert area.covers(80, 50, 80, 50) && area.covers(80, 50, 60, 42)
+    let rows = grid_area(320.0, 480.0)
+    assert !rows.covers(20, 18, 20, 18)
 }

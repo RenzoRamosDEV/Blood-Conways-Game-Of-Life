@@ -28,6 +28,14 @@ pub enum Page { About, Rules, Play, Made }
 
 pub const PAGES: [Page; 4] = [.About, .Rules, .Play, .Made]
 
+/// Ajustes de la partida que se cambian en una caja que se abre sobre los iconos.
+@derive(Copy, Eq, Show)
+pub enum Setting { Size, Speed }
+
+/// Botones de la partida que no tienen que ver con un ajuste abierto.
+@derive(Copy, Eq)
+pub enum Action { Play, Step, Clear, Randomize }
+
 @derive(Copy, Eq)
 pub enum Msg {
     /// Va al juego y, si había un control con el foco, se lo da a ese.
@@ -45,6 +53,12 @@ pub enum Msg {
     CloseDetail(ui.Id)
     /// Vuelve al juego con ese patrón, si cabe, y el foco igual que en `EnterGame`.
     LoadPattern(petri.patterns.Choice, ui.Id)
+    /// Abre un ajuste, y cierra el otro, con el foco igual que en `EnterGame`.
+    OpenSetting(Setting, ui.Id)
+    /// Cierra el ajuste abierto, con el foco igual que en `EnterGame`.
+    CloseSetting(ui.Id)
+    /// Pulsación de un botón, que además cierra el ajuste abierto. Su atajo de teclado no lo cierra.
+    Press(Action)
     TogglePlay
     Step
     /// Avance programado; solo vale mientras su época sea la del modelo.
@@ -79,6 +93,7 @@ pub struct Model {
     pub chosen: petri.patterns.Choice = petri.patterns.GLIDER
     /// Si el detalle está abierto. Solo importa donde no cabe junto a la lista.
     pub inspecting: bool = false
+    pub setting: Option<Setting> = .None
     /// Sitio que hay para la malla.
     pub area: petri.layout.Area = petri.layout.Area { w: 0.0, h: 0.0 }
     pub step: petri.layout.Step = petri.layout.DEFAULT_STEP
@@ -94,6 +109,8 @@ pub struct Model {
     pub now_ns: u64 = 0
     /// Si algún control tenía el foco antes del evento en curso, que renueva quien pueda verlo.
     pub focused: bool = false
+    /// Control al que se ha llegado con el teclado, que renueva quien pueda verlo.
+    pub reached: ui.Id = ui.Id.none()
     /// Columna y fila de la celda que se edita con el teclado.
     pub cursor: (u64, u64)
     priv stroke: Option<Stroke> = .None
@@ -124,14 +141,19 @@ pub fn Model.resize(mut s: Model, width: f32, height: f32) {
     refit(mut s, step)
 }
 
-/// Medida más cercana a la actual en la que cabe un patrón, sin quitar celdas.
+/// Medida más cercana a la actual en la que un patrón cabe y se ve entero, sin quitar celdas. Si las cajas lo tapan
+/// en todas, la primera en la que cabe.
 pub fn Model.step_for(s: Model, choice: petri.patterns.Choice) -> Option<petri.layout.Step> {
-    if petri.patterns.ALL[choice].fits(s.grid.w, s.grid.h) { return .Some(s.step) }
-    for i in s.step + 1..petri.layout.STEPS.len() {
-        let (w, h) = s.area.grid_size(petri.layout.Step(i))
-        if petri.patterns.ALL[choice].fits(w, h) { return .Some(petri.layout.Step(i)) }
+    let cells = petri.patterns.ALL[choice].cells()
+    let covered: Option<petri.layout.Step> = .None
+    for i in s.step..petri.layout.STEPS.len() {
+        let step = petri.layout.Step(i)
+        let (w, h) = if step == s.step { (s.grid.w, s.grid.h) } else { s.area.grid_size(step) }
+        if !petri.patterns.ALL[choice].fits(w, h) { continue }
+        if !s.area.covers(w, h, cells.w, cells.h) { return .Some(step) }
+        if covered is .None { covered = .Some(step) }
     }
-    .None
+    covered
 }
 
 /// El patrón más vistoso para empezar de los que se pueden cargar.
@@ -178,6 +200,18 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             s.screen = .Game
             move_focus(s, focus, mut cmds)
         }
+        .OpenSetting(setting, focus) => {
+            s.setting = .Some(setting)
+            move_focus(s, focus, mut cmds)
+        }
+        .CloseSetting(focus) => {
+            s.setting = .None
+            move_focus(s, focus, mut cmds)
+        }
+        .Press(action) => {
+            s.setting = .None
+            return on(mut s, action.msg(), move cmds)
+        }
         .TogglePlay => toggle_play(mut s, mut cmds)
         .Step => {
             pause(mut s)
@@ -222,6 +256,15 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
     move cmds
 }
 
+pub fn Action.msg(action: Action) -> Msg {
+    match action {
+        .Play => .TogglePlay
+        .Step => .Step
+        .Clear => .Clear
+        .Randomize => .Randomize
+    }
+}
+
 /// Pasa a la malla que da `step`, si es otra, sin mover el centro ni detener la marcha.
 priv fn refit(mut s: Model, step: petri.layout.Step) {
     s.step = step
@@ -249,6 +292,7 @@ priv fn bequeath_focus(s: Model, heir: Option<ui.Id>, mut cmds: ui.Cmds<Msg>) {
 priv fn leave_game(mut s: Model, to: Screen) {
     pause(mut s)
     s.stroke = .None
+    s.setting = .None
     s.screen = to
 }
 
@@ -317,7 +361,12 @@ priv fn set_gear(mut s: Model, gear: Gear, mut cmds: ui.Cmds<Msg>) {
     if s.running { reschedule(mut s, mut cmds) }
 }
 
+/// Con un ajuste abierto, tocar la malla solo lo cierra.
 priv fn start_stroke(mut s: Model, cell: petri.stroke.Cell) {
+    if s.setting is .Some(_) {
+        s.setting = .None
+        return
+    }
     let .Some((x, y)) = inside(s.grid, cell) else { return }
     s.stroke = .Some(Stroke { draws: !s.grid.get(x, y), last: cell })
     extend_stroke(mut s, cell)

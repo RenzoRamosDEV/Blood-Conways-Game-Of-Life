@@ -95,7 +95,18 @@ priv fn play() -> Vec<petri.prose.Run> {
     [
         petri.prose.strong("dibuja"), petri.prose.plain(" con el ratón o el dedo y pulsa "), petri.prose.strong("reproducir")
         petri.prose.plain(". si no sabes qué dibujar, pulsa "), petri.prose.strong("aleatorio"), petri.prose.plain(" o elige uno de los "), petri.prose.strong("patrones")
-        petri.prose.plain(".")
+        petri.prose.plain(", en los iconos de abajo.")
+    ]
+}
+
+/// Cada tecla y lo que hace.
+priv fn keys() -> Vec<petri.prose.Run> {
+    [
+        petri.prose.strong("w a s d"), petri.prose.plain(" mueven el cursor y "), petri.prose.strong("e"), petri.prose.plain(" pinta su celda. ")
+        petri.prose.strong("p"), petri.prose.plain(" reproduce, "), petri.prose.strong("n"), petri.prose.plain(" da un paso, ")
+        petri.prose.strong("r"), petri.prose.plain(" aleatorio, "), petri.prose.strong("c"), petri.prose.plain(" limpia, ")
+        petri.prose.strong("g"), petri.prose.plain(" patrones, "), petri.prose.strong("v"), petri.prose.plain(" y "), petri.prose.strong("b")
+        petri.prose.plain(" el tamaño, "), petri.prose.strong("z"), petri.prose.plain(" y "), petri.prose.strong("x"), petri.prose.plain(" la velocidad.")
     ]
 }
 
@@ -197,6 +208,7 @@ priv fn wide(start: Start, mut v: ui.View<petri.app.Msg>) {
         v.col("derecha", ui.Box { w: .Fixed { pt: rules }, gap: SECTION_GAP * k }) { mut v =>
             rules_box(rules, ROOMY, mut v)
             petri.widgets.section("PRUEBA ESTO", tip(start.tip), rules, mut v)
+            petri.widgets.section("TECLAS", keys(), rules, mut v)
         }
     }
 }
@@ -208,13 +220,16 @@ priv fn tall_logo_width(height: f32) -> f32 {
 
 priv fn tall(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) {
     let k = petri.widgets.scale(mut v)
-    let w = std.num.min(v.width() - 2.0 * petri.layout.STACK_MARGIN * k, TALL_MAX_WIDTH * k)
+    let w = std.num.min(v.width() - 2.0 * petri.layout.PAGE_MARGIN * k, TALL_MAX_WIDTH * k)
+    let logo = std.num.min(tall_logo_width(v.height() / k) * k, w)
     let box = petri.widgets.full_box(mut v)
     v.row(ROOT, ui.Box { justify: .Center, ..box }) { mut v =>
         v.col(CONTENT, ui.Box { w: .Fixed { pt: w }, h: .Fill, gap: TALL_GAP * k }) { mut v =>
-            petri.widgets.title(std.num.min(tall_logo_width(v.height() / k) * k, w), mut v)
+            petri.widgets.title(logo, mut v)
             tabs(page, w, mut v)
-            body(page, start.tip, w, mut v)
+            // Entre la pestaña y el botón quedan el contenido y el hueco que lo separa de cada uno.
+            let room = v.height() - box.pad.top - box.pad.bottom - petri.logo.size(logo).h - 2.0 * petri.widgets.control_height(mut v) - 4.0 * TALL_GAP * k
+            body(page, start.tip, ui.Size.new(w, room), mut v)
             v.space()
             start_button(start, w, mut v)
         }
@@ -223,16 +238,17 @@ priv fn tall(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) 
 
 priv fn short(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) {
     let k = petri.widgets.scale(mut v)
-    let w = v.width() - 2.0 * petri.layout.STACK_MARGIN * k
+    let w = v.width() - 2.0 * petri.layout.PAGE_MARGIN * k
     let box = petri.widgets.full_box(mut v)
-    v.col(ROOT, ui.Box { gap: petri.layout.STACK_GAP * k, ..box }) { mut v =>
-        v.row(HEADER, ui.Box { h: .Fixed { pt: petri.layout.HEADER_HEIGHT * k }, gap: TALL_GAP * k, align: .Center }) { mut v =>
+    v.col(ROOT, ui.Box { gap: petri.layout.PAGE_GAP * k, ..box }) { mut v =>
+        v.row(HEADER, ui.Box { h: .Fixed { pt: petri.layout.CONTROL_HEIGHT * k }, gap: TALL_GAP * k, align: .Center }) { mut v =>
             petri.widgets.title(SHORT_LOGO_WIDTH * k, mut v)
             let taken = (SHORT_LOGO_WIDTH + SHORT_START_WIDTH + 2.0 * TALL_GAP) * k
             tabs(page, w - taken, mut v)
             start_button(start, SHORT_START_WIDTH * k, mut v)
         }
-        body(page, start.tip, w, mut v)
+        let room = v.height() - box.pad.top - box.pad.bottom - petri.widgets.control_height(mut v) - petri.layout.PAGE_GAP * k
+        body(page, start.tip, ui.Size.new(w, room), mut v)
     }
 }
 
@@ -248,27 +264,31 @@ priv fn tabs(page: petri.app.Page, w: f32, mut v: ui.View<petri.app.Msg>) {
     }
 }
 
-/// Contenido de la pestaña `page`.
-priv fn body(page: petri.app.Page, choice: petri.patterns.Choice, w: f32, mut v: ui.View<petri.app.Msg>) {
+/// Contenido de la pestaña `page`, en `room`.
+priv fn body(page: petri.app.Page, choice: petri.patterns.Choice, room: ui.Size, mut v: ui.View<petri.app.Msg>) {
     let gap = TALL_GAP * petri.widgets.scale(mut v)
     match page {
         .About => v.col("qué es", ui.Box { gap }) { mut v =>
-            petri.widgets.paragraph("entrada", lead(), w, petri.widgets.BODY_SIZE, mut v)
-            petri.widgets.paragraph("texto", about(), w, petri.widgets.BODY_SIZE, mut v)
+            petri.widgets.paragraph("entrada", lead(), room.w, petri.widgets.BODY_SIZE, mut v)
+            petri.widgets.paragraph("texto", about(), room.w, petri.widgets.BODY_SIZE, mut v)
         }
-        .Rules => rules_box(w, TIGHT, mut v)
+        .Rules => rules_box(room.w, TIGHT, mut v)
         .Play => v.col("jugar", ui.Box { gap }) { mut v =>
-            petri.widgets.paragraph("texto", play(), w, petri.widgets.BODY_SIZE, mut v)
-            petri.widgets.section("PRUEBA ESTO", tip(choice), w, mut v)
+            petri.widgets.paragraph("texto", play(), room.w, petri.widgets.BODY_SIZE, mut v)
+            petri.widgets.section("PRUEBA ESTO", tip(choice), room.w, mut v)
+            // En una pantalla pequeña lo normal es tocar: las teclas son lo primero que sobra.
+            let taken = petri.widgets.paragraph_height(play(), room.w, petri.widgets.BODY_SIZE, mut v)
+                + petri.widgets.section_height(tip(choice), room.w, mut v) + 2.0 * gap
+            if taken + petri.widgets.section_height(keys(), room.w, mut v) <= room.h { petri.widgets.section("TECLAS", keys(), room.w, mut v) }
         }
-        .Made => petri.widgets.paragraph("texto", made(), w, petri.widgets.BODY_SIZE, mut v)
+        .Made => petri.widgets.paragraph("texto", made(), room.w, petri.widgets.BODY_SIZE, mut v)
     }
 }
 
 priv fn rules_box(w: f32, look: RulesLook, mut v: ui.View<petri.app.Msg>) {
     let k = petri.widgets.scale(mut v)
     let inner = w - 2.0 * look.pad * k
-    let box = ui.Box { w: .Fixed { pt: w }, gap: look.gap * k, pad: ui.Insets.all(look.pad * k), style: v.style(petri.theme.frame()) }
+    let box = ui.Box { w: .Fixed { pt: w }, gap: look.gap * k, pad: ui.Insets.all(look.pad * k), style: v.style(petri.theme.framed(ui.Style {})) }
     v.col("reglas", box) { mut v =>
         if look.titled { petri.widgets.words("título", "REGLAS", LEAD_SIZE, petri.theme.text(), mut v) }
         let list = groups()

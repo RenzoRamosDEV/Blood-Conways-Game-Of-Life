@@ -69,6 +69,15 @@ pub fn button(tone: Tone, focus_for: ui.Id) -> ui.Style {
     }
 }
 
+/// Botón sin fondo hasta que se señala, o mientras está abierto lo que abre.
+pub fn icon_button(open: bool, focus_for: ui.Id) -> ui.Style {
+    let look = button(.Raised, focus_for)
+    if open { look } else { ui.Style { bg: .None, ..look } }
+}
+
+/// Caja que flota sobre la malla. Si no es `solid`, las pulsaciones la atraviesan.
+pub fn floating(solid: bool) -> ui.Style { ui.Style { overlay: true, blocks_input: solid, bg: .Some(ground()) } }
+
 /// Botón que además lleva un borde rojo si es el elegido.
 pub fn choice(chosen: bool, focus_for: ui.Id) -> ui.Style {
     let look = button(.Raised, focus_for)
@@ -78,8 +87,8 @@ pub fn choice(chosen: bool, focus_for: ui.Id) -> ui.Style {
 /// Bloque que no reacciona, del color de un botón.
 pub fn block(tone: Tone) -> ui.Style { ui.Style { bg: .Some(fill(tone)) } }
 
-/// Marco de una caja, sin relleno.
-pub fn frame() -> ui.Style { ui.Style { border_w: 1.0, border: .Some(hairline()) } }
+/// `look` con un marco fino.
+pub fn framed(look: ui.Style) -> ui.Style { ui.Style { border_w: 1.0, border: .Some(hairline()), ..look } }
 
 /// Texto de `size` puntos. Toda la interfaz usa la misma letra, la única que la página puede elegir.
 pub fn label(size: f32, ink: ui.Color, align: ui.TextAlign) -> ui.Style {

@@ -4,32 +4,43 @@
 /// con ellas: aprovecha el sitio con más celdas.
 namespace petri.layout
 
-pub const PANEL_WIDTH: f32 = 264.0
-/// Alto mínimo cómodo para tocar un control.
+/// Alto mínimo cómodo para tocar un control, y lado de un icono.
 pub const CONTROL_HEIGHT: f32 = 44.0
-pub const HEADER_HEIGHT: f32 = 44.0
-/// Margen alrededor de la malla cuando el panel va a su lado.
-pub const PANEL_MARGIN: f32 = 16.0
-pub const SHORT_PANEL_WIDTH: f32 = 250.0
-pub const SHORT_PANEL_MARGIN: f32 = 12.0
-/// Margen de la superficie cuando todo va apilado.
-pub const STACK_MARGIN: f32 = 12.0
-pub const STACK_GAP: f32 = 8.0
+/// Margen de la presentación y de la galería, y separación entre sus piezas.
+pub const PAGE_MARGIN: f32 = 12.0
+pub const PAGE_GAP: f32 = 8.0
 
-/// Deja sitio a una barra de desplazamiento clásica en una ventana de 568 de ancho: si el apilado la
-/// hiciera aparecer y ella estrechara la superficie, la página no saldría nunca del apilado.
-priv const PANEL_MIN_WIDTH: f32 = 540.0
-priv const PANEL_MIN_HEIGHT: f32 = 614.0
-/// Altos desde los que el panel tiene sitio para los títulos de sus grupos, y además para la lista de teclas.
-priv const TITLED_PANEL_MIN_HEIGHT: f32 = 714.0
-priv const FULL_PANEL_MIN_HEIGHT: f32 = 800.0
-/// Alto desde el que la pila pone título a sus grupos sin comerse la malla.
-priv const TITLED_STACK_MIN_HEIGHT: f32 = 740.0
+/// Ancho desde el que las cuatro cajas de la partida caben flotando en las esquinas: es lo que suman las dos de abajo.
+priv const CORNERS_MIN_WIDTH: f32 = 560.0
+/// Distancia de las cajas a los bordes de la ventana, y margen de las de abajo alrededor de sus botones.
+priv const CORNER_MARGIN: f32 = 14.0
+pub const BOX_PAD: f32 = 3.0
+priv const TOP_BOX_WIDTH: f32 = 180.0
+priv const TOP_BOX_HEIGHT: f32 = 84.0
+priv const RUN_BOX_WIDTH: f32 = 198.0
+pub const LOGO_WIDTH: f32 = 120.0
+/// Patrones, aleatorio, limpiar, tamaño, velocidad, ayuda y el enlace al repositorio, que lo pone `index.html`.
+pub const ICONS: u64 = 7
+priv const ICON_GAP: f32 = 2.0
+
+/// Donde no caben las esquinas: fila de arriba, y margen de los controles de abajo a los lados, al pie y entre ellos.
+priv const TOP_ROW_HEIGHT: f32 = 58.0
+priv const TOP_ROW_MARGIN: f32 = 6.0
+pub const ROW_LOGO_WIDTH: f32 = 100.0
+priv const ROW_COUNTERS_WIDTH: f32 = 130.0
+priv const ICON_ROW_MARGIN: f32 = 6.0
+priv const ROW_BOTTOM: f32 = 10.0
+priv const ROW_GAP: f32 = 6.0
+
+/// Ancho del enlace a Blood: lo que ocupa su texto.
+priv const CREDIT_WIDTH: f32 = 156.0
+/// Lo que separa el pie de ese enlace del de su caja.
+priv const CREDIT_BOTTOM: f32 = 4.0
+priv const CREDIT_ROW_BOTTOM: f32 = 2.0
+
 priv const WIDE_PAGE_MIN_WIDTH: f32 = 980.0
 priv const WIDE_PAGE_MIN_HEIGHT: f32 = 692.0
 pub const TALL_PAGE_MIN_HEIGHT: f32 = 460.0
-/// Alto desde el que el panel bajo tiene sitio para el logotipo.
-pub const SHORT_LOGO_MIN_HEIGHT: f32 = 386.0
 /// Superficies que llena la interfaz a escala 1, tumbada y de pie.
 priv const LANDSCAPE_WIDTH: f32 = 1280.0
 priv const LANDSCAPE_HEIGHT: f32 = 800.0
@@ -38,14 +49,6 @@ priv const PORTRAIT_HEIGHT: f32 = 760.0
 priv const MAX_SCALE: f32 = 2.0
 /// `ui` guarda el cuerpo de letra en 1/64 de punto: con otra escala lo redondearía y el texto no cabría en su caja.
 priv const SCALE_STEPS: f32 = 64.0
-/// Filas de controles de la pila, sin contar la cabecera ni los enlaces, y las que tiene con títulos.
-priv const STACKED_CONTROL_ROWS: f32 = 3.0
-priv const TITLED_CONTROL_ROWS: f32 = 4.0
-priv const TITLES: f32 = 2.0
-/// Alto del título de un grupo.
-pub const TITLE_HEIGHT: f32 = 16.0
-/// Alto de los enlaces del proyecto. Los pone `index.html`, que repite estas medidas en CSS.
-pub const LINKS_HEIGHT: f32 = 44.0
 
 /// Lados de celda que se pueden elegir, de menos a más celdas.
 pub const STEPS: [f32; 6] = [32.0, 24.0, 16.0, 12.0, 8.0, 6.0]
@@ -64,14 +67,13 @@ priv const ROUNDING: f32 = 0.001
 /// Por debajo de este lado, retícula y manchas pesan más a la vista que las células.
 pub const MIN_RULED_CELL: f32 = 14.0
 
+/// Reparto de la pantalla de juego.
 @derive(Copy, Eq, Show)
 pub enum Arrangement {
-    /// Título, malla y controles, de arriba abajo.
-    Stacked
-    /// Panel completo a la izquierda de la malla.
-    Panel
-    /// Panel sin ayuda y con filas compartidas, para pantallas bajas.
-    ShortPanel
+    /// La malla llena la ventana y las cajas flotan encima, una en cada esquina.
+    Corners
+    /// Las mismas cajas en filas, con la malla entre las de arriba y las de abajo.
+    Rows
 }
 
 @derive(Copy, Eq, Show)
@@ -105,62 +107,126 @@ priv fn page_at_rest(width: f32, height: f32) -> PageArrangement {
 @derive(Copy)
 pub struct Area { pub w: f32, pub h: f32 }
 
-pub fn arrangement(width: f32, height: f32) -> Arrangement {
-    if width < PANEL_MIN_WIDTH || height >= width { return .Stacked }
-    if height < PANEL_MIN_HEIGHT { .ShortPanel } else { .Panel }
-}
-
-pub fn grid_area(width: f32, height: f32) -> Area {
-    let (beside, around) = match arrangement(width, height) {
-        .Stacked => (2.0 * STACK_MARGIN, stacked_chrome(stack_titled(width, height)))
-        .Panel => (PANEL_WIDTH + 2.0 * PANEL_MARGIN, 2.0 * PANEL_MARGIN)
-        .ShortPanel => (SHORT_PANEL_WIDTH + 2.0 * SHORT_PANEL_MARGIN, 2.0 * SHORT_PANEL_MARGIN)
-    }
-    let k = scale(width, height)
-    Area { w: std.num.max(width - beside * k, 0.0), h: std.num.max(height - around * k, 0.0) }
-}
-
-/// Alto que ocupa todo menos la malla en la composición apilada.
-priv fn stacked_chrome(titled: bool) -> f32 {
-    let (rows, titles) = if titled { (TITLED_CONTROL_ROWS, TITLES) } else { (STACKED_CONTROL_ROWS, 0.0f32) }
-    // Entre la cabecera, la malla, las filas, los títulos y los enlaces.
-    let gaps = (rows + titles + 2.0) * STACK_GAP
-    2.0 * STACK_MARGIN + HEADER_HEIGHT + rows * CONTROL_HEIGHT + titles * TITLE_HEIGHT + LINKS_HEIGHT + gaps
-}
-
-/// Cuánto enseña el panel completo.
-@derive(Copy, Eq, Show)
-pub enum PanelDetail {
-    /// Grupos con título y lista de teclas.
-    Full
-    /// Grupos con título.
-    Titled
-    /// Grupos sin título, y Reproducir y Paso en la misma fila.
-    Plain
-}
-
-pub fn panel_detail(width: f32, height: f32) -> PanelDetail {
-    let rest = height / scale(width, height)
-    if rest >= FULL_PANEL_MIN_HEIGHT { return .Full }
-    if rest >= TITLED_PANEL_MIN_HEIGHT { .Titled } else { .Plain }
-}
-
-/// Si la composición apilada pone título a sus grupos.
-pub fn stack_titled(width: f32, height: f32) -> bool { height / scale(width, height) >= TITLED_STACK_MIN_HEIGHT }
+/// Una ventana ampliada siempre tiene sitio para las esquinas, así que basta con su ancho.
+pub fn arrangement(width: f32) -> Arrangement { if width < CORNERS_MIN_WIDTH { .Rows } else { .Corners } }
 
 /// Rectángulo de la superficie, en pantalla.
 @derive(Copy, Eq, Show)
 pub struct Spot { pub x: f32, pub y: f32, pub w: f32, pub h: f32 }
 
-/// Sitio que toda pantalla deja libre para los enlaces del proyecto.
-pub fn links(width: f32, height: f32) -> Spot {
+/// Si dos rectángulos comparten algo más que un borde.
+pub fn Spot.touches(a: Spot, b: Spot) -> bool { a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h }
+
+/// De medidas a escala 1 a medidas en pantalla.
+priv fn Spot.scaled(s: Spot, k: f32) -> Spot { Spot { x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k } }
+
+/// Las cuatro cajas de la pantalla de juego.
+@derive(Copy)
+pub struct Boxes {
+    /// Logotipo y enlace a Blood.
+    pub brand: Spot
+    /// Generación y población.
+    pub counters: Spot
+    /// Reproducir y paso.
+    pub run: Spot
+    /// Iconos y enlace al repositorio.
+    pub icons: Spot
+}
+
+pub fn boxes(width: f32, height: f32) -> Boxes {
     let k = scale(width, height)
-    let (margin, w) = match arrangement(width, height) {
-        .Stacked => (STACK_MARGIN, width / k - 2.0 * STACK_MARGIN)
-        .Panel => (PANEL_MARGIN, PANEL_WIDTH - 2.0 * PANEL_MARGIN)
-        .ShortPanel => (SHORT_PANEL_MARGIN, SHORT_PANEL_WIDTH - 2.0 * SHORT_PANEL_MARGIN)
+    let (w, h) = (width / k, height / k)
+    let rest = if arrangement(width) == .Corners { corner_boxes(w, h) } else { row_boxes(w, h) }
+    Boxes { brand: rest.brand.scaled(k), counters: rest.counters.scaled(k), run: rest.run.scaled(k), icons: rest.icons.scaled(k) }
+}
+
+priv fn corner_boxes(w: f32, h: f32) -> Boxes {
+    let bottom_height = CONTROL_HEIGHT + 2.0 * BOX_PAD
+    let count = ICONS.to_f32()
+    let icons_width = count * CONTROL_HEIGHT + (count - 1.0) * ICON_GAP + 2.0 * BOX_PAD
+    let bottom = h - CORNER_MARGIN - bottom_height
+    Boxes {
+        brand: Spot { x: CORNER_MARGIN, y: CORNER_MARGIN, w: TOP_BOX_WIDTH, h: TOP_BOX_HEIGHT }
+        counters: Spot { x: w - CORNER_MARGIN - TOP_BOX_WIDTH, y: CORNER_MARGIN, w: TOP_BOX_WIDTH, h: TOP_BOX_HEIGHT }
+        run: Spot { x: CORNER_MARGIN, y: bottom, w: RUN_BOX_WIDTH, h: bottom_height }
+        icons: Spot { x: w - CORNER_MARGIN - icons_width, y: bottom, w: icons_width, h: bottom_height }
     }
-    Spot { x: margin * k, y: height - (margin + LINKS_HEIGHT) * k, w: w * k, h: LINKS_HEIGHT * k }
+}
+
+priv fn row_boxes(w: f32, h: f32) -> Boxes {
+    let run_y = h - ROW_BOTTOM - CONTROL_HEIGHT
+    Boxes {
+        brand: Spot { x: PAGE_MARGIN, y: TOP_ROW_MARGIN, w: CREDIT_WIDTH, h: TOP_ROW_HEIGHT }
+        counters: Spot { x: w - PAGE_MARGIN - ROW_COUNTERS_WIDTH, y: TOP_ROW_MARGIN, w: ROW_COUNTERS_WIDTH, h: TOP_ROW_HEIGHT }
+        run: Spot { x: PAGE_MARGIN, y: run_y, w: w - 2.0 * PAGE_MARGIN, h: CONTROL_HEIGHT }
+        icons: Spot { x: ICON_ROW_MARGIN, y: run_y - ROW_GAP - CONTROL_HEIGHT, w: w - 2.0 * ICON_ROW_MARGIN, h: CONTROL_HEIGHT }
+    }
+}
+
+/// Sitio del icono número `i`. Se reparten todo el ancho de su caja.
+pub fn icon_spot(width: f32, height: f32, i: u64) -> Spot
+    requires i < ICONS
+{
+    let k = scale(width, height)
+    let box = boxes(width, height).icons
+    let (pad, gap) = if arrangement(width) == .Corners { (BOX_PAD * k, ICON_GAP * k) } else { (0.0f32, 0.0f32) }
+    let pitch = (box.w - 2.0 * pad + gap) / ICONS.to_f32()
+    Spot { x: box.x + pad + i.to_f32() * pitch, y: box.y + pad, w: pitch - gap, h: box.h - 2.0 * pad }
+}
+
+/// Zona de la ventana que ocupa la malla.
+pub fn board(width: f32, height: f32) -> Spot {
+    if arrangement(width) == .Corners { return Spot { x: 0.0, y: 0.0, w: width, h: height } }
+    let b = boxes(width, height)
+    let gap = ROW_GAP * scale(width, height)
+    let top = b.brand.y + b.brand.h + gap
+    Spot { x: 0.0, y: top, w: width, h: std.num.max(b.icons.y - gap - top, 0.0) }
+}
+
+pub fn grid_area(width: f32, height: f32) -> Area {
+    let zone = board(width, height)
+    Area { w: zone.w, h: zone.h }
+}
+
+/// Sitio que se deja libre para los enlaces del proyecto. Los pone `index.html`, que repite estas medidas en CSS.
+@derive(Copy)
+pub struct Links { pub credit: Spot, pub repo: Spot }
+
+/// En la partida: a Blood bajo el logotipo, y al repositorio en el último icono.
+pub fn game_links(width: f32, height: f32) -> Links {
+    let k = scale(width, height)
+    let brand = boxes(width, height).brand
+    let bottom = brand.y + brand.h - if arrangement(width) == .Corners { CREDIT_BOTTOM * k } else { CREDIT_ROW_BOTTOM * k }
+    let x = brand.x + (brand.w - CREDIT_WIDTH * k) / 2.0
+    Links {
+        credit: Spot { x, y: bottom - CONTROL_HEIGHT * k, w: CREDIT_WIDTH * k, h: CONTROL_HEIGHT * k }
+        repo: icon_spot(width, height, ICONS - 1)
+    }
+}
+
+/// En la presentación y la galería: al pie, uno a cada lado.
+pub fn page_links(width: f32, height: f32) -> Links {
+    let k = scale(width, height)
+    let (margin, side) = (PAGE_MARGIN * k, CONTROL_HEIGHT * k)
+    let y = height - margin - side
+    Links {
+        credit: Spot { x: margin, y, w: CREDIT_WIDTH * k, h: side }
+        repo: Spot { x: width - margin - side, y, w: side, h: side }
+    }
+}
+
+/// Si algo de `w` por `h` celdas, centrado en una malla de `columns` por `rows`, queda debajo de alguna caja.
+pub fn Area.covers(area: Area, columns: petri.grid.Dim, rows: petri.grid.Dim, w: u64, h: u64) -> bool
+    requires w <= columns && h <= rows
+{
+    if arrangement(area.w) == .Rows { return false }
+    let cell = area.cell_size(columns, rows)
+    let (left, top) = ((area.w - cell * columns.to_f32()) / 2.0, (area.h - cell * rows.to_f32()) / 2.0)
+    let drawing = Spot {
+        x: left + ((columns - w) / 2).to_f32() * cell, y: top + ((rows - h) / 2).to_f32() * cell, w: w.to_f32() * cell, h: h.to_f32() * cell
+    }
+    let b = boxes(area.w, area.h)
+    drawing.touches(b.brand) || drawing.touches(b.counters) || drawing.touches(b.run) || drawing.touches(b.icons)
 }
 
 /// Si con celdas de lado `cell` se dibujan la retícula y las manchas.

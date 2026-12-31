@@ -161,8 +161,8 @@ test "methuselahs and the infinite growth start small and outgrow it" {
     }
 }
 
-test "on the grid of a 1280x800 screen the gun fires six times before its gliders break it" {
-    let gun = named("cañón de gosper").centred(61, 48)
-    assert contains(after(gun, 180), gun)
-    assert !contains(after(gun, 210), gun)
+test "on the grid of a 1280x800 screen the gun fires twelve times before its gliders break it" {
+    let gun = named("cañón de gosper").centred(80, 50)
+    assert contains(after(gun, 360), gun)
+    assert !contains(after(gun, 390), gun)
 }

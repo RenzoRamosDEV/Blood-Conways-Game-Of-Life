@@ -49,3 +49,8 @@ test "text boxes hold the real width of the letter" {
 test "the neighbours of an example read as alive over the ground" {
     assert contrast(neighbour(), ground()) >= 3.0
 }
+
+test "an icon at rest leaves the box behind it in sight, so it cannot cover the focus ring of its neighbour" {
+    assert icon_button(false, ui.key("icono")).bg is .None
+    assert icon_button(true, ui.key("icono")).bg is .Some(_) && icon_button(false, ui.key("icono")).hover_bg is .Some(_)
+}

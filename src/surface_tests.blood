@@ -23,7 +23,7 @@ test "a surface opens with the grid that fits its size and the default speed" {
     let m = model(handle)
     let columns: u64 = m.grid.w
     let rows: u64 = m.grid.h
-    assert columns == 18 && rows == 12
+    assert columns == 20 && rows == 18
     assert m.generations_per_second() == 10
     assert close_surface(handle)
 }
@@ -40,7 +40,7 @@ test "random uses the time of its own event as seed" {
     assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
     assert step_surface(handle, 0, ui.engine.EV_KEY, 0, 'e', 0, mut header) == 1
     assert step_surface(handle, 123_456, ui.engine.EV_KEY, 0, 'r', 0, mut header) == 1
-    assert model(handle).grid == petri.random.randomize(18, 12, 123_456)
+    assert model(handle).grid == petri.random.randomize(20, 18, 123_456)
     assert close_surface(handle)
 }
 
@@ -78,7 +78,7 @@ test "planes report the counts of the header" {
     let header: [u32; 32] = [0; 32]
     assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
     assert step_surface(handle, 0, ui.engine.EV_KEY, 0, 'e', 0, mut header) == 1
-    assert header[HEADER_CONTROLS] == 11
+    assert header[HEADER_CONTROLS] == 9
     let strokes: [ui.engine.StrokeInst; 0] = []
     assert read_surface_strokes(handle, mut strokes) == header[HEADER_STROKES]
     let controls: [ui.engine.A11yNode; 0] = []
@@ -121,11 +121,11 @@ priv fn characters(bytes: [u8]) -> u64 {
 
 /// Lo que se ve en una superficie.
 @derive(Copy)
-priv struct Shown { screen: petri.app.Screen, page: petri.app.Page = .About, category: petri.patterns.Category = .Ships, chosen: Option<petri.patterns.Choice> = .None }
+priv struct Shown { screen: petri.app.Screen, page: petri.app.Page = .About, category: petri.patterns.Category = .Ships, chosen: Option<petri.patterns.Choice> = .None, setting: Option<petri.app.Setting> = .None }
 
-/// Toda pantalla, con cada página de la presentación y cada lista y detalle de la galería.
+/// Toda pantalla, con cada ajuste abierto, cada página de la presentación y cada lista y detalle de la galería.
 priv fn everything() -> Vec<Shown> {
-    let out: Vec<Shown> = [Shown { screen: .Game }]
+    let out: Vec<Shown> = [Shown { screen: .Game }, Shown { screen: .Game, setting: .Some(.Size) }, Shown { screen: .Game, setting: .Some(.Speed) }]
     for reopened in [false, true] { for page in petri.app.PAGES { out.push(Shown { screen: .Intro { reopened }, page }) } }
     for category in petri.patterns.CATEGORIES {
         out.push(Shown { screen: .Gallery, category })
@@ -137,7 +137,7 @@ priv fn everything() -> Vec<Shown> {
 /// Si todos los textos de `s` usan la letra que se envía, caben en su caja, y no se salen ni pisan otros textos o
 /// los enlaces.
 priv fn texts_fit(s: State, width: f32, height: f32) -> bool {
-    let links = petri.layout.links(width, height)
+    let links = if s.model.screen == .Game { petri.layout.game_links(width, height) } else { petri.layout.page_links(width, height) }
     let bytes: Vec<u8> = Vec.filled(MAX_TEXT, 0)
     if s.surface.copy_text(mut bytes) > MAX_TEXT { return false }
     let seen: Vec<[f32; 4]> = []
@@ -146,7 +146,7 @@ priv fn texts_fit(s: State, width: f32, height: f32) -> bool {
         let at = run.byte_off.to_u64()
         let needed = characters(bytes[at..at + run.byte_len.to_u64()]).to_f32() * run.size_pt() * 0.6
         if run.face != ui.FACE_MONO || r[2] + 0.01 < needed { return false }
-        if r[1] + r[3] > links.y && r[0] < links.x + links.w { return false }
+        for at in [links.credit, links.repo] { if collide(r, [at.x, at.y, at.w, at.h]) { return false } }
         if r[0] < 0.0 || r[1] < 0.0 || r[0] + r[2] > width || r[1] + r[3] > height { return false }
         for q in seen { if collide(r, q) { return false } }
         seen.push(r)
@@ -164,7 +164,7 @@ priv fn collide(a: [f32; 4], b: [f32; 4]) -> bool {
 test "every text uses the shipped letter, has room for it and stays inside the surface, clear of the rest and the links" {
     let wrong = ""
     for (width, height) in [
-        (1280.0f32, 800.0f32), (980.0, 692.0), (979.0, 700.0), (615.0, 614.0), (540.0, 600.0), (540.0, 460.0), (540.0, 300.0)
+        (1280.0f32, 800.0f32), (980.0, 692.0), (979.0, 700.0), (560.0, 300.0), (560.0, 459.0), (560.0, 460.0), (559.0, 480.0)
         (320.0, 480.0), (360.0, 740.0), (430.0, 932.0), (844.0, 390.0), (768.0, 1024.0), (1024.0, 768.0), (1920.0, 1080.0)
         (2560.0, 1440.0)
     ] {
@@ -173,6 +173,7 @@ test "every text uses the shipped letter, has room for it and stays inside the s
             let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
             s.model.screen = shown.screen
             s.model.page = shown.page
+            s.model.setting = shown.setting
             s.model.category = shown.category
             s.model.chosen = shown.chosen ?? petri.patterns.of(shown.category)[0]
             s.model.inspecting = shown.chosen is .Some(_)
@@ -186,4 +187,25 @@ test "every text uses the shipped letter, has room for it and stays inside the s
         }
     }
     assert wrong == ""
+}
+
+test "reaching a control with Tab shows its label in that same step, and pointing elsewhere hides it" {
+    let handle = open_surface(1280.0, 800.0, false)
+    let header: [u32; 32] = [0; 32]
+    assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
+    assert step_surface(handle, 0, ui.engine.EV_KEY, 0, 'e', 0, mut header) == 1
+    for _ in 0..2u64 { assert step_surface(handle, 0, ui.engine.EV_KEY, 0, TAB, 0, mut header) == 1 }
+    assert shows_text(handle, "reproducir · p")
+    assert step_surface(handle, 0, ui.engine.EV_DOWN, 0, 640 * 16, 400 * 16, mut header) == 1
+    assert !shows_text(handle, "reproducir · p")
+    assert close_surface(handle)
+}
+
+/// Si `text` está entre los textos del último fotograma.
+priv fn shows_text(handle: u64, text: str) -> bool {
+    let .Some(s) = std.hot.try_box_take<State>(handle) else { return false }
+    let bytes: Vec<u8> = Vec.filled(MAX_TEXT, 0)
+    let len = s.surface.copy_text(mut bytes)
+    std.hot.box_put<State>(handle, move s)
+    std.text.from_utf8_lossy(bytes[0..len.to_u64()]).contains(text)
 }

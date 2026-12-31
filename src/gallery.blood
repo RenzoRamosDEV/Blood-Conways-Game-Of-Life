@@ -66,10 +66,10 @@ priv struct Look {
 priv fn look(width: f32, height: f32) -> Look {
     let k = petri.layout.scale(width, height)
     let page = petri.layout.page_arrangement(width, height)
-    let room = width - 2.0 * petri.layout.STACK_MARGIN * k
+    let room = width - 2.0 * petri.layout.PAGE_MARGIN * k
     let control = (petri.layout.CONTROL_HEIGHT + GAP) * k
-    let below = petri.layout.links(width, height).y - petri.layout.STACK_GAP * k
-    let content_h = below - petri.layout.STACK_MARGIN * k - control
+    let below = petri.layout.page_links(width, height).credit.y - petri.layout.PAGE_GAP * k
+    let content_h = below - petri.layout.PAGE_MARGIN * k - control
     match page {
         .Wide => {
             let w = std.num.min(room, MAX_WIDTH * k)
@@ -338,7 +338,7 @@ priv fn name(choice: petri.patterns.Choice, mut v: ui.View<petri.app.Msg>) {
 priv fn framed_detail(s: petri.app.Model, l: Look, load: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
     let pad = DETAIL_PAD * l.k
     let size = ui.Size.new(l.w - l.list_w - COLUMN_GAP * l.k, l.content_h)
-    let box = ui.Box { gap: NOTE_GAP * l.k, pad: ui.Insets.all(pad), style: v.style(petri.theme.frame()), ..ui.Box.fixed(size.w, size.h) }
+    let box = ui.Box { gap: NOTE_GAP * l.k, pad: ui.Insets.all(pad), style: v.style(petri.theme.framed(ui.Style {})), ..ui.Box.fixed(size.w, size.h) }
     v.col(DETAIL, box) { mut v =>
         let inner = ui.Size.new(size.w - 2.0 * pad, size.h - 2.0 * pad)
         stacked_detail(s, notes(s, true), petri.widgets.BODY_SIZE, NOTE_GAP * l.k, inner, load, mut v)

@@ -3,6 +3,8 @@ namespace petri.surface
 
 /// En cuántas partes de punto llegan las medidas de un cambio de tamaño.
 priv const RESIZE_FRACTION: f32 = 16.0
+/// Evento que solo pide un fotograma.
+priv const REDRAW: u32 = 0
 
 priv struct State {
     priv model: petri.app.Model
@@ -28,6 +30,13 @@ pub fn step_surface(handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i
     s.model.focused = !s.surface.win.focused().is_none()
     if kind == ui.engine.EV_RESIZE { s.model.resize(a.to_f32() / RESIZE_FRACTION, b.to_f32() / RESIZE_FRACTION) }
     let frame = s.surface.step_with(mut s.model, now_ns, kind, mods, a, b, petri.view.draw, petri.app.on)
+    // El dibujo no puede preguntar por el foco: si ha cambiado, se le cuenta y se dibuja otra vez.
+    let reached = if s.surface.win.focus_visible() { s.surface.win.focused() } else { ui.Id.none() }
+    if reached != s.model.reached {
+        s.model.reached = reached
+        s.surface.win.invalidate()
+        frame = s.surface.step_with(mut s.model, now_ns, REDRAW, 0, 0, 0, petri.view.draw, petri.app.on)
+    }
     ui.web.write_header(frame, mut header)
 }
 

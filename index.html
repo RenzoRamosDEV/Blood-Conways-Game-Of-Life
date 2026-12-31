@@ -33,12 +33,12 @@
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid }
   .leido { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%) }
   main { position: relative; display: grid; grid-template-rows: auto 1fr; min-height: 480px; container: mesa / size }
-  /* Si hace falta barra de desplazamiento, estrecha la página: a menos de 16 px del corte de 540 la devolvería al
+  /* Si hace falta barra de desplazamiento, estrecha la página: a menos de 16 px del corte de 560 la devolvería al
      otro lado, así que ahí el mínimo solo baja cuando no habrá barra. */
-  @media (min-width: 556px), (min-width: 540px) and (min-height: 300px) { main { min-height: 300px } }
+  @media (min-width: 576px), (min-width: 560px) and (min-height: 300px) { main { min-height: 300px } }
   #surface { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none }
   /* Si la pantalla es más baja que el mínimo hay que poder desplazar la página, aunque ahí no se dibuje en vertical. */
-  @media (max-width: 539px) and (max-height: 479px), (max-height: 299px) { #surface { touch-action: pan-y } }
+  @media (max-width: 559px) and (max-height: 479px), (max-height: 299px) { #surface { touch-action: pan-y } }
   #surface > * { position: absolute; inset: 0; width: 100%; height: 100% }
   .fallo { align-self: center; padding: 24px; text-align: center; overflow-wrap: anywhere }
   .fallo p { margin: 0 0 12px }
@@ -47,23 +47,35 @@
   /* Un canvas no se repinta cuando llega su letra, pero el host sí lo hace si cambia el alto de
      #surface. Esto mide unos píxeles mientras falta OpenMono, cuyo ancho es 0.6em, y nada cuando ya está. */
   main::before { content: ""; font-family: "ui-monospace", serif; height: calc((.6em - 1ch) * 4) }
-  /* Va sobre el sitio que deja libre `petri.layout.links`: mismas medidas, cortes y escala, donde --u es un punto. */
-  .enlaces {
-    --u: round(down, clamp(1px, min(100cqw / 560, 100cqh / 760), 2px), 1px / 64);
-    --margen: calc(12 * var(--u)); --ancho: calc(100cqw - 2 * var(--margen));
-    position: absolute; left: var(--margen); bottom: var(--margen); width: var(--ancho); height: calc(44 * var(--u));
-    display: flex; justify-content: space-between; font-size: calc(13 * var(--u)); text-transform: lowercase; pointer-events: none
+  /* Van sobre los sitios que dejan libres `game_links` y `page_links` de `petri.layout`: mismas medidas, corte y escala,
+     donde --u es un punto. La página sabe que se está jugando porque existe el control de la malla. */
+  .enlaces { --u: round(down, clamp(1px, min(100cqw / 560, 100cqh / 760), 2px), 1px / 64); font-size: calc(13 * var(--u)); text-transform: lowercase }
+  .enlaces a { position: absolute; bottom: calc(12 * var(--u)); height: calc(44 * var(--u)); display: flex; align-items: center; color: #FF4258; text-decoration: none }
+  .blood { left: calc(12 * var(--u)); width: calc(156 * var(--u)) }
+  .repo { right: calc(12 * var(--u)); width: calc(44 * var(--u)); justify-content: center }
+  main:has(button[aria-label^="Malla"]) {
+    .blood { top: calc(18 * var(--u)); bottom: auto; align-items: flex-end }
+    .repo { right: calc(6 * var(--u)); bottom: calc(60 * var(--u)); width: calc((100cqw - 12 * var(--u)) / 7) }
   }
-  @container mesa (orientation: landscape) and (min-width: 540px) {
-    .enlaces { --u: round(down, clamp(1px, min(100cqw / 1280, 100cqh / 800), 2px), 1px / 64); --ancho: calc(226 * var(--u)) }
+  @container mesa (orientation: landscape) { .enlaces { --u: round(down, clamp(1px, min(100cqw / 1280, 100cqh / 800), 2px), 1px / 64) } }
+  @container mesa (min-width: 560px) {
+    main:has(button[aria-label^="Malla"]) {
+      .blood { left: calc(26 * var(--u)); top: calc(50 * var(--u)) }
+      .repo { right: calc(17 * var(--u)); bottom: calc(17 * var(--u)); width: calc(44 * var(--u)) }
+    }
   }
-  @container mesa (orientation: landscape) and (min-width: 540px) and (min-height: 614px) {
-    .enlaces { --margen: calc(16 * var(--u)); --ancho: calc(232 * var(--u)) }
-  }
-  .enlaces a { display: flex; align-items: center; justify-content: flex-end; min-width: calc(44 * var(--u)); color: #FF4258; text-decoration: none; pointer-events: auto }
-  .enlaces a:hover { color: #F2F2F2; text-decoration: underline; text-underline-offset: 4px }
-  .enlaces a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 2px }
-  .enlaces svg { width: calc(24 * var(--u)); height: calc(24 * var(--u)); fill: currentColor }
+  .enlaces a:hover { color: #F2F2F2 }
+  .blood:hover { text-decoration: underline; text-underline-offset: 4px }
+  .enlaces a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: -2px }
+  .enlaces svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); fill: currentColor }
+  /* La etiqueta del icono, como las que dibuja Blood. Sube si hay un ajuste abierto, o si puede verse otra etiqueta
+     porque el foco está en un botón. */
+  .enlaces { --caja: 0; --ajuste: 0; --foco: 0 }
+  main:has(button[aria-expanded="true"]) .enlaces { --ajuste: 56 }
+  main:has(button:focus-visible) .enlaces { --foco: 34 }
+  @container mesa (min-width: 560px) { .enlaces { --caja: 3 } }
+  .repo span { position: absolute; right: 0; bottom: calc(100% + (6 + var(--caja) + var(--ajuste) + var(--foco)) * var(--u)); height: calc(28 * var(--u)); padding: 0 calc(9 * var(--u)); display: none; align-items: center; background: #0A0A0A; border: 1px solid #2A2A2A; color: #F2F2F2; white-space: nowrap; pointer-events: none }
+  .repo:is(:hover, :focus-visible) span { display: flex }
 </style>
 </head>
 <body>
@@ -86,7 +98,8 @@
       <li>Nace con exactamente 3.</li>
     </ul>
     <h2>Cómo se juega</h2>
-    <p>Dibuja con el ratón o el dedo y pulsa Reproducir. Si no sabes qué dibujar, pulsa Aleatorio o elige uno de los 27 Patrones, agrupados en naves, osciladores, cañones y longevos, con quién descubrió cada uno y cuándo: el cañón de Gosper dispara planeadores hasta que dan la vuelta y lo rompen. Con Más celdas y Menos celdas cambias el tamaño de la malla.</p>
+    <p>Dibuja con el ratón o el dedo y pulsa Reproducir. Si no sabes qué dibujar, pulsa Aleatorio o elige uno de los 27 Patrones, en los iconos de abajo, agrupados en naves, osciladores, cañones y longevos, con quién descubrió cada uno y cuándo: el cañón de Gosper dispara planeadores hasta que dan la vuelta y lo rompen. Tamaño cambia el número de celdas y Velocidad, las generaciones por segundo.</p>
+    <p>Teclas: W, A, S y D mueven el cursor y E pinta su celda. P reproduce, N da un paso, R llena la malla al azar, C la limpia, G abre los patrones, V y B cambian el tamaño, y Z y X la velocidad.</p>
     <h2>Cómo está hecho</h2>
     <p>Lógica, dibujo, controles y tests en Blood, un lenguaje nuevo en pre-alpha, compilado a WebAssembly.</p>
   </div>
@@ -101,8 +114,8 @@
     <div id="access"></div>
   </div>
   <nav class="enlaces" aria-label="Proyecto">
-    <a href="https://blood-lang.org/">Hecho 100% con Blood</a>
-    <a href="https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life" aria-label="Código en GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    <a class="blood" href="https://blood-lang.org/">Hecho 100% con Blood</a>
+    <a class="repo" href="https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life" aria-label="Código en GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span aria-hidden="true">Código en GitHub</span></a>
   </nav>
 </main>
 <noscript><p>Petri necesita JavaScript y WebAssembly.</p></noscript>

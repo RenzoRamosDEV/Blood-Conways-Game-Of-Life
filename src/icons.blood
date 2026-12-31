@@ -1,0 +1,104 @@
+/// Iconos de los botones, en trazos.
+///
+/// Las coordenadas están medidas sobre un cuadrado de `SIDE`. Los extremos van redondeados para que las esquinas cierren.
+namespace petri.icons
+
+@derive(Copy, Eq, Show)
+pub enum Icon { Play, Pause, Patterns, Random, Clear, Size, Speed, Help }
+
+pub const ALL: [Icon; 8] = [.Play, .Pause, .Patterns, .Random, .Clear, .Size, .Speed, .Help]
+
+priv const SIDE: f32 = 20.0
+priv const PEN: f32 = 1.8
+priv const DOT: f32 = 2.6
+priv const PAUSE_WIDTH: f32 = 4.0
+/// Alto de cada trazo que rellena el triángulo de reproducir.
+priv const FILL_STEP: f32 = 0.5
+
+/// Aquí una línea es `(x0, y0, x1, y1)`.
+priv const PLAY: [(f32, f32, f32, f32); 3] = [(6.0, 4.0, 17.0, 10.0), (17.0, 10.0, 6.0, 16.0), (6.0, 16.0, 6.0, 4.0)]
+priv const PAUSE: [(f32, f32, f32, f32); 2] = [(6.0, 4.0, 6.0, 16.0), (14.0, 4.0, 14.0, 16.0)]
+/// Esquinas de los cuadros de patrones.
+priv const TILES: [(f32, f32); 4] = [(3.0, 3.0), (12.0, 3.0), (3.0, 12.0), (12.0, 12.0)]
+priv const TILE_SIDE: f32 = 5.0
+priv const DIE: (f32, f32, f32) = (3.0, 3.0, 14.0)
+priv const PIPS: [(f32, f32); 5] = [(7.0, 7.0), (13.0, 7.0), (10.0, 10.0), (7.0, 13.0), (13.0, 13.0)]
+/// Papelera.
+priv const BIN: [(f32, f32, f32, f32); 7] = [
+    (4.0, 6.0, 16.0, 6.0), (8.0, 6.0, 8.0, 3.0), (8.0, 3.0, 12.0, 3.0), (12.0, 3.0, 12.0, 6.0)
+    (6.0, 6.0, 7.0, 17.0), (7.0, 17.0, 13.0, 17.0), (13.0, 17.0, 14.0, 6.0)
+]
+/// Dos flechas que se separan.
+priv const ARROWS: [(f32, f32, f32, f32); 6] = [
+    (3.0, 8.0, 3.0, 3.0), (3.0, 3.0, 8.0, 3.0), (3.0, 3.0, 8.0, 8.0)
+    (17.0, 12.0, 17.0, 17.0), (17.0, 17.0, 12.0, 17.0), (17.0, 17.0, 12.0, 12.0)
+]
+/// Arco `(x, y, radio, desde, hasta)` y aguja del velocímetro.
+priv const DIAL: (f32, f32, f32, f32, f32) = (10.0, 12.3, 7.5, 2.774, 6.65)
+priv const NEEDLE: (f32, f32, f32, f32) = (10.0, 13.0, 14.0, 8.0)
+/// Gancho y palo del signo de interrogación.
+priv const HOOK: (f32, f32, f32, f32, f32) = (9.83, 8.0, 3.0, 3.483, 7.796)
+priv const STEM: (f32, f32, f32, f32) = (10.0, 11.0, 10.0, 13.0)
+priv const STEM_DOT: (f32, f32) = (10.0, 16.0)
+
+/// Dibuja `icon` a todo lo ancho del canvas, que es cuadrado.
+pub fn draw(icon: Icon, ink: ui.Color, mut c: ui.canvas.Ctx) {
+    match icon {
+        .Play => {
+            for line in PLAY { stroke(line, PEN, ink, mut c) }
+            fill_play(ink, mut c)
+        }
+        .Pause => for line in PAUSE { c.line(at(line.0, line.1, c), at(line.2, line.3, c), ui.canvas.StrokeStyle { width: PAUSE_WIDTH * unit(c), ink }) }
+        .Patterns => for (x, y) in TILES { square(x, y, TILE_SIDE, ink, mut c) }
+        .Random => {
+            square(DIE.0, DIE.1, DIE.2, ink, mut c)
+            for (x, y) in PIPS { dot(x, y, ink, mut c) }
+        }
+        .Clear => for line in BIN { stroke(line, PEN, ink, mut c) }
+        .Size => for line in ARROWS { stroke(line, PEN, ink, mut c) }
+        .Speed => {
+            arc(DIAL, ink, mut c)
+            stroke(NEEDLE, PEN, ink, mut c)
+        }
+        .Help => {
+            arc(HOOK, ink, mut c)
+            stroke(STEM, PEN, ink, mut c)
+            dot(STEM_DOT.0, STEM_DOT.1, ink, mut c)
+        }
+    }
+}
+
+/// Lo que mide en el canvas una unidad de las coordenadas.
+priv fn unit(c: ui.canvas.Ctx) -> f32 { c.bounds.w / SIDE }
+
+priv fn at(x: f32, y: f32, c: ui.canvas.Ctx) -> ui.canvas.Pt { ui.canvas.Pt.new(x * unit(c), y * unit(c)) }
+
+priv fn stroke(line: (f32, f32, f32, f32), width: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle { width: width * unit(c), ink, caps: ui.CAP_ROUND }
+    c.line(at(line.0, line.1, c), at(line.2, line.3, c), style)
+}
+
+priv fn square(x: f32, y: f32, side: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {
+    let (right, bottom) = (x + side, y + side)
+    for line in [(x, y, right, y), (right, y, right, bottom), (right, bottom, x, bottom), (x, bottom, x, y)] { stroke(line, PEN, ink, mut c) }
+}
+
+/// Un trazo casi sin largo: lo que se ve son sus dos extremos redondos.
+priv fn dot(x: f32, y: f32, ink: ui.Color, mut c: ui.canvas.Ctx) { stroke((x, y, x + 0.1, y), DOT, ink, mut c) }
+
+priv fn arc(shape: (f32, f32, f32, f32, f32), ink: ui.Color, mut c: ui.canvas.Ctx) {
+    let (x, y, radius, from, to) = shape
+    c.arc(at(x, y, c), radius * unit(c), from, to, ui.canvas.StrokeStyle { width: PEN * unit(c), ink, caps: ui.CAP_ROUND })
+}
+
+/// El host no pinta triángulos: se rellena con líneas hasta el contorno, que tapa sus extremos.
+priv fn fill_play(ink: ui.Color, mut c: ui.canvas.Ctx) {
+    let (left, top, tip, middle) = PLAY[0]
+    let half = middle - top
+    let style = ui.canvas.StrokeStyle { width: 2.0 * FILL_STEP * unit(c), ink }
+    for i in 1..(2.0 * half / FILL_STEP).to_u64() {
+        let y = top + i.to_f32() * FILL_STEP
+        let right = left + (tip - left) * (1.0 - std.f32.abs(y - middle) / half)
+        c.line(at(left, y, c), at(right, y, c), style)
+    }
+}

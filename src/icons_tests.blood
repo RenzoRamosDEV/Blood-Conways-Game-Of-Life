@@ -1,0 +1,31 @@
+namespace petri.icons
+
+/// Rectángulo que ocupa cada trazo de `icon` en un canvas de `side`.
+priv fn painted(icon: Icon, side: f32) -> Vec<(f32, f32, f32, f32)> {
+    let scene = ui.Scene.open<petri.app.Msg>(4, side, side)
+    let window = ui.Window.headless(.Dark)
+    let model = petri.app.Model.new(8, 8, false)
+    let _ = scene.step_with(model, mut window, ui.OutlineText {}) { _, mut v =>
+        v.canvas("icono", ui.Size.new(v.width(), v.height())) { mut c, _ => draw(icon, petri.theme.text(), mut c) }
+    }
+    assert scene.slab.v.decl.canvases[0].dropped == 0
+    let out: Vec<(f32, f32, f32, f32)> = []
+    for stroke in scene.slab.v.decl.strokes { out.push(ui.canvas.stroke_bounds(stroke, 0.0, 0.0)) }
+    out
+}
+
+test "every icon stays inside its square at any size" {
+    for icon in ALL {
+        for side in [20.0f32, 40.0] {
+            let all = painted(icon, side)
+            // De un arco se mide el círculo entero.
+            let slack = side * 0.15
+            assert all.len() > 0
+            for (x0, y0, x1, y1) in all { assert x0 >= -slack && y0 >= -slack && x1 <= side + slack && y1 <= side + slack }
+        }
+    }
+}
+
+test "every icon looks different from the rest" {
+    for a in ALL { for b in ALL { assert (painted(a, 20.0) == painted(b, 20.0)) == (a == b) } }
+}

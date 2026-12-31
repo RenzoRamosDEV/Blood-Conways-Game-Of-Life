@@ -34,11 +34,13 @@ priv fn chessboard(columns: petri.grid.Dim, rows: petri.grid.Dim) -> petri.app.M
 /// Cuántos trazos dibujados usan la tinta `ink`.
 priv fn strokes_of(s: Stage, ink: ui.Color) -> u64 {
     let n: u64 = 0
-    for stroke in s.scene.slab.v.decl.strokes {
-        let rgba = std.simd.f16x4.to_array(stroke.ink)
-        if near(rgba[0].to_f32(), ink.r) && near(rgba[1].to_f32(), ink.g) && near(rgba[2].to_f32(), ink.b) { n += 1 }
-    }
+    for stroke in s.scene.slab.v.decl.strokes { if is_ink(stroke, ink) { n += 1 } }
     n
+}
+
+priv fn is_ink(stroke: ui.engine.StrokeInst, ink: ui.Color) -> bool {
+    let rgba = std.simd.f16x4.to_array(stroke.ink)
+    near(rgba[0].to_f32(), ink.r) && near(rgba[1].to_f32(), ink.g) && near(rgba[2].to_f32(), ink.b)
 }
 
 /// Trazos rojos de las células de `s`, sin contar los del título y el subrayado.
@@ -54,7 +56,7 @@ priv fn cell_strokes(s: Stage) -> u64 {
 priv fn near(a: f32, b: f32) -> bool { std.f32.abs(a - b) < 0.001 }
 
 test "a chessboard with the most cells, the worst case, drops no strokes with or without lines" {
-    for (width, height, lines) in [(3592.0f32, 1984.0f32, 201u64 + 129), (1772.0, 992.0, 0)] {
+    for (width, height, lines) in [(3200.0f32, 2048.0f32, 201u64 + 129), (1600.0, 1024.0, 0)] {
         let s = open(width, height, chessboard(200, 128))
         for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
         assert cell_strokes(s) == 200 * 128 / 2
@@ -78,17 +80,66 @@ test "stains are drawn apart from live cells and never overflow a row" {
     assert strokes_of(s, petri.theme.stain()) == 96 * 64 / 2
 }
 
-test "the cursor has an outer outline in text colour and an inner one in background colour" {
-    let s = stage(800.0, 600.0)
-    assert strokes_of(s, petri.theme.text()) == 4
-    assert strokes_of(s, petri.theme.ground()) >= 4
+test "the cursor has an outer outline in text colour and an inner one in background colour, above the boxes" {
+    for (width, height) in [(800.0f32, 600.0f32), (320.0, 480.0)] {
+        let s = stage(width, height)
+        s.model.cursor = (1, 1)
+        s.scene.invalidate()
+        render(mut s)
+        let outlines = strokes_in(s, ui.key("petri").child("cursor").child("dibujo"))
+        assert outlines.len() == 8 && is_overlay(s, "cursor")
+        for i in 0..8u64 {
+            let ink = if i < 4 { petri.theme.text() } else { petri.theme.ground() }
+            assert is_ink(outlines[i], ink)
+        }
+        assert follows(s, "cursor", "marca") && follows(s, "cursor", "iconos")
+    }
+}
+
+/// Trazos del canvas `id`.
+priv fn strokes_in(s: Stage, id: ui.Id) -> Vec<ui.engine.StrokeInst> {
+    let out: Vec<ui.engine.StrokeInst> = []
+    for canvas in s.scene.slab.v.decl.canvases {
+        if s.scene.slab.v.decl.id[canvas.node.to_u64()] != id { continue }
+        for i in canvas.from..canvas.to { out.push(s.scene.slab.v.decl.strokes[i.to_u64()]) }
+    }
+    out
+}
+
+test "the grid shows its focus inside its own edge, since the window cuts off the ring around it" {
+    for (width, height) in [(1280.0f32, 800.0f32), (320.0, 480.0)] {
+        let s = stage(width, height)
+        let ring = ui.key("petri").child("zona").child("malla").child("foco")
+        assert strokes_in(s, ring).is_empty()
+        while !focus_is(s, "Malla") { press(mut s, .Tab, .{}) }
+        assert strokes_in(s, ring).len() == 4
+        while focus_is(s, "Malla") { press(mut s, .Tab, .{}) }
+        assert strokes_in(s, ring).is_empty()
+    }
+}
+
+/// Si el dibujo de `key` va en la capa de encima, como las cajas.
+priv fn is_overlay(s: Stage, key: str) -> bool {
+    for canvas in s.scene.slab.v.decl.canvases {
+        if s.scene.slab.v.decl.id[canvas.node.to_u64()] == ui.key("petri").child(key).child("dibujo") { return canvas.overlay }
+    }
+    false
+}
+
+/// Si la caja `above` se dibuja después que `below`, y por tanto encima.
+priv fn follows(s: Stage, above: str, below: str) -> bool {
+    let (over, under): (u64, u64) = (0, 0)
+    for i in 0..s.scene.slab.v.decl.id.len() {
+        if s.scene.slab.v.decl.id[i] == ui.key("petri").child(above) { over = i }
+        if s.scene.slab.v.decl.id[i] == ui.key("petri").child(below) { under = i }
+    }
+    under > 0 && over > under
 }
 
 /// Superficies de las pantallas más comunes, y las que quedan a cada lado de un cambio de composición.
-priv const SCREENS: [(f32, f32); 24] = [
-    (1280.0, 800.0), (1280.0, 799.0), (1280.0, 714.0), (1280.0, 713.0), (615.0, 614.0), (615.0, 613.0)
-    (615.0, 615.0), (540.0, 300.0), (540.0, 539.0), (540.0, 540.0), (539.0, 700.0), (320.0, 480.0), (320.0, 568.0)
-    (360.0, 740.0), (360.0, 739.0), (390.0, 844.0), (844.0, 385.0), (844.0, 386.0), (768.0, 1024.0), (1024.0, 768.0)
+priv const SCREENS: [(f32, f32); 18] = [
+    (1280.0, 800.0), (615.0, 615.0), (560.0, 300.0), (560.0, 480.0), (568.0, 320.0), (559.0, 480.0), (559.0, 700.0)
+    (320.0, 480.0), (320.0, 568.0), (360.0, 740.0), (390.0, 844.0), (844.0, 390.0), (768.0, 1024.0), (1024.0, 768.0)
     (1920.0, 1080.0), (2560.0, 1440.0), (2160.0, 3700.0), (5120.0, 2800.0)
 ]
 
@@ -118,6 +169,9 @@ priv fn tab_order(mut s: Stage) -> Vec<Control> {
 priv fn press(mut s: Stage, key: ui.KeyIn, mods: ui.Mods) {
     s.scene.input_with(mut s.model, .Key { key, mods }, draw, petri.app.on)
     render(mut s)
+    s.model.reached = s.scene.focused()
+    s.scene.invalidate()
+    render(mut s)
 }
 
 priv fn press_letter(mut s: Stage, letter: u8) {
@@ -136,12 +190,8 @@ priv const TAB_NAMES: [str; 5] = [
     "2 generaciones por segundo", "5 generaciones por segundo",
     "10 generaciones por segundo", "20 generaciones por segundo", "30 generaciones por segundo",
 ]
-priv const SPEED_NAMES: [str; 2] = [
-    "Más lento, ahora 10 generaciones por segundo (tecla Z)", "Más rápido, ahora 10 generaciones por segundo (tecla X)",
-]
-priv const FILL_NAMES: [str; 2] = ["Aleatorio (tecla R)", "Limpiar (tecla C)"]
-priv const PATTERNS_NAME: str = "Patrones (tecla G)"
-
+priv const FILL_NAMES: [str; 3] = ["Patrones (tecla G)", "Aleatorio (tecla R)", "Limpiar (tecla C)"]
+priv const SPEED_NAME: str = "Velocidad, 10 generaciones por segundo (teclas Z y X)"
 priv const HELP_NAME: str = "¿Qué es esto? (tecla I)"
 
 /// Nombres de `order` sin la malla, cuyo nombre cambia.
@@ -151,31 +201,34 @@ priv fn names_of(order: Vec<Control>) -> Vec<str> {
     names
 }
 
-priv fn size_names(s: Stage) -> [str; 2] {
+/// Columnas y filas de `s`, como se leen en voz alta.
+priv fn size_now(s: Stage) -> str {
     let columns: u64 = s.model.grid.w
     let rows: u64 = s.model.grid.h
-    let now = "${columns} por ${rows}"
-    ["Menos celdas, ahora $now (tecla V)", "Más celdas, ahora $now (tecla B)"]
+    "${columns} por ${rows}"
 }
 
-test "Tab follows the visual order in every arrangement" {
-    for height in [800.0f32, 713.0] {
-        let panel = stage(1280.0, height)
-        let groups = [[PATTERNS_NAME][..], FILL_NAMES[..], size_names(panel)[..], RUN_NAMES[..], TAB_NAMES[..], [HELP_NAME, "Malla"][..]]
-        assert names_of(tab_order(mut panel)) == joined(groups)
-    }
-    let short = stage(540.0, 300.0)
-    let size = size_names(short)
-    let groups = [[PATTERNS_NAME, FILL_NAMES[0]][..], size[..], [FILL_NAMES[1]][..], RUN_NAMES[..], SPEED_NAMES[..], [HELP_NAME, "Malla"][..]]
-    assert names_of(tab_order(mut short)) == joined(groups)
-    let folded = stage(320.0, 480.0)
-    let size = size_names(folded)
-    let groups = [[HELP_NAME, "Malla", PATTERNS_NAME][..], FILL_NAMES[..], size[..], SPEED_NAMES[..], RUN_NAMES[..]]
-    assert names_of(tab_order(mut folded)) == joined(groups)
-    let stacked = stage(390.0, 844.0)
-    let size = size_names(stacked)
-    let groups = [[HELP_NAME, "Malla", PATTERNS_NAME][..], FILL_NAMES[..], size[..], RUN_NAMES[..], SPEED_NAMES[..]]
-    assert names_of(tab_order(mut stacked)) == joined(groups)
+priv fn size_name(s: Stage) -> str { "Tamaño, ${size_now(s)} (teclas V y B)" }
+
+test "Tab follows the visual order in both arrangements, with an open setting right after the icons" {
+    let corners = stage(1280.0, 800.0)
+    let icons = joined([FILL_NAMES[..], [size_name(corners), SPEED_NAME, HELP_NAME][..]])
+    assert names_of(tab_order(mut corners)) == joined([["Malla"][..], RUN_NAMES[..], icons[..]])
+    click(mut corners, SPEED_NAME)
+    assert names_of(tab_order_from_start(mut corners)) == joined([["Malla"][..], RUN_NAMES[..], icons[..], TAB_NAMES[..]])
+    let rows = stage(320.0, 480.0)
+    let icons = joined([FILL_NAMES[..], [size_name(rows), SPEED_NAME, HELP_NAME][..]])
+    assert names_of(tab_order(mut rows)) == joined([["Malla"][..], icons[..], RUN_NAMES[..]])
+    click(mut rows, size_name(rows))
+    let steps = ["Menos celdas, ahora ${size_now(rows)} (tecla V)", "Más celdas, ahora ${size_now(rows)} (tecla B)"]
+    assert names_of(tab_order_from_start(mut rows)) == joined([["Malla"][..], icons[..], steps[..], RUN_NAMES[..]])
+}
+
+/// Como `tab_order`, desde el primer control aunque el foco esté en otro.
+priv fn tab_order_from_start(mut s: Stage) -> Vec<Control> {
+    while !focus_is(s, "Malla") { press(mut s, .Tab, .{}) }
+    press(mut s, .Tab, ui.Mods { shift: true })
+    tab_order(mut s)
 }
 
 priv fn joined(groups: [[str]]) -> Vec<str> {
@@ -184,32 +237,147 @@ priv fn joined(groups: [[str]]) -> Vec<str> {
     out
 }
 
-test "a size or speed button is disabled where it has nothing left to change" {
+test "a size button is disabled where it has nothing left to change" {
     for (width, height) in SCREENS {
-        for (step, gear, expected) in [(0u64, 0u64, ["Menos celdas", "Más lento"]), (5, 4, ["Más celdas", "Más rápido"])] {
-            let s = stage(width, height)
+        for (step, ends) in [(0u64, "Menos celdas"), (5, "Más celdas")] {
+            let s = with_setting(width, height, .Size)
             s.model.step = petri.layout.Step(step)
-            s.model.gear = petri.app.Gear(gear)
             s.scene.invalidate()
             render(mut s)
-            for control in all_controls(s) {
-                let ends = control.name.starts_with(expected[0]) || control.name.starts_with(expected[1])
-                assert (control.flags & ui.DISABLED != 0) == ends
+            for control in all_controls(s) { assert (control.flags & ui.DISABLED != 0) == control.name.starts_with(ends) }
+        }
+    }
+}
+
+/// La partida con un ajuste abierto.
+priv fn with_setting(width: f32, height: f32, setting: petri.app.Setting) -> Stage {
+    let model = model_for(width, height)
+    model.setting = .Some(setting)
+    open(width, height, move model)
+}
+
+test "a size button that reaches its limit hands the focus to its opposite" {
+    for (from, to) in [("Más celdas", "Menos celdas"), ("Menos celdas", "Más celdas")] {
+        let s = with_setting(390.0, 760.0, .Size)
+        s.model.focused = true
+        while !focus_is(s, from) { press(mut s, .Tab, .{}) }
+        for _ in 0..6u64 { if focus_is(s, from) { press(mut s, .Enter, .{}) } }
+        assert focus_is(s, to)
+    }
+}
+
+test "an icon opens its setting and moves the focus in; the icon, Escape or the grid close it" {
+    for (width, height) in [(1280.0f32, 800.0f32), (320.0, 480.0)] {
+        for (icon, inside) in [("Tamaño", "Menos celdas"), ("Velocidad", "10 generaciones por segundo")] {
+            let s = stage(width, height)
+            s.model.focused = true
+            while !focus_is(s, icon) { press(mut s, .Tab, .{}) }
+            press(mut s, .Enter, .{})
+            assert s.model.setting is .Some(_) && focus_is(s, inside)
+            assert named(s, icon).flags & ui.EXPANDED != 0
+            press(mut s, .Escape, .{})
+            assert s.model.setting is .None && focus_is(s, icon)
+            assert named(s, icon).flags & ui.EXPANDED == 0
+            press(mut s, .Enter, .{})
+            click(mut s, named(s, icon).name)
+            assert s.model.setting is .None
+            let before = s.model.grid.clone()
+            click(mut s, named(s, icon).name)
+            point_at(mut s, .Down, 9.0, 9.0)
+            point_at(mut s, .Move, 12.0, 9.0)
+            point_at(mut s, .Up, 12.0, 9.0)
+            assert s.model.setting is .None && s.model.grid == before
+        }
+    }
+}
+
+test "one setting replaces the other" {
+    let s = with_setting(1280.0, 800.0, .Size)
+    click(mut s, SPEED_NAME)
+    assert s.model.setting == .Some(petri.app.Setting.Speed)
+    click(mut s, size_name(s))
+    assert s.model.setting == .Some(petri.app.Setting.Size)
+}
+
+test "with a setting open, a press on an empty part of a box closes it too" {
+    let s = with_setting(1280.0, 800.0, .Speed)
+    let before = s.model.grid.clone()
+    press_at(mut s, 100.0, 40.0)
+    assert s.model.setting is .None && s.model.grid == before
+}
+
+priv fn press_at(mut s: Stage, x: f32, y: f32) {
+    s.scene.input_with(mut s.model, .Down { x, y }, draw, petri.app.on)
+    s.scene.input_with(mut s.model, .Up { x, y }, draw, petri.app.on)
+    render(mut s)
+}
+
+/// El control cuyo nombre empieza por `name`.
+priv fn named(s: Stage, name: str) -> Control {
+    for control in all_controls(s) { if control.name.starts_with(name) { return control.clone() } }
+    assert false
+    Control { name: "", at: ui.Rect.zero(), flags: 0 }
+}
+
+test "a press on a box never reaches the cells under it" {
+    for (width, height) in SCREENS {
+        if petri.layout.arrangement(width) == .Rows { continue }
+        let s = empty_stage(width, height)
+        let b = petri.layout.boxes(width, height)
+        for spot in [b.brand, b.counters, b.run, b.icons] {
+            // Junto al borde, donde no hay ningún control.
+            press_at(mut s, spot.x + spot.w / 2.0, spot.y + 1.5)
+            press_at(mut s, spot.x + 1.5, spot.y + spot.h / 2.0)
+        }
+        assert s.model.grid.population() == 0 && s.model.screen == .Game
+        press_at(mut s, width / 2.0, height / 2.0)
+        assert s.model.grid.population() == 1
+    }
+}
+
+priv const TIPS: [(str, str); 8] = [
+    ("Reproducir", "reproducir · p"), ("Paso", "paso · n"), ("Patrones", "patrones · g"), ("Aleatorio", "aleatorio · r")
+    ("Limpiar", "limpiar · c"), ("Tamaño", "tamaño · v b"), ("Velocidad", "velocidad · z x"), ("¿Qué es esto?", "¿qué es esto? · i"),
+]
+
+/// Sitio de la etiqueta que se ve, si hay alguna.
+priv fn tip_rect(s: Stage) -> Option<ui.Rect> { s.scene.rect_of(ui.key("petri").child("etiqueta").child("caja")) }
+
+/// Si se ve la etiqueta `tip`, entera y sin pisar ningún control.
+priv fn tip_is_clear(s: Stage, tip: str) -> bool {
+    let .Some(r) = tip_rect(s) else { return false }
+    let vp = s.scene.vp()
+    if !shows(s, tip) || r.x < 0.0 || r.y < 0.0 || r.x + r.w > vp.w || r.y + r.h > vp.h { return false }
+    for control in all_controls(s) { if !control.name.starts_with("Malla") && overlaps(r, control.at) { return false } }
+    true
+}
+
+test "pointing at a button or reaching it with the keyboard shows its name and key, whole and clear of the rest" {
+    for (width, height) in SCREENS {
+        for setting in [Option<petri.app.Setting>.None, .Some(.Speed)] {
+            let s = stage(width, height)
+            s.model.setting = setting
+            s.scene.invalidate()
+            render(mut s)
+            assert tip_rect(s) is .None
+            for (name, tip) in TIPS {
+                point_to(mut s, named(s, name).at)
+                assert tip_is_clear(s, tip)
+            }
+            point_to(mut s, ui.Rect.new(width / 2.0, height / 2.0, 0.0, 0.0))
+            assert tip_rect(s) is .None
+            for _ in 0..TIPS.len() + 6 {
+                press(mut s, .Tab, .{})
+                for (name, tip) in TIPS { if focus_is(s, name) { assert tip_is_clear(s, tip) } }
+                if focus_is(s, "Malla") { assert tip_rect(s) is .None }
             }
         }
     }
 }
 
-test "a size or speed button that reaches its limit hands the focus to its opposite" {
-    let names = ["Más celdas", "Menos celdas", "Más rápido", "Más lento"]
-    for (from, to) in [(0u64, 1u64), (1, 0), (2, 3), (3, 2)] {
-        let s = stage(390.0, 760.0)
-        s.model.focused = true
-        press(mut s, .Tab, .{})
-        while !focus_is(s, names[from]) { press(mut s, .Tab, .{}) }
-        for _ in 0..6u64 { if focus_is(s, names[from]) { press(mut s, .Enter, .{}) } }
-        assert focus_is(s, names[to])
-    }
+priv fn point_to(mut s: Stage, at: ui.Rect) {
+    s.scene.input_with(mut s.model, .Move { x: at.x + at.w / 2.0, y: at.y + at.h / 2.0 }, draw, petri.app.on)
+    render(mut s)
 }
 
 /// Si el control con el foco se llama `name`, sin contar lo que cambia.
@@ -246,36 +414,28 @@ test "with small cells only the live ones are drawn, inside a border" {
     let bare = stained_stage(3)
     assert strokes_of(bare, petri.theme.stain()) == 0 && strokes_of(bare, petri.theme.grid_line()) == 0
     assert strokes_of(bare, petri.theme.hairline()) == strokes_of(ruled, petri.theme.hairline()) + 4
-    assert strokes_of(bare, petri.theme.text()) == 4
 }
 
-test "every control is at least 44 on each side and inside the surface, without overlaps" {
+test "every control is at least 44 on each side and inside the surface, without overlaps, also with a setting open" {
+    let wrong = ""
     for (width, height) in SCREENS {
-        let s = stage(width, height)
-        let order = tab_order(mut s)
-        for i in 0..order.len() {
-            let r = order[i].at
-            assert r.h >= 44.0 && r.w >= 44.0
-            assert r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
-            for j in 0..i { assert !overlaps(r, order[j].at) }
-            assert !overlaps(r, links_rect(width, height))
+        for setting in [Option<petri.app.Setting>.None, .Some(.Size), .Some(.Speed)] {
+            let s = stage(width, height)
+            s.model.setting = setting
+            s.scene.invalidate()
+            render(mut s)
+            if !well_placed(s) { wrong.push("${width}x${height} ${setting is .Some(_)}, ") }
         }
     }
+    assert wrong == ""
 }
 
-/// Sitio en el que la página pone los enlaces.
-priv fn links_rect(width: f32, height: f32) -> ui.Rect {
-    let at = petri.layout.links(width, height)
-    ui.Rect.new(at.x, at.y, at.w, at.h)
-}
-
-test "in the panel, the controls of a row have the same width and rows share their edges" {
-    let s = stage(1280.0, 800.0)
-    let order = tab_order(mut s)
-    // Patrones, Reproducir, Paso y la ayuda ocupan la fila; aleatorio, limpiar, menos y más, la mitad.
-    for i in [0u64, 5, 6, 12] { assert order[i].at.w == 232.0 && order[i].at.x == 16.0 }
-    for i in [1u64, 2, 3, 4] { assert order[i].at.w == 112.0 }
-    assert order[1].at.x == order[3].at.x && order[2].at.x == order[4].at.x
+/// Si `r` pisa los enlaces que pone la página en la pantalla de `s`.
+priv fn hides_links(s: Stage, r: ui.Rect) -> bool {
+    let vp = s.scene.vp()
+    let links = if s.model.screen == .Game { petri.layout.game_links(vp.w, vp.h) } else { petri.layout.page_links(vp.w, vp.h) }
+    for at in [links.credit, links.repo] { if overlaps(r, ui.Rect.new(at.x, at.y, at.w, at.h)) { return true } }
+    false
 }
 
 priv fn overlaps(a: ui.Rect, b: ui.Rect) -> bool {
@@ -286,18 +446,16 @@ priv fn overlaps(a: ui.Rect, b: ui.Rect) -> bool {
 test "the play control names its current action" {
     let s = stage(1280.0, 800.0)
     press_letter(mut s, 'p')
-    let order = tab_order(mut s)
-    assert order[5].name == "Pausar (tecla P)"
+    assert named(s, "Pausar").name == "Pausar (tecla P)"
 }
 
 test "only the chosen speed is exposed as selected" {
-    let s = stage(1280.0, 800.0)
+    let s = with_setting(1280.0, 800.0, .Speed)
     s.model.gear = petri.app.Gear(3)
     s.scene.invalidate()
     render(mut s)
-    let order = tab_order(mut s)
     for gear in 0..5u64 {
-        let flags = order[gear + 7].flags
+        let flags = named(s, TAB_NAMES[gear]).flags
         assert flags & ui.SELECTABLE != 0
         assert (flags & ui.SELECTED != 0) == (gear == 3)
     }
@@ -359,7 +517,7 @@ test "an upper case shortcut also works with caps lock, without shift" {
 test "Enter and Space activate the focused control" {
     for key in [ui.KeyIn.Enter, ui.KeyIn.Space] {
         let s = stage(1280.0, 800.0)
-        for _ in 0..6u64 { press(mut s, .Tab, .{}) }
+        while !focus_is(s, "Reproducir") { press(mut s, .Tab, .{}) }
         press(mut s, key, .{})
         assert s.model.running
     }
@@ -385,8 +543,7 @@ priv fn point_at(mut s: Stage, kind: Pointer, x: f32, y: f32) {
 
 priv fn grid_rect(s: Stage) -> ui.Rect {
     let root = ui.key("petri")
-    let beside = s.scene.rect_of(root.child("zona").child("malla"))
-    beside ?? s.scene.rect_of(root.child("pila").child("zona").child("malla")) ?? ui.Rect.zero()
+    s.scene.rect_of(root.child("zona").child("malla")) ?? ui.Rect.zero()
 }
 
 priv fn empty_stage(width: f32, height: f32) -> Stage {
@@ -398,9 +555,9 @@ priv fn empty_stage(width: f32, height: f32) -> Stage {
 test "a press and release without moving toggles only that cell, once" {
     let s = empty_stage(1280.0, 800.0)
     for expected in [true, false] {
-        point_at(mut s, .Down, 5.0, 3.0)
-        point_at(mut s, .Up, 5.0, 3.0)
-        assert s.model.grid.get(5, 3) == expected
+        point_at(mut s, .Down, 25.0, 3.0)
+        point_at(mut s, .Up, 25.0, 3.0)
+        assert s.model.grid.get(25, 3) == expected
         assert petri.grid.Grid.population(s.model.grid) == (if expected { 1 } else { 0 })
     }
 }
@@ -420,20 +577,28 @@ test "the corners of the grid map to the first and last cells" {
 
 test "a drag that leaves the grid does not paint the edge nor the opposite side" {
     let s = empty_stage(1280.0, 800.0)
-    point_at(mut s, .Down, 2.0, 0.0)
-    point_at(mut s, .Move, -4.0, 0.0)
-    point_at(mut s, .Move, -4.0, 6.0)
-    point_at(mut s, .Up, -4.0, 6.0)
-    for x in 0..=2u64 { assert s.model.grid.get(x, 0) }
+    point_at(mut s, .Down, 2.0, 20.0)
+    point_at(mut s, .Move, -4.0, 20.0)
+    point_at(mut s, .Move, -4.0, 26.0)
+    point_at(mut s, .Up, -4.0, 26.0)
+    for x in 0..=2u64 { assert s.model.grid.get(x, 20) }
     assert petri.grid.Grid.population(s.model.grid) == 3
+}
+
+test "a drag that passes under a box keeps drawing there" {
+    let s = empty_stage(1280.0, 800.0)
+    point_at(mut s, .Down, 14.0, 3.0)
+    point_at(mut s, .Move, 3.0, 3.0)
+    point_at(mut s, .Up, 3.0, 3.0)
+    assert petri.grid.Grid.population(s.model.grid) == 12
 }
 
 test "a system cancel ends the stroke and keeps what was painted" {
     let s = empty_stage(1280.0, 800.0)
-    point_at(mut s, .Down, 1.0, 1.0)
-    point_at(mut s, .Move, 3.0, 1.0)
+    point_at(mut s, .Down, 21.0, 1.0)
+    point_at(mut s, .Move, 23.0, 1.0)
     s.scene.input_with(mut s.model, .Cancel, draw, petri.app.on)
-    point_at(mut s, .Move, 9.0, 1.0)
+    point_at(mut s, .Move, 29.0, 1.0)
     assert petri.grid.Grid.population(s.model.grid) == 3
 }
 
@@ -441,8 +606,7 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
     for key in [ui.KeyIn.Enter, ui.KeyIn.Space] {
         let s = empty_stage(320.0, 480.0)
         let (x, y) = s.model.cursor
-        press(mut s, .Tab, .{})
-        press(mut s, .Tab, .{})
+        while !focus_is(s, "Malla") { press(mut s, .Tab, .{}) }
         press(mut s, key, .{})
         assert s.model.grid.get(x, y)
         press(mut s, key, .{})
@@ -450,21 +614,16 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
     }
 }
 
-test "names and keys stay inside their button, clear of its torn edge" {
-    for (width, height, group) in [
-        (540.0f32, 300.0f32, "panel"), (844.0, 390.0, "panel")
-        (320.0, 480.0, "pila"), (768.0, 1024.0, "pila"), (390.0, 844.0, "pila")
-    ] {
+test "the names of play and step stay inside their button, clear of its torn edge" {
+    for (width, height) in SCREENS {
         let s = stage(width, height)
-        let rows = ui.key("petri").child(group)
-        for (row, key) in [("marcha", "reproducir"), ("marcha", "paso"), ("relleno", "patrones"), ("relleno", "aleatorio")] {
-            let id = rows.child(row).child(key)
+        for key in ["reproducir", "paso"] {
+            let id = ui.key("petri").child("marcha").child("caja").child(key)
             let button = s.scene.rect_of(id) ?? ui.Rect.zero()
             let name = s.scene.rect_of(id.child("texto").child("nombre")) ?? ui.Rect.zero()
-            let letter = s.scene.rect_of(id.child("texto").child("tecla")) ?? ui.Rect.zero()
-            let end = if letter.w > 0.0 { letter.x + letter.w } else { name.x + name.w }
+            let start = (s.scene.rect_of(id.child("texto").child("icono")) ?? name).x
             assert name.w > 0.0
-            assert name.x >= button.x + 4.0 && end <= button.x + button.w - 4.0
+            assert start >= button.x + 4.0 && name.x + name.w <= button.x + button.w - 4.0
         }
     }
 }
@@ -517,7 +676,7 @@ test "every intro control is at least 44 on each side and inside the surface, on
             for control in tab_order(mut s) {
                 let r = control.at
                 assert r.h >= 44.0 && r.w >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
-                assert !overlaps(r, links_rect(width, height))
+                assert !hides_links(s, r)
             }
             for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
         }
@@ -661,9 +820,9 @@ test "elsewhere the detail replaces the list, and Escape goes back one level" {
 
 test "a pattern that needs more cells says which grid it switches to" {
     let s = gallery_at(320.0, 480.0, .Guns, .Some(petri.patterns.Choice(20)))
-    assert shows(s, "pide 38 × 25, pasa a 49 × 32")
-    click(mut s, "Cargar cañón de gosper, pasa a 49 por 32 (tecla L)")
-    assert s.model.screen == .Game && s.model.grid.w == 49 && s.model.grid.h == 32
+    assert shows(s, "pide 38 × 25, pasa a 40 × 37")
+    click(mut s, "Cargar cañón de gosper, pasa a 40 por 37 (tecla L)")
+    assert s.model.screen == .Game && s.model.grid.w == 40 && s.model.grid.h == 37
 }
 
 test "a pattern that does not fit with any size cannot be loaded and says what it needs" {
@@ -681,14 +840,15 @@ test "a pattern that does not fit with any size cannot be loaded and says what i
     assert control(list, list.scene.focused()).name == BACK_NAME
 }
 
-/// Si todos los controles se pueden tocar, sin salirse, solaparse ni tapar los enlaces.
+/// Si todos los controles se pueden tocar, sin salirse, solaparse ni tapar los enlaces. La malla no cuenta: es el fondo.
 priv fn well_placed(s: Stage) -> bool {
     let vp = s.scene.vp()
-    let controls = all_controls(s)
+    let controls: Vec<Control> = []
+    for control in all_controls(s) { if !control.name.starts_with("Malla") { controls.push(control.clone()) } }
     for i in 0..controls.len() {
         let r = controls[i].at
         if r.h < 44.0 || r.w < 44.0 || r.x < 0.0 || r.y < 0.0 || r.x + r.w > vp.w || r.y + r.h > vp.h { return false }
-        if overlaps(r, links_rect(vp.w, vp.h)) { return false }
+        if hides_links(s, r) { return false }
         for j in 0..i { if overlaps(r, controls[j].at) { return false } }
     }
     for canvas in s.scene.slab.v.decl.canvases { if canvas.dropped != 0 { return false } }
@@ -783,22 +943,38 @@ priv fn fits(s: Stage, parent: ui.Id, keys: [str]) -> bool {
     true
 }
 
-test "the logo heads the game and the intro, legible and without crowding what is next to it" {
-    let side = ui.key("petri").child("panel")
-    for (height, keys) in [(800.0f32, true), (799.0, false), (714.0, false), (713.0, false), (614.0, false)] {
-        let panel = stage(1280.0, height)
-        assert fits(panel, side, ["título", "contadores", "TABLERO", "SIMULACIÓN", "AYUDA"])
-        assert fits(panel, side.child("AYUDA"), ["enlaces"]) && fits(panel, side.child("AYUDA"), ["teclas"]) == keys
-        assert fits(panel, side.child("TABLERO"), ["TABLERO"]) == (height >= 714.0)
+/// Caja `key` de la partida en pantalla.
+priv fn box_of(s: Stage, key: str) -> ui.Rect { s.scene.rect_of(ui.key("petri").child(key).child("caja")) ?? ui.Rect.zero() }
+
+test "each box is drawn where the layout says, with its content inside" {
+    for (width, height) in SCREENS {
+        let s = stage(width, height)
+        let b = petri.layout.boxes(width, height)
+        for (key, spot, keys) in [
+            ("marca", b.brand, ["título"][..]), ("contadores", b.counters, ["lista"][..])
+            ("marcha", b.run, ["reproducir", "paso"][..])
+            ("iconos", b.icons, ["patrones", "aleatorio", "limpiar", "tamaño", "velocidad", "ayuda"][..])
+        ] {
+            let at = box_of(s, key)
+            assert near_rect(at, ui.Rect.new(spot.x, spot.y, spot.w, spot.h))
+            assert fits(s, ui.key("petri").child(key).child("caja"), keys)
+            for child in keys {
+                let r = s.scene.rect_of(ui.key("petri").child(key).child("caja").child(child)) ?? ui.Rect.zero()
+                assert r.x >= at.x - 0.1 && r.y >= at.y - 0.1 && r.right() <= at.right() + 0.1 && r.bottom() <= at.bottom() + 0.1
+            }
+        }
     }
-    assert fits(stage(844.0, 386.0), side, ["título", "contadores", "relleno", "medida", "marcha", "ritmo", "enlaces"])
-    assert !fits(stage(844.0, 385.0), side, ["título"])
-    let header = ui.key("petri").child("pila").child("cabecera")
-    let stacked = stage(320.0, 480.0)
-    assert fits(stacked, header, ["título", "ayuda", "contadores"])
-    assert (stacked.scene.rect_of(header.child("título")) ?? ui.Rect.zero()).h >= 24.0
+}
+
+priv fn near_rect(a: ui.Rect, b: ui.Rect) -> bool {
+    std.f32.abs(a.x - b.x) < 0.1 && std.f32.abs(a.y - b.y) < 0.1 && std.f32.abs(a.w - b.w) < 0.1 && std.f32.abs(a.h - b.h) < 0.1
+}
+
+test "the logo heads the intro, legible and without crowding what is next to it" {
     let wide = ui.key("presentación").child("portada")
-    assert fits(intro_stage(980.0, 692.0), wide, ["título", "entrada", "QUÉ ES", "CÓMO SE JUEGA", "CÓMO ESTÁ HECHO", "empezar"])
+    let first = intro_stage(980.0, 692.0)
+    assert fits(first, wide, ["título", "entrada", "QUÉ ES", "CÓMO SE JUEGA", "CÓMO ESTÁ HECHO", "empezar"])
+    assert fits(first, ui.key("presentación").child("derecha"), ["reglas", "PRUEBA ESTO", "TECLAS"])
     for page in petri.app.PAGES {
         let tall = intro_stage(320.0, 480.0)
         tall.model.page = page
@@ -808,14 +984,17 @@ test "the logo heads the game and the intro, legible and without crowding what i
     }
 }
 
-priv fn panel_height(s: Stage, key: str) -> f32 {
-    (s.scene.rect_of(ui.key("petri").child("panel").child(key)) ?? ui.Rect.zero()).h
+test "the tab about playing lists the keys wherever they fit, and never pushes the rest" {
+    for (width, height, listed) in [(320.0f32, 480.0f32, false), (390.0, 844.0, true), (844.0, 390.0, true), (768.0, 1024.0, true)] {
+        let s = intro_stage(width, height)
+        s.model.page = .Play
+        s.scene.invalidate()
+        render(mut s)
+        assert shows(s, "TECLAS") == listed
+    }
 }
 
 test "text, controls and logo grow with a large screen" {
     let (small, large) = (stage(1280.0, 800.0), stage(2560.0, 1600.0))
-    for key in ["título", "contadores", "TABLERO", "SIMULACIÓN"] {
-        let growth = panel_height(large, key) / panel_height(small, key)
-        assert growth > 1.9 && growth < 2.1
-    }
+    for key in ["marca", "contadores", "marcha", "iconos"] { assert box_of(large, key).h == 2.0 * box_of(small, key).h }
 }
