@@ -16,13 +16,16 @@ priv fn render(mut s: Stage) { let _ = s.scene.step_with(s.model, mut s.window, 
 /// Modelo del tamaño que elige la aplicación en esa superficie.
 priv fn model_for(width: f32, height: f32) -> petri.app.Model {
     let (columns, rows) = petri.layout.grid_area(width, height).grid_size()
-    petri.app.Model.new(columns, rows, false)
+    let model = petri.app.Model.new(columns, rows, false)
+    model.screen = .Game
+    model
 }
 
 priv fn stage(width: f32, height: f32) -> Stage { open(width, height, model_for(width, height)) }
 
 priv fn chessboard(columns: petri.grid.Dim, rows: petri.grid.Dim) -> petri.app.Model {
     let model = petri.app.Model.new(columns, rows, false)
+    model.screen = .Game
     for y in 0..rows {
         for x in 0..columns { model.grid.set(x, y, (x + y) % 2 == 0) }
     }
@@ -42,6 +45,7 @@ priv fn strokes_of(s: Stage, ink: ui.Color) -> u64 {
 /// Trazos rojos de las células de `s`, sin contar los del título y el subrayado.
 priv fn cell_strokes(s: Stage) -> u64 {
     let blank = petri.app.Model.new(s.model.grid.w, s.model.grid.h, false)
+    blank.screen = .Game
     blank.grid = petri.grid.Grid.new(blank.grid.w, blank.grid.h)
     let vp = s.scene.vp()
     strokes_of(s, petri.theme.blood()) - strokes_of(open(vp.w, vp.h, move blank), petri.theme.blood())
@@ -59,6 +63,7 @@ test "a 96x64 chessboard, the worst case, drops no strokes" {
 
 test "consecutive live cells share a stroke" {
     let model = petri.app.Model.new(8, 8, false)
+    model.screen = .Game
     model.grid = petri.grid.Grid.new(8, 8)
     for x in [0u64, 1, 2, 5, 7] { model.grid.set(x, 3, true) }
     assert cell_strokes(open(800.0, 600.0, model)) == 3
@@ -79,7 +84,7 @@ test "the cursor has an outer outline in text colour and an inner one in backgro
 }
 
 priv const SCREENS: [(f32, f32); 6] = [
-    (1280.0, 740.0), (540.0, 440.0), (540.0, 230.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
+    (1280.0, 740.0), (540.0, 500.0), (540.0, 245.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
 ]
 
 /// Control accionable tal como lo recibe un lector de pantalla.
@@ -127,22 +132,27 @@ priv const PANEL_NAMES: [str; 9] = [
     "Limpiar (tecla C)", "Aleatorio (tecla R)",
 ]
 
+priv const HELP_NAME: str = "¿Qué es esto? (tecla I)"
+
 test "beside the grid, Tab visits the panel from top to bottom and then the grid" {
     for (width, height) in [SCREENS[0], SCREENS[2]] {
         let s = stage(width, height)
         let order = tab_order(mut s)
-        assert order.len() == 10
-        for i in 0..9u64 { assert order[i].name == PANEL_NAMES[i] }
-        assert order[9].name.starts_with("Malla")
+        assert order.len() == 11
+        let help = if height < 500.0 { 0u64 } else { 9 }
+        assert order[help].name == HELP_NAME
+        for i in 0..9u64 { assert order[if i < help { i } else { i + 1 }].name == PANEL_NAMES[i] }
+        assert order[10].name.starts_with("Malla")
     }
 }
 
-test "stacked, Tab visits the grid first and then the controls" {
+test "stacked, Tab visits the header, the grid and then the controls" {
     let s = stage(320.0, 420.0)
     let order = tab_order(mut s)
-    assert order.len() == 10
-    assert order[0].name.starts_with("Malla")
-    for i in 0..9u64 { assert order[i + 1].name == PANEL_NAMES[i] }
+    assert order.len() == 11
+    assert order[0].name == HELP_NAME
+    assert order[1].name.starts_with("Malla")
+    for i in 0..9u64 { assert order[i + 2].name == PANEL_NAMES[i] }
 }
 
 test "every control is at least 44 high and inside the surface, without overlaps" {
@@ -185,15 +195,15 @@ test "only the chosen speed is exposed as selected" {
 
 test "the grid reports the cursor, and its cell only while paused" {
     let s = stage(320.0, 420.0)
-    s.model.grid = petri.grid.Grid.new(18, 12)
+    s.model.grid = petri.grid.Grid.new(18, 11)
     s.model.cursor = (3, 1)
     s.scene.invalidate()
     render(mut s)
-    assert grid_name_of(mut s) == "Malla de 18 por 12. Cursor en fila 2, columna 4, celda muerta"
+    assert grid_name_of(mut s) == "Malla de 18 por 11. Cursor en fila 2, columna 4, celda muerta"
     press_letter(mut s, 'e')
-    assert grid_name_of(mut s) == "Malla de 18 por 12. Cursor en fila 2, columna 4, celda viva"
+    assert grid_name_of(mut s) == "Malla de 18 por 11. Cursor en fila 2, columna 4, celda viva"
     press_letter(mut s, 'p')
-    assert grid_name_of(mut s) == "Malla de 18 por 12. Cursor en fila 2, columna 4"
+    assert grid_name_of(mut s) == "Malla de 18 por 11. Cursor en fila 2, columna 4"
 }
 
 test "every shortcut works in lower and upper case without focus" {
@@ -318,6 +328,7 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
         let s = empty_stage(320.0, 420.0)
         let (x, y) = s.model.cursor
         press(mut s, .Tab, .{})
+        press(mut s, .Tab, .{})
         press(mut s, key, .{})
         assert s.model.grid.get(x, y)
         press(mut s, key, .{})
@@ -326,7 +337,7 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
 }
 
 test "names and keys stay inside their button, clear of its torn edge" {
-    for (width, height, group) in [(540.0f32, 230.0f32, "panel"), (320.0, 420.0, "pila")] {
+    for (width, height, group) in [(540.0f32, 245.0f32, "panel"), (320.0, 420.0, "pila")] {
         let s = stage(width, height)
         let rows = ui.key("petri").child(group)
         for (row, key) in [("marcha", "reproducir"), ("marcha", "paso"), ("relleno", "limpiar"), ("relleno", "aleatorio")] {
@@ -337,5 +348,109 @@ test "names and keys stay inside their button, clear of its torn edge" {
             assert name.w > 0.0 && letter.w > 0.0
             assert name.x >= button.x + 4.0 && letter.x + letter.w <= button.x + button.w - 4.0
         }
+    }
+}
+
+priv const INTRO_SCREENS: [(f32, f32); 7] = [
+    (1280.0, 740.0), (980.0, 640.0), (979.0, 700.0), (540.0, 245.0), (320.0, 420.0), (390.0, 760.0), (320.0, 399.0),
+]
+
+priv fn intro_stage(width: f32, height: f32) -> Stage {
+    let model = model_for(width, height)
+    model.screen = .Intro { reopened: false }
+    open(width, height, move model)
+}
+
+priv fn names_in_tab_order(mut s: Stage) -> Vec<str> {
+    let names: Vec<str> = []
+    for control in tab_order(mut s) { names.push(control.name.clone()) }
+    names
+}
+
+test "with room for everything, the intro only offers to start" {
+    let s = intro_stage(1280.0, 740.0)
+    assert names_in_tab_order(mut s) == ["Empezar (tecla E)"]
+}
+
+test "in small surfaces the intro is split into tabs and never shows game controls" {
+    let tabs = ["Qué es", "Reglas", "Jugar", "Hecho en Blood"]
+    let tall = intro_stage(320.0, 420.0)
+    let order = names_in_tab_order(mut tall)
+    assert order.len() == 5 && order[4] == "Empezar (tecla E)"
+    for i in 0..4u64 { assert order[i] == tabs[i] }
+    let short = intro_stage(540.0, 245.0)
+    let order = names_in_tab_order(mut short)
+    assert order.len() == 5 && order[4] == "Empezar (tecla E)"
+    for i in 0..4u64 { assert order[i] == tabs[i] }
+}
+
+test "every intro control is at least 44 high and inside the surface, on every page" {
+    for (width, height) in INTRO_SCREENS {
+        for page in petri.app.PAGES {
+            let s = intro_stage(width, height)
+            s.model.page = page
+            s.scene.invalidate()
+            render(mut s)
+            for control in tab_order(mut s) {
+                let r = control.at
+                assert r.h >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
+            }
+            for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
+        }
+    }
+}
+
+test "a tab shows its page and is the only one selected" {
+    let s = intro_stage(320.0, 420.0)
+    press(mut s, .Tab, .{})
+    press(mut s, .Tab, .{})
+    press(mut s, .Enter, .{})
+    assert s.model.page == .Rules
+    let order = tab_order(mut s)
+    for control in order {
+        let selected = control.flags & ui.SELECTED != 0
+        assert selected == (control.name == "Reglas")
+    }
+}
+
+test "the game shortcuts do nothing while the intro is showing" {
+    let s = intro_stage(1280.0, 740.0)
+    let before = s.model.clone()
+    for letter in std.bytes.of_str("pncrzxwasdPNCRZXWASDiI") { press_letter(mut s, letter) }
+    press(mut s, .Escape, .{})
+    assert s.model.screen == .Intro { reopened: false }
+    assert s.model.grid == before.grid && s.model.cursor == before.cursor && s.model.gear == before.gear
+    assert s.model.generation == 0 && !s.model.running
+}
+
+test "the shortcuts open the intro and leave it, and Escape only leaves a reopened one" {
+    let keys: [(u8, u8); 2] = [('i', 'e'), ('I', 'E')]
+    for (open_key, leave_key) in keys {
+        let s = stage(1280.0, 740.0)
+        let grid = s.model.grid.clone()
+        press_letter(mut s, open_key)
+        assert s.model.screen == .Intro { reopened: true }
+        press_letter(mut s, leave_key)
+        assert s.model.screen == .Game && s.model.grid == grid
+        press_letter(mut s, open_key)
+        press(mut s, .Escape, .{})
+        assert s.model.screen == .Game
+    }
+}
+
+test "a reopened intro says it goes back" {
+    let s = stage(1280.0, 740.0)
+    press_letter(mut s, 'i')
+    assert names_in_tab_order(mut s) == ["Volver (tecla E)"]
+}
+
+test "changing screen moves the focus to its main control" {
+    for (width, height) in SCREENS {
+        let s = intro_stage(width, height)
+        s.model.focused = true
+        press_letter(mut s, 'e')
+        assert control(s, s.scene.focused()).name == "Reproducir (tecla P)"
+        press_letter(mut s, 'i')
+        assert control(s, s.scene.focused()).name == "Volver (tecla E)"
     }
 }

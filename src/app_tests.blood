@@ -364,3 +364,54 @@ test "painting, erasing or toggling a cell removes its stain and no other" {
     let _ = send(mut s, .ToggleCursor)
     assert !s.grid.get(3, 2) && petri.testing.living(s.stains) == 0
 }
+
+priv const FOCUS: ui.Id = ui.key("destino")
+
+test "the app opens on the intro, with the game waiting paused" {
+    let s = Model.new(18, 12, false)
+    assert s.screen == .Intro { reopened: false }
+    assert !s.running && s.generation == 0
+}
+
+test "changing screen without a focused control leaves the focus alone" {
+    let s = Model.new(18, 12, false)
+    for msg in [Msg.EnterGame(FOCUS), .OpenIntro(FOCUS)] { assert on(mut s, msg, .new()).is_empty() }
+}
+
+test "entering the game keeps the starting pattern paused and moves the focus" {
+    let s = Model.new(18, 12, false)
+    s.focused = true
+    let cmds = on(mut s, .EnterGame(FOCUS), .new())
+    assert s.screen == .Game && !s.running
+    assert s.grid == Model.new(18, 12, false).grid
+    assert cmds.pop() is .Some(.Focus { key }) && key == FOCUS
+}
+
+test "reopening the intro pauses the game and keeps its grid, generation and speed" {
+    let s = Model.new(18, 12, false)
+    s.focused = true
+    s.screen = .Game
+    let _ = on(mut s, .SetGear(Gear(4)), .new())
+    let _ = on(mut s, .TogglePlay, .new())
+    let _ = on(mut s, .Tick(s.epoch), .new())
+    let (grid, epoch) = (s.grid.clone(), s.epoch)
+    let cmds = on(mut s, .OpenIntro(FOCUS), .new())
+    assert s.screen == .Intro { reopened: true } && !s.running
+    assert cmds.pop() is .Some(.Focus { key }) && key == FOCUS
+    let _ = on(mut s, .Tick(epoch), .new())
+    let _ = on(mut s, .EnterGame(FOCUS), .new())
+    assert s.screen == .Game && !s.running
+    assert s.grid == grid && s.generation == 1 && s.gear == 4
+}
+
+test "reopening the intro ends the stroke in progress and starts on its first page" {
+    let s = Model.new(18, 12, false)
+    s.page = .Made
+    let _ = on(mut s, .StrokeStart(petri.stroke.Cell { x: 0, y: 0 }), .new())
+    let _ = on(mut s, .OpenIntro(FOCUS), .new())
+    let _ = on(mut s, .StrokeMove(petri.stroke.Cell { x: 5, y: 0 }), .new())
+    assert !s.grid.get(5, 0)
+    assert s.page == .About
+    let _ = on(mut s, .ShowPage(.Rules), .new())
+    assert s.page == .Rules
+}

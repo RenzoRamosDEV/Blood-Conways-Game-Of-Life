@@ -45,3 +45,7 @@ test "text boxes hold the real width of the letter" {
     assert text_width("REPRODUCIR", 14.0) == 84.0
     assert text_width("más", 10.0) == 18.0
 }
+
+test "the neighbours of an example read as alive over the ground" {
+    assert contrast(neighbour(), ground()) >= 3.0
+}

@@ -13,8 +13,26 @@ priv const NANOS_PER_SECOND: u64 = 1_000_000_000
 @derive(Copy, Eq)
 pub enum Direction { Up, Down, Left, Right }
 
+@derive(Copy, Eq, Show)
+pub enum Screen {
+    /// Presentación; `reopened` si se abrió desde el juego.
+    Intro { reopened: bool }
+    Game
+}
+
+/// Páginas de la presentación donde no cabe entera.
+@derive(Copy, Eq, Show)
+pub enum Page { About, Rules, Play, Made }
+
+pub const PAGES: [Page; 4] = [.About, .Rules, .Play, .Made]
+
 @derive(Copy, Eq)
 pub enum Msg {
+    /// Va al juego y, si había un control con el foco, se lo da a ese.
+    EnterGame(ui.Id)
+    /// Vuelve a la presentación, con el foco igual que en `EnterGame`.
+    OpenIntro(ui.Id)
+    ShowPage(Page)
     TogglePlay
     Step
     /// Avance programado; solo vale mientras su época sea la del modelo.
@@ -37,6 +55,8 @@ pub enum Msg {
 priv struct Stroke { draws: bool, last: petri.stroke.Cell }
 
 pub struct Model {
+    pub screen: Screen = .Intro { reopened: false }
+    pub page: Page = .About
     pub grid: petri.grid.Grid
     /// Celdas muertas en la última generación.
     pub stains: petri.grid.Grid
@@ -47,6 +67,8 @@ pub struct Model {
     pub epoch: u64 = 0
     /// Hora del evento en curso, que renueva quien tenga acceso a un reloj. También es la semilla de aleatorio.
     pub now_ns: u64 = 0
+    /// Si algún control tenía el foco antes del evento en curso, que renueva quien pueda verlo.
+    pub focused: bool = false
     /// Columna y fila de la celda que se edita con el teclado.
     pub cursor: (u64, u64)
     priv stroke: Option<Stroke> = .None
@@ -67,6 +89,15 @@ pub fn Model.generations_per_second(s: Model) -> u64 { SPEEDS[s.gear] }
 
 pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
+        .EnterGame(focus) => {
+            s.screen = .Game
+            move_focus(s, focus, mut cmds)
+        }
+        .OpenIntro(focus) => {
+            open_intro(mut s)
+            move_focus(s, focus, mut cmds)
+        }
+        .ShowPage(page) => s.page = page
         .TogglePlay => toggle_play(mut s, mut cmds)
         .Step => {
             pause(mut s)
@@ -95,6 +126,16 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         }
     }
     move cmds
+}
+
+/// Sin foco previo no lo da: el host dibujaría el anillo pero no le mandaría las teclas.
+priv fn move_focus(s: Model, to: ui.Id, mut cmds: ui.Cmds<Msg>) { if s.focused { cmds.focus(to) } }
+
+priv fn open_intro(mut s: Model) {
+    pause(mut s)
+    s.stroke = .None
+    s.page = .About
+    s.screen = .Intro { reopened: true }
 }
 
 /// Patrón pequeño que evoluciona durante muchas generaciones.

@@ -23,6 +23,7 @@ pub fn step_surface(handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return 0 }
     defer { std.hot.box_put<State>(handle, move s) }
     s.model.now_ns = now_ns
+    s.model.focused = !s.surface.win.focused().is_none()
     let frame = s.surface.step_with(mut s.model, now_ns, kind, mods, a, b, petri.view.draw, petri.app.on)
     ui.web.write_header(frame, mut header)
 }

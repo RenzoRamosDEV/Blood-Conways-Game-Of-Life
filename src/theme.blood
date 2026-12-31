@@ -9,6 +9,8 @@ pub fn hairline() -> ui.Color { ui.Color.from_rgb(0x2A2A2A, 1.0) }
 pub fn grid_line() -> ui.Color { ui.Color.from_rgb(0x1C1C1C, 1.0) }
 /// Células vivas y adornos. Con texto negro encima no llega a AA: para eso está el sello.
 pub fn blood() -> ui.Color { ui.Color.from_rgb(0xDC1F3A, 1.0) }
+/// Vecinas de la célula que protagoniza un ejemplo.
+pub fn neighbour() -> ui.Color { ui.Color.from_rgb(0xBA1830, 1.0) }
 /// Células que acaban de morir.
 pub fn stain() -> ui.Color { ui.Color.from_rgb(0x3D0F17, 1.0) }
 
@@ -63,6 +65,12 @@ pub fn button(tone: Tone, focus_for: ui.Id) -> ui.Style {
         focus_for
     }
 }
+
+/// Fondo de una palabra destacada en rojo.
+pub fn stamp_block() -> ui.Style { ui.Style { bg: .Some(stamp()) } }
+
+/// Marco de una caja, sin relleno.
+pub fn frame() -> ui.Style { ui.Style { border_w: 1.0, border: .Some(hairline()) } }
 
 /// Texto de `size` puntos. Toda la interfaz usa la misma letra, la única que la página puede elegir.
 pub fn label(size: f32, ink: ui.Color, align: ui.TextAlign) -> ui.Style {

@@ -1,0 +1,42 @@
+namespace petri.intro
+
+/// Ejemplos de las cuatro reglas en orden, y lo que cada uno debe dar.
+priv const OUTCOMES: [[str; 3]; 4] = [["...", "...", "..."], ["###", "#.#", "###"], ["...", ".##", ".##"], ["...", ".##", ".##"]]
+
+priv fn all_rules() -> Vec<Rule> {
+    let out: Vec<Rule> = []
+    for group in groups() {
+        for rule in group.rules { out.push(rule.clone()) }
+    }
+    out
+}
+
+test "each example ends in what the game really does, neighbours included" {
+    let rules = all_rules()
+    assert rules.len() == 4
+    for i in 0..4u64 {
+        let example = play_out(rules[i].before)
+        assert example.after == petri.testing.parse(OUTCOMES[i])
+        // En una malla mucho mayor el borde no puede influir.
+        let wide = petri.grid.Grid.new(20, 20)
+        for y in 0..3u64 {
+            for x in 0..3u64 { wide.set(x + 8, y + 8, example.before.get(x, y)) }
+        }
+        let next = petri.life.step(wide)
+        for y in 0..3u64 {
+            for x in 0..3u64 { assert example.after.get(x, y) == next.get(x + 8, y + 8) }
+        }
+        assert example.died == petri.life.died(example.before, example.after)
+    }
+}
+
+test "each example is about the case its text states" {
+    let cases = [(true, 1u64), (true, 4), (true, 3), (false, 3)]
+    let rules = all_rules()
+    for i in 0..4u64 {
+        let before = petri.testing.parse(rules[i].before)
+        let (alive, neighbours) = cases[i]
+        assert before.get(1, 1) == alive
+        assert petri.testing.living(before) == neighbours + (if alive { 1 } else { 0 })
+    }
+}

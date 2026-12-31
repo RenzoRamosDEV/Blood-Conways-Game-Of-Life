@@ -1,0 +1,64 @@
+/// Dibujo de una malla sobre un canvas, con celdas de lado `cell`.
+namespace petri.cells
+
+/// Parte de la celda que cubre una mancha: menos que una viva, para no confundirlas ni sin color.
+priv const STAIN_SHARE: f32 = 0.6
+
+/// Manchas de la fila `y`.
+pub fn stains(g: petri.grid.Grid, y: u64, cell: f32, mut c: ui.canvas.Ctx) {
+    for x in 0..g.w { if g.get(x, y) { stain(x, 0, cell, mut c) } }
+}
+
+/// Mancha de la celda `(x, y)` del canvas.
+pub fn stain(x: u64, y: u64, cell: f32, mut c: ui.canvas.Ctx) {
+    square(x, y, cell, STAIN_SHARE, petri.theme.stain(), mut c)
+}
+
+/// Celda entera de tinta `ink`.
+pub fn block(x: u64, y: u64, cell: f32, ink: ui.Color, mut c: ui.canvas.Ctx) { square(x, y, cell, 1.0, ink, mut c) }
+
+priv fn square(x: u64, y: u64, cell: f32, share: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {
+    let side = cell * share
+    let left = x.to_f32() * cell + (cell - side) / 2.0
+    let middle = (y.to_f32() + 0.5) * cell
+    c.line(ui.canvas.Pt.new(left, middle), ui.canvas.Pt.new(left + side, middle), ui.canvas.StrokeStyle { width: side, ink })
+}
+
+/// Contorno de `r`.
+pub fn outline(r: ui.Rect, width: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle { width, ink }
+    let (right, bottom) = (r.x + r.w, r.y + r.h)
+    c.line(ui.canvas.Pt.new(r.x, r.y), ui.canvas.Pt.new(right, r.y), style)
+    c.line(ui.canvas.Pt.new(right, r.y), ui.canvas.Pt.new(right, bottom), style)
+    c.line(ui.canvas.Pt.new(right, bottom), ui.canvas.Pt.new(r.x, bottom), style)
+    c.line(ui.canvas.Pt.new(r.x, bottom), ui.canvas.Pt.new(r.x, r.y), style)
+}
+
+/// Vivas de la fila `y`. Un trazo por tramo de contiguas: uno por celda superaría el máximo de un canvas.
+pub fn live_runs(g: petri.grid.Grid, y: u64, cell: f32, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle { width: cell, ink: petri.theme.blood() }
+    let start: Option<u64> = .None
+    for x in 0..=g.w {
+        let alive = x < g.w && g.get(x, y)
+        match start {
+            .None => if alive { start = .Some(x) }
+            .Some(from) => if !alive {
+                c.line(ui.canvas.Pt.new(from.to_f32() * cell, cell / 2.0), ui.canvas.Pt.new(x.to_f32() * cell, cell / 2.0), style)
+                start = .None
+            }
+        }
+    }
+}
+
+/// Retícula de toda la malla.
+pub fn lines(g: petri.grid.Grid, cell: f32, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle.plain(petri.theme.grid_line())
+    for x in 0..=g.w {
+        let at = x.to_f32() * cell
+        c.line(ui.canvas.Pt.new(at, 0.0), ui.canvas.Pt.new(at, c.bounds.h), style)
+    }
+    for y in 0..=g.h {
+        let at = y.to_f32() * cell
+        c.line(ui.canvas.Pt.new(0.0, at), ui.canvas.Pt.new(c.bounds.w, at), style)
+    }
+}

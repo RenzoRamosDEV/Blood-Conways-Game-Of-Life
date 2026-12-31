@@ -4,7 +4,7 @@ namespace petri.layout
 pub const PANEL_WIDTH: f32 = 240.0
 /// Alto mínimo cómodo para tocar un control.
 pub const CONTROL_HEIGHT: f32 = 44.0
-pub const HEADER_HEIGHT: f32 = 28.0
+pub const HEADER_HEIGHT: f32 = 44.0
 /// Margen alrededor de la malla cuando el panel va a su lado.
 pub const PANEL_MARGIN: f32 = 16.0
 /// Margen de la superficie cuando todo va apilado.
@@ -14,7 +14,10 @@ pub const STACK_GAP: f32 = 8.0
 /// Deja sitio a una barra de desplazamiento clásica en una ventana de 568 de ancho: si el apilado la
 /// hiciera aparecer y ella estrechara la superficie, la página no saldría nunca del apilado.
 priv const PANEL_MIN_WIDTH: f32 = 540.0
-priv const FULL_PANEL_MIN_HEIGHT: f32 = 440.0
+priv const FULL_PANEL_MIN_HEIGHT: f32 = 500.0
+priv const WIDE_INTRO_MIN_WIDTH: f32 = 980.0
+priv const WIDE_INTRO_MIN_HEIGHT: f32 = 640.0
+priv const TALL_INTRO_MIN_HEIGHT: f32 = 400.0
 priv const STACKED_CONTROL_ROWS: f32 = 3.0
 priv const TARGET_CELL: f32 = 16.0
 priv const MIN_CELLS: u64 = 8
@@ -29,6 +32,21 @@ pub enum Arrangement {
     Panel
     /// Panel sin ayuda y con filas compartidas, para pantallas bajas.
     ShortPanel
+}
+
+@derive(Copy, Eq, Show)
+pub enum IntroArrangement {
+    /// Todo a la vista, en dos columnas.
+    Wide
+    /// Una columna con el contenido en pestañas.
+    Tall
+    /// Contenido en pestañas, en la misma fila que el título y el botón.
+    Short
+}
+
+pub fn intro_arrangement(width: f32, height: f32) -> IntroArrangement {
+    if height < TALL_INTRO_MIN_HEIGHT { return .Short }
+    if width < WIDE_INTRO_MIN_WIDTH || height < WIDE_INTRO_MIN_HEIGHT { .Tall } else { .Wide }
 }
 
 /// Espacio disponible para la malla.

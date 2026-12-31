@@ -1,0 +1,341 @@
+/// Presentación: qué es Petri, las reglas y cómo se juega.
+namespace petri.intro
+
+priv const ROOT: str = "presentación"
+priv const START: str = "empezar"
+priv const COVER: str = "portada"
+priv const CONTENT: str = "contenido"
+priv const HEADER: str = "cabecera"
+
+priv const LEAD_SIZE: f32 = 18.0
+priv const BODY_SIZE: f32 = 14.0
+/// Alto de línea en veces el cuerpo.
+priv const LEADING: f32 = 1.55
+/// Lo que sobresale un sello del texto que contiene, para que el rasgado no lo toque.
+priv const STAMP_BLEED: f32 = 4.0
+
+priv const WIDE_TITLE_CELL: f32 = 14.0
+priv const WIDE_START_WIDTH: f32 = 240.0
+priv const WIDE_TEXT_WIDTH: f32 = 440.0
+priv const WIDE_RULES_WIDTH: f32 = 460.0
+priv const COLUMN_GAP: f32 = 56.0
+priv const SECTION_GAP: f32 = 22.0
+priv const HEADING_GAP: f32 = 6.0
+
+priv const TALL_TITLE_CELL: f32 = 8.0
+priv const TALL_MAX_WIDTH: f32 = 560.0
+priv const TALL_GAP: f32 = 12.0
+priv const SHORT_TITLE_CELL: f32 = 5.0
+priv const SHORT_START_WIDTH: f32 = 128.0
+priv const TAB_GAP: f32 = 8.0
+
+/// Separación entre el texto de una regla y su ejemplo.
+priv const RULE_GAP: f32 = 10.0
+/// La letra no tiene flecha, así que se dibuja.
+priv const ARROW_WIDTH: f32 = 14.0
+priv const ARROW_HEAD: f32 = 4.0
+priv const ARROW_STROKE: f32 = 1.5
+/// Lado de la parte visible de un ejemplo, y margen vacío para que la malla no se dé la vuelta.
+priv const EXAMPLE_SIDE: u64 = 3
+priv const EXAMPLE_MARGIN: u64 = 1
+priv const FOCUS_WIDTH: f32 = 1.5
+
+/// Medidas del recuadro de reglas.
+@derive(Copy)
+priv struct RulesLook { titled: bool, pad: f32, gap: f32, cell: f32, arrow_gap: f32 }
+
+priv const ROOMY: RulesLook = RulesLook { titled: true, pad: 20.0, gap: 14.0, cell: 15.0, arrow_gap: 12.0 }
+priv const TIGHT: RulesLook = RulesLook { titled: false, pad: 6.0, gap: 3.0, cell: 8.0, arrow_gap: 6.0 }
+
+priv struct Rule { before: [str; 3], runs: Vec<petri.prose.Run> }
+priv struct Group { heading: str, rules: Vec<Rule> }
+
+/// Un caso y su siguiente generación. La celda central es la protagonista.
+priv struct Example { before: petri.grid.Grid, after: petri.grid.Grid, died: petri.grid.Grid }
+
+/// Botón que lleva al juego con el mensaje `msg`.
+priv struct Start { name: str, msg: petri.app.Msg }
+
+/// Identidad del botón que lleva al juego, que cambia de sitio con la composición.
+pub fn start_id(width: f32, height: f32) -> ui.Id {
+    let root = ui.key(ROOT)
+    match petri.layout.intro_arrangement(width, height) {
+        .Wide => root.child(COVER).child(START)
+        .Tall => root.child(CONTENT).child(START)
+        .Short => root.child(HEADER).child(START)
+    }
+}
+
+/// `enter` es el mensaje que lleva al juego.
+pub fn draw(page: petri.app.Page, reopened: bool, enter: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
+    let start = Start { name: if reopened { "Volver" } else { "Empezar" }, msg: enter }
+    match petri.layout.intro_arrangement(v.width(), v.height()) {
+        .Wide => wide(start, mut v)
+        .Tall => tall(page, start, mut v)
+        .Short => short(page, start, mut v)
+    }
+    petri.widgets.shortcut('e', enter, mut v)
+    if reopened { v.key(.Escape, .{}, enter) }
+}
+
+priv fn start_button(start: Start, w: f32, mut v: ui.View<petri.app.Msg>) {
+    petri.widgets.stamp_button(START, start.name, "E", w, start.msg, mut v)
+}
+
+/// Caja de toda la superficie, con el fondo de Petri.
+priv fn full_box(mut v: ui.View<petri.app.Msg>) -> ui.Box {
+    ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(petri.theme.ground()) }) }
+}
+
+priv fn plain(move text: str) -> petri.prose.Run { petri.prose.Run { text: move text } }
+priv fn strong(move text: str) -> petri.prose.Run { petri.prose.Run { text: move text, tone: .Key } }
+priv fn stamp(move text: str) -> petri.prose.Run { petri.prose.Run { text: move text, tone: .Stamp } }
+
+priv fn lead() -> Vec<petri.prose.Run> {
+    [plain("el "), stamp("JUEGO DE LA VIDA"), plain(" de john conway, hecho 100% en "), stamp("BLOOD")]
+}
+
+priv fn about() -> Vec<petri.prose.Run> {
+    [
+        plain("no es un juego normal: es un "), strong("autómata celular"), plain(", sin jugadores. "), strong("tú")
+        plain(" pones el dibujo inicial y "), strong("él"), plain(" evoluciona solo. se hizo famoso en "), strong("1970")
+        plain(" por un artículo de scientific american.")
+    ]
+}
+
+priv fn play() -> Vec<petri.prose.Run> {
+    [
+        strong("dibuja"), plain(" con el ratón o el dedo y pulsa "), strong("reproducir")
+        plain(". si no sabes qué dibujar, pulsa "), strong("aleatorio"), plain(".")
+    ]
+}
+
+priv fn made() -> Vec<petri.prose.Run> {
+    [
+        strong("lógica, dibujo, controles y tests"), plain(" en blood, un lenguaje nuevo en "), strong("pre-alpha")
+        plain(", compilado a "), strong("webassembly"), plain(".")
+    ]
+}
+
+/// Texto y nombre accesible de la pestaña de `page`.
+priv fn tab_names(page: petri.app.Page) -> (str, str) {
+    match page {
+        .About => ("QUÉ ES", "Qué es")
+        .Rules => ("REGLAS", "Reglas")
+        .Play => ("JUGAR", "Jugar")
+        .Made => ("HECHO", "Hecho en Blood")
+    }
+}
+
+priv fn groups() -> Vec<Group> {
+    [
+        Group {
+            heading: "si la celda está viva:"
+            rules: [
+                Rule {
+                    before: ["...", "##.", "..."]
+                    runs: [stamp("MUERE"), plain(" con "), strong("0 o 1"), plain(" vecinas, por soledad.")]
+                }
+                Rule {
+                    before: [".#.", "###", ".#."]
+                    runs: [stamp("MUERE"), plain(" con "), strong("4 o más"), plain(", por agobio.")]
+                }
+                Rule {
+                    before: ["...", ".##", ".##"]
+                    runs: [stamp("VIVE"), plain(" con "), strong("2 o 3"), plain(".")]
+                }
+            ]
+        }
+        Group {
+            heading: "si la celda está vacía:"
+            rules: [
+                Rule {
+                    before: ["...", "..#", ".##"]
+                    runs: [stamp("NACE"), plain(" con "), strong("exactamente 3"), plain(".")]
+                }
+            ]
+        }
+    ]
+}
+
+priv fn play_out(rows: [str]) -> Example {
+    let side = petri.grid.Dim(EXAMPLE_SIDE + 2 * EXAMPLE_MARGIN)
+    let g = petri.grid.Grid.new(side, side)
+    for y in 0..rows.len() {
+        for x in 0..rows[y].len() { g.set(x + EXAMPLE_MARGIN, y + EXAMPLE_MARGIN, rows[y].byte(x) == '#') }
+    }
+    let before = centre(g)
+    let after = centre(petri.life.step(g))
+    let died = petri.life.died(before, after)
+    Example { before: move before, after: move after, died: move died }
+}
+
+/// Parte visible de `g`, sin su margen.
+priv fn centre(g: petri.grid.Grid) -> petri.grid.Grid {
+    let out = petri.grid.Grid.new(EXAMPLE_SIDE, EXAMPLE_SIDE)
+    for y in 0..EXAMPLE_SIDE {
+        for x in 0..EXAMPLE_SIDE { out.set(x, y, g.get(x + EXAMPLE_MARGIN, y + EXAMPLE_MARGIN)) }
+    }
+    out
+}
+
+priv fn wide(start: Start, mut v: ui.View<petri.app.Msg>) {
+    let box = full_box(mut v)
+    v.row(ROOT, ui.Box { gap: COLUMN_GAP, align: .Center, justify: .Center, ..box }) { mut v =>
+        v.col(COVER, ui.Box { w: .Fixed { pt: WIDE_TEXT_WIDTH }, gap: SECTION_GAP }) { mut v =>
+            petri.widgets.title(WIDE_TITLE_CELL, mut v)
+            paragraph("entrada", lead(), WIDE_TEXT_WIDTH, LEAD_SIZE, mut v)
+            section("QUÉ ES", about(), mut v)
+            section("CÓMO SE JUEGA", play(), mut v)
+            section("CÓMO ESTÁ HECHO", made(), mut v)
+            start_button(start, WIDE_START_WIDTH, mut v)
+        }
+        rules_box(WIDE_RULES_WIDTH, ROOMY, mut v)
+    }
+}
+
+priv fn section(name: str, runs: [petri.prose.Run], mut v: ui.View<petri.app.Msg>) {
+    v.col(name, ui.Box { gap: HEADING_GAP }) { mut v =>
+        petri.widgets.words("título", name, BODY_SIZE, petri.theme.text(), mut v)
+        paragraph("texto", runs, WIDE_TEXT_WIDTH, BODY_SIZE, mut v)
+    }
+}
+
+priv fn tall(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) {
+    let w = std.num.min(v.width() - 2.0 * petri.layout.STACK_MARGIN, TALL_MAX_WIDTH)
+    let box = full_box(mut v)
+    v.row(ROOT, ui.Box { justify: .Center, pad: ui.Insets.all(petri.layout.STACK_MARGIN), ..box }) { mut v =>
+        v.col(CONTENT, ui.Box { w: .Fixed { pt: w }, h: .Fill, gap: TALL_GAP }) { mut v =>
+            petri.widgets.title(TALL_TITLE_CELL, mut v)
+            tabs(page, w, mut v)
+            body(page, w, mut v)
+            v.space()
+            start_button(start, w, mut v)
+        }
+    }
+}
+
+priv fn short(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) {
+    let w = v.width() - 2.0 * petri.layout.STACK_MARGIN
+    let box = full_box(mut v)
+    v.col(ROOT, ui.Box { gap: petri.layout.STACK_GAP, pad: ui.Insets.all(petri.layout.STACK_MARGIN), ..box }) { mut v =>
+        v.row(HEADER, ui.Box { h: .Fixed { pt: petri.layout.HEADER_HEIGHT }, gap: TALL_GAP, align: .Center }) { mut v =>
+            petri.widgets.title(SHORT_TITLE_CELL, mut v)
+            let taken = petri.ink.lettering_size(SHORT_TITLE_CELL).w + SHORT_START_WIDTH + 2.0 * TALL_GAP
+            tabs(page, w - taken, mut v)
+            start_button(start, SHORT_START_WIDTH, mut v)
+        }
+        body(page, w, mut v)
+    }
+}
+
+priv fn tabs(page: petri.app.Page, w: f32, mut v: ui.View<petri.app.Msg>) {
+    let count = petri.app.PAGES.len()
+    let tab = (w - TAB_GAP * (count - 1).to_f32()) / count.to_f32()
+    v.row("pestañas", ui.Box { w: .Fixed { pt: w }, gap: TAB_GAP }) { mut v =>
+        for each in petri.app.PAGES {
+            let (shown, name) = tab_names(each)
+            petri.widgets.tab(shown, shown, name, each == page, tab, .ShowPage(each), mut v)
+        }
+    }
+}
+
+/// Contenido de la pestaña `page`.
+priv fn body(page: petri.app.Page, w: f32, mut v: ui.View<petri.app.Msg>) {
+    match page {
+        .About => v.col("qué es", ui.Box { gap: TALL_GAP }) { mut v =>
+            paragraph("entrada", lead(), w, BODY_SIZE, mut v)
+            paragraph("texto", about(), w, BODY_SIZE, mut v)
+        }
+        .Rules => rules_box(w, TIGHT, mut v)
+        .Play => paragraph("texto", play(), w, BODY_SIZE, mut v)
+        .Made => paragraph("texto", made(), w, BODY_SIZE, mut v)
+    }
+}
+
+priv fn rules_box(w: f32, look: RulesLook, mut v: ui.View<petri.app.Msg>) {
+    let inner = w - 2.0 * look.pad
+    let box = ui.Box { w: .Fixed { pt: w }, gap: look.gap, pad: ui.Insets.all(look.pad), style: v.style(petri.theme.frame()) }
+    v.col("reglas", box) { mut v =>
+        if look.titled { petri.widgets.words("título", "REGLAS", LEAD_SIZE, petri.theme.text(), mut v) }
+        let list = groups()
+        for i in 0..list.len() {
+            v.row("grupo ${i}", ui.Box { h: .Fixed { pt: BODY_SIZE * LEADING }, align: .Center }) { mut v =>
+                petri.widgets.words("condición", list[i].heading, BODY_SIZE, petri.theme.text(), mut v)
+                v.space()
+                if i == 0 { petri.widgets.words("ejemplos", "ejemplos", BODY_SIZE, petri.theme.muted(), mut v) }
+            }
+            for j in 0..list[i].rules.len() { rule_row("regla ${i}.${j}", list[i].rules[j], inner, look, mut v) }
+        }
+    }
+}
+
+/// Texto de una regla a la izquierda y su ejemplo a la derecha.
+priv fn rule_row(key: str, rule: Rule, w: f32, look: RulesLook, mut v: ui.View<petri.app.Msg>) {
+    let example = play_out(rule.before)
+    let drawing = 2.0 * (EXAMPLE_SIDE.to_f32() * look.cell + look.arrow_gap) + ARROW_WIDTH
+    v.row(key, ui.Box { gap: RULE_GAP, align: .Center }) { mut v =>
+        paragraph("texto", rule.runs, w - drawing - RULE_GAP, BODY_SIZE, mut v)
+        v.row("ejemplo", ui.Box { w: .Fixed { pt: drawing }, gap: look.arrow_gap, align: .Center }) { mut v =>
+            diagram("antes", example.before, .None, look.cell, mut v)
+            v.canvas("flecha", ui.Size.new(ARROW_WIDTH, 2.0 * ARROW_HEAD + ARROW_STROKE)) { mut c, _ => arrow(mut c) }
+            diagram("después", example.after, .Some(example.died), look.cell, mut v)
+        }
+        v.decorative()
+    }
+}
+
+priv fn arrow(mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle { width: ARROW_STROKE, ink: petri.theme.muted() }
+    let tip = ui.canvas.Pt.new(c.bounds.w, c.bounds.h / 2.0)
+    c.line(ui.canvas.Pt.new(0.0, tip.y), tip, style)
+    for side in [-ARROW_HEAD, ARROW_HEAD] { c.line(ui.canvas.Pt.new(tip.x - ARROW_HEAD, tip.y + side), tip, style) }
+}
+
+/// La celda central va más viva y con contorno, para que no dependa solo del color.
+priv fn diagram(key: str, live: petri.grid.Grid, died: Option<petri.grid.Grid>, cell: f32, mut v: ui.View<petri.app.Msg>) {
+    let side = cell * live.w.to_f32()
+    let middle = EXAMPLE_SIDE / 2
+    v.canvas(key, ui.Size.new(side, side)) { mut c, _ =>
+        for y in 0..live.h {
+            for x in 0..live.w {
+                let ink = if x == middle && y == middle { petri.theme.blood() } else { petri.theme.neighbour() }
+                if live.get(x, y) { petri.cells.block(x, y, cell, ink, mut c) }
+                if died is .Some(gone) && gone.get(x, y) { petri.cells.stain(x, y, cell, mut c) }
+            }
+        }
+        petri.cells.lines(live, cell, mut c)
+        let corner = middle.to_f32() * cell
+        petri.cells.outline(ui.Rect.new(corner, corner, cell, cell), FOCUS_WIDTH, petri.theme.text(), mut c)
+    }
+}
+
+priv fn paragraph(key: str, runs: [petri.prose.Run], w: f32, size: f32, mut v: ui.View<petri.app.Msg>) {
+    let advance = petri.theme.text_width("m", size)
+    // Si empieza por un sello, el texto se alinea con el del sello y no con su borde.
+    let indent = if runs[0].tone == .Stamp { STAMP_BLEED } else { 0.0 }
+    let lines = petri.prose.wrap(runs, ((w - indent) / advance).to_u64())
+    v.col(key, ui.Box { w: .Fixed { pt: w } }) { mut v =>
+        for i in 0..lines.len() {
+            v.row("línea ${i}", ui.Box { h: .Fixed { pt: size * LEADING }, align: .Center }) { mut v =>
+                let x: f32 = 0.0
+                for j in 0..lines[i].len() {
+                    let span = lines[i][j]
+                    let bleed = if span.tone == .Stamp { STAMP_BLEED } else { 0.0 }
+                    let gap = std.num.max(indent + span.column.to_f32() * advance - bleed - x, 0.0)
+                    v.spacer("hueco ${j}", .Fixed { pt: gap }, .Hug)
+                    span_text("tramo ${j}", span, size, mut v)
+                    x += gap + petri.theme.text_width(span.text, size) + 2.0 * bleed
+                }
+            }
+        }
+    }
+}
+
+priv fn span_text(key: str, span: petri.prose.Span, size: f32, mut v: ui.View<petri.app.Msg>) {
+    match span.tone {
+        .Plain => petri.widgets.words(key, span.text, size, petri.theme.muted(), mut v)
+        .Key => petri.widgets.words(key, span.text, size, petri.theme.text(), mut v)
+        .Stamp => petri.widgets.stamp_word(key, span.text, size, STAMP_BLEED, mut v)
+    }
+}

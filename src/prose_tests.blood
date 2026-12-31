@@ -1,0 +1,54 @@
+namespace petri.prose
+
+/// Las líneas de `runs` como texto corrido, con cada tramo destacado entre marcas.
+priv fn shown(runs: [Run], columns: u64) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in wrap(runs, columns) {
+        let text = ""
+        let used: u64 = 0
+        for span in line {
+            while used < span.column {
+                text.push(" ")
+                used += 1
+            }
+            text.push(match span.tone {
+                .Plain => span.text.clone()
+                .Key => "*${span.text}*"
+                .Stamp => "[${span.text}]"
+            })
+            used += std.text.char_count(span.text)
+        }
+        out.push(move text)
+    }
+    out
+}
+
+test "a line breaks before the word that does not fit" {
+    assert shown([Run { text: "uno dos tres" }], 7) == ["uno dos", "tres"]
+    assert shown([Run { text: "uno dos tres" }], 6) == ["uno", "dos", "tres"]
+    assert shown([Run { text: "uno dos tres" }], 12) == ["uno dos tres"]
+}
+
+test "width counts characters, not bytes" {
+    assert shown([Run { text: "más años" }], 8) == ["más años"]
+}
+
+test "punctuation stays glued to a highlighted word" {
+    let runs = [Run { text: "con " }, Run { text: "2 o 3", tone: .Key }, Run { text: ", vale" }]
+    assert shown(runs, 20) == ["con *2 o 3*, vale"]
+    assert shown(runs, 9) == ["con *2 o*", "*3*, vale"]
+}
+
+test "a stamp never breaks inside" {
+    let runs = [Run { text: "el " }, Run { text: "JUEGO DE LA VIDA", tone: .Stamp }, Run { text: " de" }]
+    assert shown(runs, 18) == ["el", "[JUEGO DE LA VIDA]", "de"]
+    assert shown(runs, 22) == ["el [JUEGO DE LA VIDA] de"]
+}
+
+test "a word longer than the line gets its own line" {
+    assert shown([Run { text: "a desproporcionado b" }], 5) == ["a", "desproporcionado", "b"]
+}
+
+test "no text gives no lines" {
+    assert wrap([Run { text: "" }], 10).is_empty()
+}
