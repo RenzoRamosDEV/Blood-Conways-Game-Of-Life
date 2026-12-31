@@ -1,0 +1,31 @@
+/// Reglas del Juego de la Vida sobre una malla toroidal.
+namespace petri.life
+
+priv const SURVIVES_WITH: u64 = 2
+priv const LIVES_WITH: u64 = 3
+
+/// La siguiente generación de `g`.
+pub fn step(g: petri.grid.Grid) -> petri.grid.Grid {
+    let next = petri.grid.Grid.new(g.w, g.h)
+    for y in 0..g.h {
+        for x in 0..g.w { next.set(x, y, lives_on(g.get(x, y), neighbours(g, x, y))) }
+    }
+    next
+}
+
+priv fn lives_on(alive: bool, count: u64) -> bool {
+    count == LIVES_WITH || (alive && count == SURVIVES_WITH)
+}
+
+/// Vecinas vivas de `(x, y)`. En mallas estrechas una misma celda cuenta en varias posiciones.
+priv fn neighbours(g: petri.grid.Grid, x: u64, y: u64) -> u64 {
+    let n: u64 = 0
+    for row in [before(y, g.h), y, after(y, g.h)] {
+        for col in [before(x, g.w), x, after(x, g.w)] { if g.get(col, row) { n += 1 } }
+    }
+    if g.get(x, y) { n - 1 } else { n }
+}
+
+priv fn before(at: u64, size: petri.grid.Dim) -> u64 { (at + size - 1) % size }
+
+priv fn after(at: u64, size: petri.grid.Dim) -> u64 { (at + 1) % size }
