@@ -8,7 +8,9 @@ priv const PANEL_GAP: f32 = 12.0
 priv const BUTTON_GAP: f32 = 8.0
 priv const SPEED_GAP: f32 = 4.0
 /// Separación entre el nombre de un botón y su tecla.
-priv const HINT_GAP: f32 = 8.0
+priv const HINT_GAP: f32 = 4.0
+/// Ancho fijo de la tecla: la letra del sistema puede ser más ancha que la medida por Blood.
+priv const HINT_WIDTH: f32 = 14.0
 priv const COUNTER_DIGITS: u64 = 4
 
 pub fn draw(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
@@ -135,7 +137,10 @@ priv fn button(
         v.describe_label("${name} (tecla ${letter})")
         let size = petri.theme.CONTROL_SIZE
         v.text("nombre", name, v.style(petri.theme.label(size, ui.FACE_MEDIUM, petri.theme.tone_ink(tone))))
-        v.text("tecla", letter, v.style(petri.theme.label(size, ui.FACE_REGULAR, petri.theme.hint_ink(tone))))
+        let hint = ui.Style {
+            font: ui.Font.aligned(size, ui.FACE_REGULAR, .Center), color: .Some(petri.theme.hint_ink(tone))
+        }
+        v.text_box("tecla", letter, .Fixed { pt: HINT_WIDTH }, .Hug, v.style(hint))
     }
 }
 

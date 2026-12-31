@@ -63,7 +63,7 @@ test "the cursor has an outer outline in text colour and an inner one in backgro
 }
 
 priv const SCREENS: [(f32, f32); 6] = [
-    (1280.0, 740.0), (560.0, 400.0), (560.0, 300.0), (559.0, 700.0), (320.0, 420.0), (390.0, 760.0),
+    (1280.0, 740.0), (540.0, 400.0), (540.0, 260.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
 ]
 
 /// Control accionable tal como lo recibe un lector de pantalla.
@@ -306,5 +306,14 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
         assert s.model.grid.get(x, y)
         press(mut s, key, .{})
         assert petri.testing.living(s.model.grid) == 0
+    }
+}
+
+test "a key hint reserves room for the widest capital of any system font" {
+    let s = stage(540.0, 300.0)
+    let row = ui.key("petri").child("panel").child("marcha")
+    for name in ["reproducir", "paso"] {
+        let hint = s.scene.rect_of(row.child(name).child("tecla")) ?? ui.Rect.zero()
+        assert hint.w >= petri.theme.CONTROL_SIZE
     }
 }
