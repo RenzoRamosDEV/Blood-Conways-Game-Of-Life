@@ -48,6 +48,7 @@ src/  grid     Dim, Grid, lectura y escritura de celdas    puro
       layout   dimensiones de malla y tamaño de celda      puro
       theme    paleta, letra y estilos                     ui
       ink      bordes rasgados y subrayado                 ui
+      icons    iconos en trazos                            ui
       cells    celdas, manchas y retícula en un canvas     ui
       widgets  botones, pestañas y textos comunes          ui
       intro    presentación                                ui
@@ -57,7 +58,7 @@ src/  grid     Dim, Grid, lectura y escritura de celdas    puro
       dist     main que genera dist/                       std.sys.Fs
 ```
 
-Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widgets` y `gallery` se prueba desde `view` y `surface`. Dependencias: `surface -> view -> {intro, gallery} -> widgets -> {theme, ink, logo}`; todos usan `app -> {life, stroke, random, patterns} -> grid`, y `layout` y `cells` donde hacen falta. `dist` es independiente.
+Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widgets` y `gallery` se prueba desde `view` y `surface`. Dependencias: `surface -> view -> {intro, gallery} -> widgets -> {theme, ink, logo, icons}`; todos usan `app -> {life, stroke, random, patterns} -> grid`, y `layout` y `cells` donde hacen falta. `dist` es independiente.
 
 - **Por qué un solo paquete**: es la forma ya comprobada y evita un workspace. Los efectos de `dist` quedan visibles en sus firmas (`needs`).
 - **Alternativa**: miembro `dist` separado con capacidades propias. Solo se adopta si `main` y los exports no pueden convivir en un paquete; la tarea 1.1 lo comprueba.
@@ -70,7 +71,7 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 
 ### D4. Estado y temporizador
 
-`Model`: pantalla (`Intro`, `Game` o `Gallery`), página de la presentación, malla, manchas, generación, `running`, `epoch`, velocidad, cursor, trazo activo (`modo`, última celda), hora del evento en curso y hora prevista del avance.
+`Model`: pantalla (`Intro`, `Game` o `Gallery`), página de la presentación, malla, manchas, generación, `running`, `epoch`, velocidad, cursor, trazo activo (`modo`, última celda), ajuste abierto, control con el foco, hora del evento en curso y hora prevista del avance.
 
 - `on` programa `Tick(epoch)` con `cmds.after`, un periodo (1/velocidad) después de la hora prevista del avance anterior. Contar desde la hora real acumula el retraso con que el navegador atiende cada temporizador: medido, 30 generaciones/s se quedaban en 23, igual con 18x17 que con 96x64. Reproducir, pausar, limpiar, paso y cambio de velocidad incrementan `epoch`. Un `Tick` con otra época, o en pausa, se descarta sin reprogramar.
 - Solo un `Tick` válido programa el siguiente. Si el retraso llega a un periodo se vuelve a contar desde ahora: no se recuperan generaciones perdidas, y una pestaña oculta avanza más despacio.
@@ -87,7 +88,7 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 ### D5. Tamaño y dibujo de la malla
 
 - **Medidas**: celdas de 32, 24, 16, 12, 8 o 6 px; se abre con 16. `columnas = zona / lado`, entre 8 y 200, y `filas`, entre 8 y 128. Si un límite no deja usar ese lado se usa el más cercano que lo respeta, para que la malla llene siempre la zona. Los botones saltan las medidas que darían la misma malla.
-- **Máximo, medido** en Chrome con WebGPU (AMD RDNA 2), con relleno aleatorio y población. A 1920x1080, con 198x128: de 29,8 a 30 generaciones/s en cinco de cinco medidas, con entre 6 y 11 ms de trabajo por generación; con 248x160, alguna bajó a 27. A 2560x1440 oscila entre 25 y 30 con cualquier malla, también con 63x40: ahí limita pintar tantos píxeles, no el número de celdas.
+- **Máximo, medido** en Chrome con WebGPU (AMD RDNA 2), con relleno aleatorio y población. A 1920x1080, con 198x128: de 29,8 a 30 generaciones/s en cinco de cinco medidas, con entre 6 y 11 ms de trabajo por generación; con 248x160, alguna bajó a 27. A 2560x1440 oscila entre 25 y 30 con cualquier malla, también con 63x40: ahí limita pintar tantos píxeles, no el número de celdas. Con la malla a ventana completa, comparada por turnos con el panel anterior a 1280x800, 1920x1080 y 2560x1440, rinde igual o mejor (entre 28,5 y 30, con 3 a 8 ms).
 - **Cambio de medida o de ventana**: cada celda conserva su posición respecto al centro, `n / 2`. Así, crecer en varios pasos y volver no pierde nada; con márgenes repartidos a medias, el redondeo desplazaría el dibujo. Lo que queda fuera se pierde. La marcha no se detiene y el trazo en curso se corta.
 - `surface` aplica el nuevo tamaño al modelo cuando recibe `EV_RESIZE`, antes de dibujar.
 - Al dibujar: `celda = min(ancho_zona / columnas, alto_zona / filas)`; la malla se centra.
@@ -102,6 +103,11 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 
 - La malla es un único nodo con `on_drag` y `on_click`. `on_drag` pinta; soltar un arrastre suprime el clic, así que `on_click` queda para Enter/Espacio y conmuta la celda del cursor.
 - Las coordenadas se convierten con `DragEvent.rect` a celdas con signo. La línea (Bresenham) se calcula sin recortar y se descartan las celdas externas: recortar los extremos pintaría el borde.
+- La malla llena la ventana y las cajas flotan encima: son `overlay` y se quedan con el puntero, así que pulsar en ellas no pinta. El contorno del cursor se dibuja en otra capa, sobre las cajas, para no perderlo de vista.
+- **Ajustes**: tamaño y velocidad abren una caja sobre su icono, solo una a la vez. Al abrirla, el foco entra en ella; con Escape o el mismo icono vuelve a él. Pulsar fuera solo la cierra. Los atajos no la abren ni la cierran.
+- **Etiquetas**: nombre y tecla del control que está bajo el puntero o tiene el foco. `draw` no puede consultar el foco: `surface` lo copia al modelo tras cada evento y, si cambió, dibuja otra vez.
+- **Orden de Tab**: el host pone los controles flotantes detrás de los demás, así que la malla va primero. Al entrar en el juego el foco está en Reproducir.
+- El anillo de foco de la malla lo dibuja `view` por dentro: el del host queda fuera de la ventana.
 - `#surface` usa `touch-action: none` para que el navegador no convierta el trazo en desplazamiento.
 
 | Tecla | Acción | Tecla | Acción |
@@ -122,7 +128,7 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 
 - **Pie en HTML estático**: `ui` no crea enlaces.
 - **CSS en línea breve**: el host se monta sobre ese DOM y necesita tamaño, posición y estilos de foco antes de que arranque Blood. Un archivo aparte no aporta nada. No contiene reglas de los controles de Blood.
-- `data-height="auto"` toma el alto de CSS. `main` ocupa `100dvh` y `#surface`, todo `main`. Alto mínimo: 480 px, o 300 px desde 540 de ancho. Son consultas a la ventana y no a `main`, porque la barra de desplazamiento la estrecharía y la página se quedaría atrapada entre los dos mínimos.
+- `data-height="auto"` toma el alto de CSS. `main` ocupa `100dvh` y `#surface`, todo `main`. Alto mínimo: 480 px, o 300 px desde 560 de ancho. Son consultas a la ventana y no a `main`, porque la barra de desplazamiento la estrecharía y la página se quedaría atrapada entre los dos mínimos.
 
 - **Letra**: el host fija las familias del canvas, así que `index.html` declara OpenMono con los nombres `ui-monospace` y `SFMono-Regular`. Safari puede resolver `ui-monospace` por su cuenta y usar la del sistema: se acepta.
 - **Primer dibujo**: un canvas no se repinta cuando llega su letra. La letra se precarga y, si aun así tarda, un pseudoelemento de `main` cuyo alto es `(0.6em - 1ch) * 4` pasa a medir 0, `#surface` cambia de alto y el host repinta. Es CSS, sin lógica propia.
@@ -136,7 +142,7 @@ Contraste WCAG calculado:
 |---|---|---|
 | texto #F2F2F2 / fondo #0A0A0A | 17,68 | Texto destacado, foco, cursor |
 | apagado #A2A2A2 / fondo | 7,76 | Texto normal |
-| apagado / caja #151413 | 7,21 | Tecla de los botones |
+| apagado / caja #151413 | 7,21 | Tecla de los botones, solo en presentación y galería |
 | fondo / sello #E8324C | 4,71 | Texto negro sobre rojo |
 | enlace #FF4258 / fondo | 5,82 | Enlaces del proyecto |
 | sangre #DC1F3A / fondo | 4,05 | Células y adornos, nunca con texto encima |
@@ -148,7 +154,7 @@ Los tests comprueban los pares de texto en reposo, con el puntero encima y al pu
 - El cursor usa doble contorno, texto por fuera y fondo por dentro, para distinguirse sobre células vivas y muertas.
 - La mancha ocupa el 60 % de su celda para no confundirse con una viva ni sin color. En los ejemplos, la protagonista lleva contorno.
 - La velocidad elegida lleva subrayado grueso, además del estado accesible de opción seleccionada.
-- **Logotipo**: `logo` guarda como datos el contorno de `brand/logo-dark.svg`, simplificado. El host solo dibuja trazos y rectángulos (recibe triángulos e imágenes, pero no los pinta) y solo suaviza los lados de los trazos: cada forma es un contorno de pluma redonda sobre un relleno que queda oculto bajo él. Cabe en un canvas. El panel bajo solo tiene sitio para él desde 386 de alto.
+- **Logotipo**: `logo` guarda como datos el contorno de `brand/logo-dark.svg`, simplificado. El host solo dibuja trazos y rectángulos (recibe triángulos e imágenes, pero no los pinta) y solo suaviza los lados de los trazos: cada forma es un contorno de pluma redonda sobre un relleno que queda oculto bajo él. Cabe en un canvas. Los iconos se dibujan igual, solo con trazos.
 - **Bordes rasgados**: trazos del color del fondo que muerden el bloque rojo, con una tabla fija de irregularidades. Con azar temblarían.
 - **Letra**: OpenMono 400, a 13, 14, 18 y 20 px a escala 1. Sin radios, sombras ni degradados.
 - **Medida del texto**: Blood supone 0,54 em por carácter y OpenMono mide 0,6; el host recorta lo que no cabe. Cada texto lleva su ancho y `prose` parte los párrafos. Un test recorre todas las pantallas y comprueba que nada se recorta.
@@ -159,13 +165,14 @@ Composiciones del juego, según la superficie:
 
 | Composición | Cuándo | Reparto |
 |---|---|---|
-| Panel | Tumbada, ≥ 540 x 614 | Panel de 264 px a la izquierda de la malla: contadores, tablero, simulación y ayuda |
-| Panel bajo | Tumbada, ≥ 540 de ancho, < 614 de alto | Panel de 250 px en dos columnas, sin títulos, con el ritmo plegado en menos y más |
-| Apilada | < 540 de ancho, o de pie | Cabecera, malla y controles en tres columnas. Con 740 de alto, los grupos llevan título; con menos, tamaño y ritmo comparten fila |
+| Cuatro esquinas | ≥ 560 de ancho | La malla llena la ventana. Una caja a 14 px de cada esquina: logotipo, contadores, marcha e iconos |
+| Filas | < 560 de ancho | Logotipo y contadores arriba, la malla en medio, iconos y marcha abajo |
 
-El panel pone título a los grupos desde 714 de alto y la lista de teclas desde 800. Por debajo de 714, Reproducir y Paso comparten fila.
+El corte es el ancho en que las dos cajas de abajo aún no se tocan (552 px y un respiro). La altura no cuenta: a 300 px, el mínimo, las cajas de arriba y las de abajo siguen separadas, también con un ajuste abierto.
 
-**Enlaces**: ni `ui` ni el host de `ui.web` saben abrir una URL, así que son HTML real. `petri.layout.links` da el sitio que toda pantalla deja libre y `index.html` repite en CSS sus medidas, cortes y escala, con consultas al tamaño de `main`. Si cambia uno, hay que cambiar el otro. Van fuera de `#surface`, y solo ellos reciben el puntero.
+Al cargar un patrón se elige la primera medida, empezando por la actual, con la que cabe sin quedar bajo una caja; si no la hay, la primera con la que cabe.
+
+**Enlaces**: ni `ui` ni el host de `ui.web` saben abrir una URL, así que son HTML real. `petri.layout.game_links` y `page_links` dan el sitio que cada pantalla deja libre: en el juego, bajo el logotipo y al final de los iconos; en las demás, al pie. La página distingue el juego por la presencia del control de la malla, y `index.html` repite en CSS sus medidas, cortes y escala, con consultas al tamaño de `main`. Si cambia uno, hay que cambiar el otro. Van fuera de `#surface`, y solo ellos reciben el puntero.
 
 La presentación y la galería, con las medidas divididas por la escala:
 

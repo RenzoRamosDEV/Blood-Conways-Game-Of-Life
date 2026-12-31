@@ -57,6 +57,7 @@ Reglas para las tres fases:
 - [x] 4.12 Adaptar todas las pantallas y el pie a cualquier ventana, a partir de tests que fallan. Verificar de 320x568 a 2560x1440, al redimensionar y girar en plena partida, y con el navegador ampliado al 200%
 - [x] 4.13 Ordenar los controles por grupos y llevar los enlaces del proyecto al pie del panel, a partir de tests que fallan. Verificar que CSS y `layout` coinciden a cada lado de cada corte, a escala 1 y 2, y al redimensionar
 - [x] 4.14 Ampliar la galería a 27 patrones con categorías, detalle, autor e historia, a partir de tests que fallan. Verificar el comportamiento de cada uno en su malla mínima y que lista y detalle caben en todas las pantallas
+- [x] 4.15 Sustituir el panel por cuatro cajas en las esquinas, con iconos, etiquetas y ajustes desplegables, a partir de tests que fallan. Verificar con ratón, dedo y teclado que nada se solapa a cada lado del corte, que el cursor no se pierde bajo una caja y que la velocidad no baja
 
 ## Workflow follow-up
 

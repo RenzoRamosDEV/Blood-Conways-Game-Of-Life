@@ -18,7 +18,7 @@ La malla SHALL llenar el espacio disponible con celdas cuadradas del lado elegid
 - **THEN** el dibujo sigue centrado, se conservan generación, velocidad y marcha, y solo se pierden las celdas que ya no caben
 
 ### Requirement: Tamaño elegido por la persona
-El juego SHALL tener un control con el tamaño actual y dos botones, menos y más celdas, con atajo. Un botón MUST estar desactivado si ninguna medida en su sentido cambiaría la malla. Cambiar de tamaño MUST conservar el centro del dibujo, la generación, la velocidad y la marcha.
+El juego SHALL ofrecer el tamaño actual y dos botones, menos y más celdas, con atajo. Un botón MUST estar desactivado si ninguna medida en su sentido cambiaría la malla. Cambiar de tamaño MUST conservar el centro del dibujo, la generación, la velocidad y la marcha.
 
 #### Scenario: Más celdas y vuelta atrás
 - **WHEN** se piden más celdas y después menos, sin avanzar
@@ -71,7 +71,7 @@ Todos los controles y la malla SHALL alcanzarse con Tab y activarse con Enter o 
 
 #### Scenario: Recorrido
 - **WHEN** se recorre la interfaz con Tab
-- **THEN** se alcanzan todos los controles, la malla y los enlaces en orden visual, con el foco siempre visible
+- **THEN** se alcanzan todos los controles, la malla y los enlaces con el foco siempre visible: primero la malla, después las cajas y al final los enlaces
 
 #### Scenario: Activar la malla
 - **WHEN** la malla tiene el foco y se pulsa Enter o Espacio
@@ -107,10 +107,10 @@ La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: 
 - **THEN** el texto se vuelve a dibujar con ella sin que la persona haga nada
 
 ### Requirement: Logotipo
-El título de la presentación y del juego SHALL ser el logotipo propio del proyecto, una placa con un planeador junto al nombre, con su encabezado accesible. Donde no quepa legible, el juego MAY omitirlo. Los iconos y la imagen para compartir SHALL ser también propios.
+El título de la presentación y del juego SHALL ser el logotipo propio del proyecto, una placa con un planeador junto al nombre, con su encabezado accesible. Los iconos y la imagen para compartir SHALL ser también propios.
 
 #### Scenario: Logotipo en pantalla
-- **WHEN** se abre la presentación, o el juego con sitio para él
+- **WHEN** se abre la presentación, o el juego
 - **THEN** se ve el logotipo en rojo, sin tapar ni apretar los controles, y un lector de pantalla anuncia el encabezado "Petri"
 
 #### Scenario: Compartir el enlace
@@ -151,7 +151,7 @@ La presentación SHALL sugerir un patrón que se pueda cargar con alguna medida 
 - **THEN** ambas sugieren el cañón de Gosper y avisan de que sus planeadores acaban por romperlo
 
 ### Requirement: Enlaces del proyecto
-Toda pantalla SHALL mostrar "Hecho 100% con Blood", enlazado a https://blood-lang.org/, y el logotipo de GitHub, enlazado al repositorio con el nombre "Código en GitHub". MUST ir al pie del panel, o en una fila al pie donde no lo hay, sin tapar nada ni quitar eventos a la malla. El README MUST decir que el proyecto no es oficial.
+Toda pantalla SHALL mostrar "Hecho 100% con Blood", enlazado a https://blood-lang.org/, y el logotipo de GitHub, enlazado al repositorio con el nombre "Código en GitHub". En el juego MUST ir bajo el logotipo y junto a los iconos; en las demás pantallas, al pie. MUST NOT tapar nada. El README MUST decir que el proyecto no es oficial.
 
 #### Scenario: Destinos
 - **WHEN** se revisan los enlaces
@@ -159,18 +159,40 @@ Toda pantalla SHALL mostrar "Hecho 100% con Blood", enlazado a https://blood-lan
 
 #### Scenario: Sin solapes
 - **WHEN** se redimensiona la ventana entre 320x568 y 2560x1440 en cualquier pantalla
-- **THEN** los enlaces ocupan el sitio que Blood les reserva y no tapan controles, textos ni malla
+- **THEN** los enlaces ocupan el sitio que Blood les reserva y no tapan controles ni textos
 
-### Requirement: Panel por grupos
-Los controles del juego SHALL ir agrupados en orden de uso: tablero, simulación y ayuda. Reproducir MUST ser el más destacado. Los grupos MUST llevar título donde quepa, y el orden de Tab MUST ser el visual.
+### Requirement: Cuatro esquinas
+En el juego, la malla SHALL llenar la ventana bajo cuatro cajas: logotipo, contadores, marcha e iconos. Si las de abajo chocarían, MUST pasar a filas encima y debajo de la malla. Pulsar en una caja MUST NOT pintar, y el cursor MUST verse también sobre ellas.
 
 #### Scenario: Escritorio
 - **WHEN** se abre el juego en 1280x800
-- **THEN** se ven los tres títulos, y los controles de cada fila miden lo mismo
+- **THEN** la malla llega a los cuatro bordes y hay una caja en cada esquina, sin nada más en pantalla
 
-#### Scenario: Poca altura
-- **WHEN** no caben los títulos o la lista de teclas
-- **THEN** se omiten y todos los controles siguen a la vista en el mismo orden
+#### Scenario: Pantalla estrecha
+- **WHEN** se abre el juego en 390x844
+- **THEN** los mismos cuatro grupos ocupan filas y ninguno tapa la malla
+
+#### Scenario: Cursor bajo una caja
+- **WHEN** el cursor llega con el teclado a una celda tapada
+- **THEN** su contorno se ve encima de la caja
+
+### Requirement: Iconos con etiqueta
+Los iconos del juego SHALL tener nombre accesible en español y mostrar una etiqueta con su nombre y su atajo, si lo tiene, con el puntero encima y con el foco del teclado, sin que la ventana la corte.
+
+#### Scenario: Puntero y teclado
+- **WHEN** el puntero pasa sobre aleatorio, o Tab llega a él
+- **THEN** aparece "aleatorio · r" sobre la fila de iconos
+
+### Requirement: Ajustes desplegables
+Tamaño y velocidad SHALL abrirse en una caja sobre los iconos, solo una a la vez, y cerrarse con el mismo icono, con Escape o pulsando fuera. Esa pulsación MUST NOT pintar. El foco MUST entrar al abrir y volver al icono al cerrar con el teclado.
+
+#### Scenario: Pulsar fuera
+- **WHEN** velocidad está abierta y se pulsa una celda
+- **THEN** la caja se cierra y la celda no cambia
+
+#### Scenario: Atajos directos
+- **WHEN** se pulsa V, B, Z o X
+- **THEN** cambia el tamaño o la velocidad sin abrir ninguna caja
 
 ### Requirement: Fallo de carga visible
 Si la aplicación no puede arrancar, la página SHALL mostrar un mensaje de error en lugar de una zona vacía.
