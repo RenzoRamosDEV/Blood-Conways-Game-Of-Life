@@ -4,6 +4,12 @@ namespace petri.grid
 /// Ancho o alto de una malla: una dimensión vacía no se puede representar.
 pub type Dim = u64 where self >= 1
 
+/// Posición anterior a `at`; antes de la primera está la última.
+pub fn Dim.before(size: Dim, at: u64) -> u64 { (at + size - 1) % size }
+
+/// Posición siguiente a `at`; después de la última está la primera.
+pub fn Dim.after(size: Dim, at: u64) -> u64 { (at + 1) % size }
+
 @derive(Eq)
 pub struct Grid {
     pub w: Dim

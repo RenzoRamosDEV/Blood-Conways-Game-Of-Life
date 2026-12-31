@@ -1,0 +1,139 @@
+namespace petri.app
+
+/// Lo que un mensaje deja programado.
+@derive(Copy, Eq, Show)
+priv struct Scheduled { delay_ns: u64, epoch: u64 }
+
+/// Aplica `msg` y devuelve el avance que programa, que es como mucho uno.
+priv fn send(mut s: Model, msg: Msg) -> Option<Scheduled> {
+    let cmds = on(mut s, msg, ui.Cmds.new<Msg>())
+    assert cmds.len() <= 1
+    match cmds.pop() {
+        .Some(.After { delay_ns, msg: .Tick(epoch) }) => .Some(Scheduled { delay_ns, epoch })
+        .Some(_) => {
+            assert false
+            .None
+        }
+        .None => .None
+    }
+}
+
+priv fn paused() -> Model { Model.new(9, 9, false) }
+
+priv fn running() -> Model {
+    let s = paused()
+    assert send(mut s, .TogglePlay) is .Some(_)
+    s
+}
+
+test "the app opens paused at zero with the R-pentomino in the centre" {
+    let s = Model.new(8, 9, false)
+    assert !s.running && s.generation == 0
+    assert s.grid == petri.testing.parse([
+        "........", "........", "........", "....##..", "...##...", "....#...", "........", "........", "........",
+    ])
+}
+
+test "the initial speed is 10, or 2 with reduced motion" {
+    assert Model.new(9, 9, false).generations_per_second() == 10
+    assert Model.new(9, 9, true).generations_per_second() == 2
+}
+
+test "play schedules one tick at the chosen speed and does not advance yet" {
+    let s = paused()
+    assert send(mut s, .TogglePlay) == .Some(Scheduled { delay_ns: 100_000_000, epoch: s.epoch })
+    assert s.running && s.generation == 0
+}
+
+test "a valid tick advances one generation and schedules the next one" {
+    let s = running()
+    let before = s.grid.clone()
+    assert send(mut s, .Tick(s.epoch)) == .Some(Scheduled { delay_ns: 100_000_000, epoch: s.epoch })
+    assert s.grid == petri.life.step(before)
+    assert s.generation == 1
+}
+
+test "after a pause the scheduled tick changes nothing" {
+    let s = running()
+    let stale = s.epoch
+    assert send(mut s, .TogglePlay) is .None
+    let before = s.grid.clone()
+    assert !s.running
+    assert send(mut s, .Tick(stale)) is .None
+    assert send(mut s, .Tick(s.epoch)) is .None
+    assert s.grid == before && s.generation == 0
+}
+
+test "after pausing and resuming only the new tick counts" {
+    let s = running()
+    let stale = s.epoch
+    let _ = send(mut s, .TogglePlay)
+    let _ = send(mut s, .TogglePlay)
+    assert send(mut s, .Tick(stale)) is .None
+    assert s.generation == 0
+    assert send(mut s, .Tick(s.epoch)) is .Some(_)
+    assert s.generation == 1
+}
+
+test "a step advances one generation and leaves the app paused" {
+    for start in [paused(), running()] {
+        let s = start.clone()
+        let stale = s.epoch
+        let expected = petri.life.step(s.grid)
+        assert send(mut s, .Step) is .None
+        assert s.grid == expected
+        assert s.generation == 1 && !s.running
+        assert send(mut s, .Tick(stale)) is .None
+        assert s.generation == 1
+    }
+}
+
+test "the five speeds schedule their own delay" {
+    let delays: [u64; 5] = [500_000_000, 200_000_000, 100_000_000, 50_000_000, 33_333_333]
+    for i in 0..5u64 {
+        let s = paused()
+        let _ = send(mut s, .SetGear(Gear(i)))
+        let .Some(next) = send(mut s, .TogglePlay) else { assert false; return }
+        assert next.delay_ns == delays[i]
+    }
+}
+
+test "a speed change while running discards the old tick and keeps running" {
+    let s = running()
+    let stale = s.epoch
+    assert send(mut s, .SetGear(4)) == .Some(Scheduled { delay_ns: 33_333_333, epoch: s.epoch })
+    assert s.running && s.generations_per_second() == 30
+    assert send(mut s, .Tick(stale)) is .None
+    assert s.generation == 0
+}
+
+test "a speed change while paused stays paused" {
+    let s = paused()
+    assert send(mut s, .SetGear(0)) is .None
+    assert !s.running && s.generations_per_second() == 2
+}
+
+test "slower and faster move one speed and stop at the ends" {
+    let s = paused()
+    let _ = send(mut s, .Faster)
+    assert s.generations_per_second() == 20
+    let _ = send(mut s, .Faster)
+    let _ = send(mut s, .Faster)
+    assert s.generations_per_second() == 30
+    for _i in 0..4u64 { let _ = send(mut s, .Slower) }
+    assert s.generations_per_second() == 2
+    let _ = send(mut s, .Slower)
+    assert s.generations_per_second() == 2
+}
+
+test "asking for a speed past the ends keeps the scheduled tick" {
+    let s = running()
+    let _ = send(mut s, .SetGear(4))
+    let epoch = s.epoch
+    assert send(mut s, .Faster) is .None
+    assert s.running && s.epoch == epoch
+    let _ = send(mut s, .SetGear(0))
+    epoch = s.epoch
+    assert send(mut s, .Slower) is .None
+    assert s.running && s.epoch == epoch
+}

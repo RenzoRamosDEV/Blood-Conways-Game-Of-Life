@@ -1,0 +1,106 @@
+/// Estado de Petri y efecto de cada mensaje.
+namespace petri.app
+
+/// Generaciones por segundo que se pueden elegir, de menor a mayor.
+pub const SPEEDS: [u64; 5] = [2, 5, 10, 20, 30]
+/// Posición de una velocidad en `SPEEDS`.
+pub type Gear = u64 where self <= 4
+
+priv const DEFAULT_GEAR: Gear = 2
+priv const REDUCED_MOTION_GEAR: Gear = 0
+priv const NANOS_PER_SECOND: u64 = 1_000_000_000
+
+@derive(Copy, Eq)
+pub enum Msg {
+    TogglePlay
+    Step
+    /// Avance programado; solo vale mientras su época sea la del modelo.
+    Tick(u64)
+    SetGear(Gear)
+    Slower
+    Faster
+}
+
+pub struct Model {
+    pub grid: petri.grid.Grid
+    pub generation: u64 = 0
+    pub running: bool = false
+    pub gear: Gear
+    /// Cambia cuando los avances ya programados dejan de valer.
+    pub epoch: u64 = 0
+}
+
+pub fn Model.new(w: petri.grid.Dim, h: petri.grid.Dim, reduced_motion: bool) -> Model {
+    Model {
+        grid: r_pentomino(w, h)
+        gear: if reduced_motion { REDUCED_MOTION_GEAR } else { DEFAULT_GEAR }
+    }
+}
+
+pub fn Model.generations_per_second(s: Model) -> u64 { SPEEDS[s.gear] }
+
+pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .TogglePlay => toggle_play(mut s, mut cmds)
+        .Step => {
+            pause(mut s)
+            advance(mut s)
+        }
+        .Tick(epoch) => tick(mut s, epoch, mut cmds)
+        .SetGear(gear) => set_gear(mut s, gear, mut cmds)
+        .Slower => if s.gear > 0 { set_gear(mut s, Gear(s.gear - 1), mut cmds) }
+        .Faster => if s.gear + 1 < SPEEDS.len() { set_gear(mut s, Gear(s.gear + 1), mut cmds) }
+    }
+    move cmds
+}
+
+/// Patrón pequeño que evoluciona durante muchas generaciones.
+priv fn r_pentomino(w: petri.grid.Dim, h: petri.grid.Dim) -> petri.grid.Grid {
+    let g = petri.grid.Grid.new(w, h)
+    let (x, y) = (w / 2, h / 2)
+    for (col, row) in [(x, h.before(y)), (w.after(x), h.before(y)), (w.before(x), y), (x, y), (x, h.after(y))] {
+        g.set(col, row, true)
+    }
+    g
+}
+
+priv fn toggle_play(mut s: Model, mut cmds: ui.Cmds<Msg>) {
+    if s.running {
+        pause(mut s)
+        return
+    }
+    s.running = true
+    reschedule(mut s, mut cmds)
+}
+
+priv fn pause(mut s: Model) {
+    s.running = false
+    s.epoch += 1
+}
+
+/// Sustituye el avance programado por uno a la velocidad actual.
+priv fn reschedule(mut s: Model, mut cmds: ui.Cmds<Msg>) {
+    s.epoch += 1
+    schedule(s, mut cmds)
+}
+
+priv fn schedule(s: Model, mut cmds: ui.Cmds<Msg>) {
+    cmds.after(std.time.nanos(NANOS_PER_SECOND / s.generations_per_second()), .Tick(s.epoch))
+}
+
+priv fn tick(mut s: Model, epoch: u64, mut cmds: ui.Cmds<Msg>) {
+    if !s.running || epoch != s.epoch { return }
+    advance(mut s)
+    schedule(s, mut cmds)
+}
+
+priv fn advance(mut s: Model) {
+    s.grid = petri.life.step(s.grid)
+    s.generation += 1
+}
+
+priv fn set_gear(mut s: Model, gear: Gear, mut cmds: ui.Cmds<Msg>) {
+    if gear == s.gear { return }
+    s.gear = gear
+    if s.running { reschedule(mut s, mut cmds) }
+}

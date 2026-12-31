@@ -19,7 +19,7 @@ Reglas para las tres fases:
 
 ## 2. Fase 2: aplicación web
 
-- [ ] 2.1 Implementar en `app` el estado inicial, reproducir/pausar, `Tick` con época, paso y velocidades, a partir de tests que fallan. Verificar que tras pausar y reanudar, o cambiar de velocidad, solo un `Tick` tiene efecto, y que con movimiento reducido se empieza en 2
+- [x] 2.1 Implementar en `app` el estado inicial, reproducir/pausar, `Tick` con época, paso y velocidades, a partir de tests que fallan. Verificar que tras pausar y reanudar, o cambiar de velocidad, solo un `Tick` tiene efecto, y que con movimiento reducido se empieza en 2
 - [ ] 2.2 Añadir limpiar, aleatorio y contador a partir de tests que fallan. Verificar los escenarios en marcha y en pausa, con semilla fija
 - [ ] 2.3 Añadir trazos (`Start`, `Move`, `End`, `Cancel`) y cursor de celda a partir de tests que fallan. Verificar modo fijado por la primera celda, ausencia de huecos, salida y reentrada, cancelación y contador intacto
 - [ ] 2.4 Implementar `layout` a partir de tests que fallan: 1280x800, 320x568, 568x320, tamaños extremos y redimensión. Verificar que las dimensiones respetan los límites, la malla cabe y las celdas son cuadradas
