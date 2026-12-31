@@ -51,6 +51,7 @@ Reglas para las tres fases:
 - [x] 4.6 Añadir la galería de patrones y la población a partir de tests que fallan. Verificar el comportamiento de cada patrón en su malla mínima y que lo que no cabe no se carga
 - [x] 4.7 Repetir la verificación en un navegador real: 1280x800, 320x568 y 568x320 sin desplazamiento, táctil, teclado, movimiento reducido, aviso de error, sin errores de consola, y 30 generaciones/s con 96x64
 - [x] 4.8 Actualizar README, con una captura, y estos documentos. Verificar con `openspec validate --strict`
+- [x] 4.9 Incluir en `dist/` los iconos y la imagen social, a partir de tests que fallan, y enlazarlos en `index.html`. Verificar que el servidor los entrega
 
 ## Workflow follow-up
 

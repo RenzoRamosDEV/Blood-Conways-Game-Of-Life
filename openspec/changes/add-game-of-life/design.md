@@ -36,7 +36,7 @@ Hechos comprobados con Blood 0.0.28:
 ### D2. Un paquete, módulos pequeños
 
 ```
-package.blood  package.lock  index.html  THIRD-PARTY-NOTICES.md  fonts/
+package.blood  package.lock  index.html  THIRD-PARTY-NOTICES.md  fonts/  brand/
 src/  grid     Dim, Grid, lectura y escritura de celdas    puro
       life     step, vecinas toroidales                    puro
       stroke   línea de celdas entre dos puntos            puro
@@ -112,7 +112,7 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 
 ### D7. Página contenedora
 
-`index.html` contiene metadatos, `#surface` con `#back`, `#labels` y `#access`, `#error`, el pie y `<script type="module" src="host.js">`.
+`index.html` contiene metadatos, los iconos de `brand/`, la vista previa para redes (Open Graph y Twitter), `#surface` con `#back`, `#labels` y `#access`, `#error`, el pie y `<script type="module" src="host.js">`.
 
 - **Pie en HTML estático**: `ui` no crea enlaces.
 - **CSS en línea breve**: el host se monta sobre ese DOM y necesita tamaño, posición y estilos de foco antes de que arranque Blood. Un archivo aparte no aporta nada. No contiene reglas de los controles de Blood.
@@ -183,7 +183,7 @@ blood run petri.dist.main
 - `dist` lee `package.lock`, localiza los hashes de `ui` y `ui.web` y copia desde `<caché>/<hash>/`: `abi.js`, `trap.js`, `host.js`, `window.js`, `render.js`, `editor.js` y `linux/shaders.wgsl.inc` como `ui.wgsl`.
 - Caché: `BLOOD_PKG_CACHE` o, si falta, `~/.cache/blood/v1/pkgs`. Compilar en Windows nativo queda fuera; allí se usa WSL.
 - Comprueba todas las entradas antes de tocar `dist/`, y después lo rehace entero.
-- Copia también `index.html`, la letra de `fonts/` y `THIRD-PARTY-NOTICES.md`, con la licencia OFL de la letra. Los paquetes de la caché no incluyen la licencia MIT, que debe acompañar a las copias.
+- Copia también `index.html`, la letra de `fonts/`, el favicon, el icono táctil y la imagen social de `brand/`, y `THIRD-PARTY-NOTICES.md`, con la licencia OFL de la letra. Los paquetes de la caché no incluyen la licencia MIT, que debe acompañar a las copias.
 - La lógica se prueba con `std.sys.MemFs`.
 
 ### D10. Publicación

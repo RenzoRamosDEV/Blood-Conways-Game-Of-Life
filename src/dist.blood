@@ -5,7 +5,10 @@ priv const OUTPUT: str = "dist"
 priv const HOST_PACKAGE: str = "ui.web"
 priv const HOST_FILES: [str; 6] = ["abi.js", "trap.js", "host.js", "window.js", "render.js", "editor.js"]
 /// Archivos propios que se copian con su misma ruta.
-priv const OWN_FILES: [str; 3] = ["index.html", "THIRD-PARTY-NOTICES.md", "fonts/openmono-kinky-400.woff2"]
+priv const OWN_FILES: [str; 6] = [
+    "index.html", "THIRD-PARTY-NOTICES.md", "fonts/openmono-kinky-400.woff2",
+    "brand/favicon.svg", "brand/apple-touch-icon.png", "brand/social.jpg",
+]
 priv const SHADER_PACKAGE: str = "ui"
 
 /// `package.lock` no fija un paquete que hace falta.
@@ -36,7 +39,7 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } {
 priv fn generate() needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError, std.Malformed, MissingPackage, NoCache } {
     let assets = read_assets()?
     std.sys.Fs.remove_tree(OUTPUT)?
-    std.sys.Fs.make_dir_all("${OUTPUT}/fonts")?
+    for dir in ["fonts", "brand"] { std.sys.Fs.make_dir_all("${OUTPUT}/${dir}")? }
     for asset in assets { std.sys.Fs.write(std.path.join(OUTPUT, asset.name), asset.content)? }
 }
 

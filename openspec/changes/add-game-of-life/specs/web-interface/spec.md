@@ -62,7 +62,7 @@ El texto normal SHALL tener un contraste mínimo de 4,5:1, también con el punte
 - **THEN** parte de su contorno contrasta al menos 3:1 con el color adyacente
 
 ### Requirement: Identidad visual
-La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: fondo casi negro, una sola letra monoespaciada (OpenMono, servida por el propio sitio) y rojo para células, sellos y enlaces. El título SHALL ser un dibujo propio hecho con celdas. MUST NOT copiar el logotipo, los iconos, las ilustraciones ni los textos de blood-lang.org.
+La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: fondo casi negro, una sola letra monoespaciada (OpenMono, servida por el propio sitio) y rojo para células, sellos y enlaces. El título SHALL ser un dibujo propio hecho con celdas, y los iconos y la imagen para compartir SHALL ser ilustraciones propias del proyecto. MUST NOT copiar el logotipo, los iconos, las ilustraciones ni los textos de blood-lang.org.
 
 #### Scenario: Presentación
 - **WHEN** se abre la aplicación
@@ -71,6 +71,10 @@ La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: 
 #### Scenario: Letra que llega tarde
 - **WHEN** la letra termina de cargar después del primer dibujo, con el juego en pausa
 - **THEN** el texto se vuelve a dibujar con ella sin que la persona haga nada
+
+#### Scenario: Compartir el enlace
+- **WHEN** una red social lee la página publicada
+- **THEN** encuentra título, descripción en español e imagen de 1200x630 con texto alternativo
 
 ### Requirement: Presentación del proyecto
 La aplicación SHALL abrirse siempre con una pantalla que explica qué es Petri, las reglas, cómo se juega y cómo está hecho. El juego MUST esperar en pausa detrás, sin que sus controles se vean, se enfoquen, se expongan a lectores de pantalla ni respondan a sus atajos. El control para empezar MUST estar siempre a la vista sin desplazar.
