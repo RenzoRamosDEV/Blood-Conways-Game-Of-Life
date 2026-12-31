@@ -186,7 +186,9 @@ priv fn grid(s: petri.app.Model, area: petri.layout.Area, mut v: ui.View<petri.a
     let size = ui.Size.new(cell * s.grid.w.to_f32(), cell * s.grid.h.to_f32())
     let style = v.style(ui.Style { focus_for: v.scope_id().child("malla") })
     v.stack("malla", ui.Box { style, ..ui.Box.fixed(size.w, size.h) }) { mut v =>
+        // Soltar un arrastre suprime el clic: este mensaje solo llega con Enter o Espacio.
         v.on_click(.ToggleCursor)
+        v.on_drag { ev => .Some(stroke(ev, s.grid.w)) }
         v.describe_label(grid_name(s))
         v.col("células", ui.Box.fill()) { mut v =>
             for y in 0..s.grid.h {
@@ -195,6 +197,16 @@ priv fn grid(s: petri.app.Model, area: petri.layout.Area, mut v: ui.View<petri.a
         }
         v.canvas("retícula", size) { mut c, _ => lines(s.grid, cell, mut c) }
         v.canvas("cursor", size) { mut c, _ => cursor(s.cursor, cell, mut c) }
+    }
+}
+
+priv fn stroke(ev: ui.DragEvent, columns: petri.grid.Dim) -> petri.app.Msg {
+    let cell = petri.layout.cell_at(ev.x - ev.rect.x, ev.y - ev.rect.y, ev.rect.w / columns.to_f32())
+    match ev.kind {
+        .Start => .StrokeStart(cell)
+        .Move => .StrokeMove(cell)
+        .End => .StrokeEnd(cell)
+        .Cancel => .StrokeCancel
     }
 }
 

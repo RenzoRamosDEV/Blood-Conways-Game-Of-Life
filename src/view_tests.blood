@@ -224,3 +224,87 @@ test "Enter and Space activate the focused control" {
         assert s.model.running
     }
 }
+
+@derive(Copy)
+priv enum Pointer { Down, Move, Up }
+
+/// Lleva el puntero a `(dx, dy)` celdas del centro de la celda `(x, y)`.
+priv fn point_at(mut s: Stage, kind: Pointer, x: f32, y: f32) {
+    let area = petri.layout.grid_area(s.scene.vp().w, s.scene.vp().h)
+    let cell = area.cell_size(s.model.grid.w, s.model.grid.h)
+    let at = grid_rect(s)
+    let (px, py) = (at.x + (x + 0.5) * cell, at.y + (y + 0.5) * cell)
+    let input: ui.Input = match kind {
+        .Down => .Down { x: px, y: py }
+        .Move => .Move { x: px, y: py }
+        .Up => .Up { x: px, y: py }
+    }
+    s.scene.input_with(mut s.model, input, draw, petri.app.on)
+    render(mut s)
+}
+
+priv fn grid_rect(s: Stage) -> ui.Rect {
+    let root = ui.key("petri")
+    let beside = s.scene.rect_of(root.child("zona").child("malla"))
+    beside ?? s.scene.rect_of(root.child("pila").child("zona").child("malla")) ?? ui.Rect.zero()
+}
+
+priv fn empty_stage(width: f32, height: f32) -> Stage {
+    let model = model_for(width, height)
+    model.grid = petri.grid.Grid.new(model.grid.w, model.grid.h)
+    open(width, height, move model)
+}
+
+test "a press and release without moving toggles only that cell, once" {
+    let s = empty_stage(1280.0, 740.0)
+    for expected in [true, false] {
+        point_at(mut s, .Down, 5.0, 3.0)
+        point_at(mut s, .Up, 5.0, 3.0)
+        assert s.model.grid.get(5, 3) == expected
+        assert petri.testing.living(s.model.grid) == (if expected { 1 } else { 0 })
+    }
+}
+
+test "the corners of the grid map to the first and last cells" {
+    let s = empty_stage(320.0, 420.0)
+    let last_x = s.model.grid.w - 1
+    let last_y = s.model.grid.h - 1
+    point_at(mut s, .Down, -0.4, -0.4)
+    point_at(mut s, .Up, -0.4, -0.4)
+    assert s.model.grid.get(0, 0)
+    point_at(mut s, .Down, last_x.to_f32() + 0.4, last_y.to_f32() + 0.4)
+    point_at(mut s, .Up, last_x.to_f32() + 0.4, last_y.to_f32() + 0.4)
+    assert s.model.grid.get(last_x, last_y)
+    assert petri.testing.living(s.model.grid) == 2
+}
+
+test "a drag that leaves the grid does not paint the edge nor the opposite side" {
+    let s = empty_stage(1280.0, 740.0)
+    point_at(mut s, .Down, 2.0, 0.0)
+    point_at(mut s, .Move, -4.0, 0.0)
+    point_at(mut s, .Move, -4.0, 6.0)
+    point_at(mut s, .Up, -4.0, 6.0)
+    for x in 0..=2u64 { assert s.model.grid.get(x, 0) }
+    assert petri.testing.living(s.model.grid) == 3
+}
+
+test "a system cancel ends the stroke and keeps what was painted" {
+    let s = empty_stage(1280.0, 740.0)
+    point_at(mut s, .Down, 1.0, 1.0)
+    point_at(mut s, .Move, 3.0, 1.0)
+    s.scene.input_with(mut s.model, .Cancel, draw, petri.app.on)
+    point_at(mut s, .Move, 9.0, 1.0)
+    assert petri.testing.living(s.model.grid) == 3
+}
+
+test "Enter and Space toggle the cursor cell of the focused grid" {
+    for key in [ui.KeyIn.Enter, ui.KeyIn.Space] {
+        let s = empty_stage(320.0, 420.0)
+        let (x, y) = s.model.cursor
+        press(mut s, .Tab, .{})
+        press(mut s, key, .{})
+        assert s.model.grid.get(x, y)
+        press(mut s, key, .{})
+        assert petri.testing.living(s.model.grid) == 0
+    }
+}
