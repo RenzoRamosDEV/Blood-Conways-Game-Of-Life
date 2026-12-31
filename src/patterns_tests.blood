@@ -1,0 +1,124 @@
+namespace petri.patterns
+
+priv fn named(name: str) -> Pattern {
+    for pattern in ALL { if pattern.name == name { return pattern.clone() } }
+    assert false
+    ALL[0].clone()
+}
+
+priv fn after(g: petri.grid.Grid, generations: u64) -> petri.grid.Grid {
+    let next = g.clone()
+    for _ in 0..generations { next = petri.life.step(next) }
+    next
+}
+
+/// `g` desplazada `dx` columnas a la derecha y `dy` filas abajo, dando la vuelta.
+priv fn shifted(g: petri.grid.Grid, dx: u64, dy: u64) -> petri.grid.Grid {
+    let out = petri.grid.Grid.new(g.w, g.h)
+    for y in 0..g.h {
+        for x in 0..g.w { out.set((x + dx) % g.w, (y + dy) % g.h, g.get(x, y)) }
+    }
+    out
+}
+
+/// El patrón en la malla más pequeña que dice admitir y en una holgada.
+priv fn played(name: str) -> [petri.grid.Grid; 2] {
+    let pattern = named(name)
+    [pattern.centred(pattern.room.0, pattern.room.1), pattern.centred(60, 50)]
+}
+
+test "a drawing becomes a grid of its own size" {
+    let glider = named("planeador").cells()
+    assert glider == petri.grid.parse([".#.", "..#", "###"])
+}
+
+test "every pattern has full rows, fits in its room and is centred there" {
+    assert ALL.len() == 7
+    for pattern in ALL {
+        let cells = pattern.cells()
+        assert cells.population() > 0
+        assert cells.w <= pattern.room.0 && cells.h <= pattern.room.1
+        let g = pattern.centred(60, 50)
+        assert g.population() == cells.population()
+        for y in 0..cells.h {
+            for x in 0..cells.w { assert g.get((60 - cells.w) / 2 + x, (50 - cells.h) / 2 + y) == cells.get(x, y) }
+        }
+    }
+}
+
+test "a pattern fits from its room on, by both sides" {
+    let pulsar = named("púlsar")
+    assert pulsar.fits(16, 16)
+    assert !pulsar.fits(15, 16) && !pulsar.fits(16, 15)
+}
+
+test "the glider moves one cell right and down every 4 generations" {
+    for g in played("planeador") { assert after(g, 4) == shifted(g, 1, 1) }
+}
+
+test "the light spaceship moves two cells left every 4 generations" {
+    for g in played("nave ligera") { assert after(g, 4) == shifted(g, g.w - 2, 0) }
+}
+
+test "the pulsar has period 3 and no shorter" {
+    for g in played("púlsar") {
+        assert after(g, 3) == g
+        assert after(g, 1) != g
+    }
+}
+
+test "the pentadecathlon has period 15 and no shorter" {
+    for g in played("pentadecatlón") {
+        assert after(g, 15) == g
+        for n in [1u64, 3, 5] { assert after(g, n) != g }
+    }
+}
+
+test "the R-pentomino and the acorn grow from five and seven cells" {
+    for (name, cells) in [("r-pentominó", 5u64), ("bellota", 7)] {
+        let g = named(name).centred(60, 50)
+        assert g.population() == cells
+        assert after(g, 100).population() > 5 * cells
+    }
+}
+
+/// Si están vivas en `g` todas las de `part`.
+priv fn contains(g: petri.grid.Grid, part: petri.grid.Grid) -> bool {
+    petri.life.died(part, g).population() == 0
+}
+
+test "the gun adds one glider every 30 generations and stays whole" {
+    let pattern = named("cañón de gosper")
+    for (room, shots) in [((petri.grid.Dim(100), petri.grid.Dim(90)), 6u64), (pattern.room, 3)] {
+        let gun = pattern.centred(room.0, room.1)
+        let g = gun.clone()
+        for shot in 1..=shots {
+            g = after(g, 30)
+            assert contains(g, gun)
+            assert g.population() == gun.population() + 5 * shot
+        }
+    }
+}
+
+test "what the gun adds is a glider" {
+    let gun = named("cañón de gosper").centred(100, 90)
+    let late = after(gun, 60)
+    let first = petri.life.died(late, gun)
+    assert first.population() == 10
+    let alone = after(first, 4)
+    assert alone == shifted(first, 1, 1)
+}
+
+test "the suggestion is the gun where it fits, then an oscillator, then the glider" {
+    assert ALL[suggested(63, 45)].name == "cañón de gosper"
+    assert ALL[suggested(39, 45)].name == "pentadecatlón"
+    assert ALL[suggested(18, 13)].name == "pentadecatlón"
+    assert ALL[suggested(16, 40)].name == "planeador"
+    assert ALL[suggested(8, 8)].name == "planeador"
+}
+
+test "on the grid of a 1280x800 screen the gun fires five times before its gliders break it" {
+    let gun = named("cañón de gosper").centred(63, 45)
+    assert contains(after(gun, 150), gun)
+    assert !contains(after(gun, 180), gun)
+}

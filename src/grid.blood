@@ -34,3 +34,21 @@ pub fn Grid.set(mut g: Grid, x: u64, y: u64, alive: bool)
 {
     g.cells[y * g.w + x] = alive
 }
+
+/// Cuántas celdas vivas hay.
+pub fn Grid.population(g: Grid) -> u64 {
+    let n: u64 = 0
+    for alive in g.cells { if alive { n += 1 } }
+    n
+}
+
+priv const ALIVE: u8 = '#'
+
+/// Malla dibujada con una fila por elemento, todas igual de largas, donde `#` es una celda viva.
+pub fn parse(rows: [str]) -> Grid {
+    let g = Grid.new(Dim(rows[0].len()), Dim(rows.len()))
+    for y in 0..g.h {
+        for x in 0..g.w { g.set(x, y, rows[y].byte(x) == ALIVE) }
+    }
+    g
+}
