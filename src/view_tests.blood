@@ -1,0 +1,63 @@
+namespace petri.view
+
+/// Una aplicación dibujada sin ventana.
+priv struct Stage { scene: ui.Scene<petri.app.Msg>, window: ui.Window, model: petri.app.Model }
+
+priv fn open(width: f32, height: f32, move model: petri.app.Model) -> Stage {
+    let scene = ui.Scene.open<petri.app.Msg>(64, width, height)
+    scene.prefer(.Instant)
+    let stage = Stage { scene: move scene, window: ui.Window.headless(.Dark), model: move model }
+    render(mut stage)
+    stage
+}
+
+priv fn render(mut s: Stage) { let _ = s.scene.step_with(s.model, mut s.window, ui.OutlineText {}, draw) }
+
+/// Modelo del tamaño que elige la aplicación en esa superficie.
+priv fn model_for(width: f32, height: f32) -> petri.app.Model {
+    let (columns, rows) = petri.layout.grid_area(width, height).grid_size()
+    petri.app.Model.new(columns, rows, false)
+}
+
+priv fn stage(width: f32, height: f32) -> Stage { open(width, height, model_for(width, height)) }
+
+priv fn chessboard(columns: petri.grid.Dim, rows: petri.grid.Dim) -> petri.app.Model {
+    let model = petri.app.Model.new(columns, rows, false)
+    for y in 0..rows {
+        for x in 0..columns { model.grid.set(x, y, (x + y) % 2 == 0) }
+    }
+    model
+}
+
+/// Cuántos trazos dibujados usan la tinta `ink`.
+priv fn strokes_of(s: Stage, ink: ui.Color) -> u64 {
+    let n: u64 = 0
+    for stroke in s.scene.slab.v.decl.strokes {
+        let rgba = std.simd.f16x4.to_array(stroke.ink)
+        if near(rgba[0].to_f32(), ink.r) && near(rgba[1].to_f32(), ink.g) && near(rgba[2].to_f32(), ink.b) { n += 1 }
+    }
+    n
+}
+
+/// Los trazos guardan la tinta en media precisión.
+priv fn near(a: f32, b: f32) -> bool { std.f32.abs(a - b) < 0.001 }
+
+test "a 96x64 chessboard, the worst case, drops no strokes" {
+    let s = open(1808.0, 1056.0, chessboard(96, 64))
+    for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
+    assert strokes_of(s, petri.theme.accent()) == 96 * 64 / 2
+    assert strokes_of(s, petri.theme.line()) == 97 + 65
+}
+
+test "consecutive live cells share a stroke" {
+    let model = petri.app.Model.new(8, 8, false)
+    model.grid = petri.grid.Grid.new(8, 8)
+    for x in [0u64, 1, 2, 5, 7] { model.grid.set(x, 3, true) }
+    assert strokes_of(open(800.0, 600.0, model), petri.theme.accent()) == 3
+}
+
+test "the cursor has an outer outline in text colour and an inner one in background colour" {
+    let s = stage(800.0, 600.0)
+    assert strokes_of(s, petri.theme.text()) == 4
+    assert strokes_of(s, petri.theme.background()) == 4
+}

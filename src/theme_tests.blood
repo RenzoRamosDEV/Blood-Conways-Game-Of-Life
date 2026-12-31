@@ -1,0 +1,41 @@
+namespace petri.theme
+
+/// Luminancia relativa de WCAG; `ui.Color` ya guarda los canales en lineal.
+priv fn luminance(c: ui.Color) -> f32 { 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+
+priv fn contrast(a: ui.Color, b: ui.Color) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b))
+    (std.num.max(la, lb) + 0.05) / (std.num.min(la, lb) + 0.05)
+}
+
+/// Contraste mínimo entre el texto de un botón y cada uno de sus fondos.
+priv fn worst_text_contrast(st: ui.Style) -> f32 {
+    let ink = st.color ?? ui.Color.clear()
+    let worst: f32 = 21.0
+    for bg in [st.bg, st.hover_bg, st.pressed_bg] {
+        worst = std.num.min(worst, contrast(ink, bg ?? ink))
+    }
+    worst
+}
+
+test "the palette has the agreed colours" {
+    assert background() == ui.Color.from_rgb(0x10161A, 1.0)
+    assert panel() == ui.Color.from_rgb(0x1A2429, 1.0)
+    assert line() == ui.Color.from_rgb(0x33434A, 1.0)
+    assert text() == ui.Color.from_rgb(0xE6EFEA, 1.0)
+    assert accent() == ui.Color.from_rgb(0x8FE3B0, 1.0)
+}
+
+test "button text keeps AA contrast in every state" {
+    for tone in [Tone.Primary, Tone.Secondary] {
+        assert worst_text_contrast(button(tone, ui.Id.none())) >= 4.5
+        assert contrast(hint_ink(tone), button(tone, ui.Id.none()).bg ?? hint_ink(tone)) >= 4.5
+    }
+}
+
+test "live cells, the focus ring and one cursor outline reach 3 to 1" {
+    assert contrast(accent(), background()) >= 3.0
+    assert contrast(text(), background()) >= 3.0
+    assert contrast(text(), panel()) >= 3.0
+    assert contrast(background(), accent()) >= 3.0
+}

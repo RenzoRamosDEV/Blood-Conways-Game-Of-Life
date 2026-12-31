@@ -1,0 +1,60 @@
+/// Paleta y estilos de Petri.
+namespace petri.theme
+
+pub fn background() -> ui.Color { ui.Color.from_rgb(0x10161A, 1.0) }
+pub fn panel() -> ui.Color { ui.Color.from_rgb(0x1A2429, 1.0) }
+pub fn line() -> ui.Color { ui.Color.from_rgb(0x33434A, 1.0) }
+pub fn text() -> ui.Color { ui.Color.from_rgb(0xE6EFEA, 1.0) }
+/// Células vivas, acción principal y velocidad elegida.
+pub fn accent() -> ui.Color { ui.Color.from_rgb(0x8FE3B0, 1.0) }
+
+pub const TITLE_SIZE: f32 = 20.0
+pub const CONTROL_SIZE: f32 = 14.0
+
+priv const RADIUS: f32 = 6.0
+/// Cuánto se acerca el fondo de un botón al texto bajo el puntero y al pulsarlo.
+priv const HOVER_MIX: f32 = 0.10
+priv const PRESSED_MIX: f32 = 0.18
+priv const HINT_MIX: f32 = 0.25
+
+@derive(Copy, Eq)
+pub enum Tone {
+    /// Acción principal u opción elegida.
+    Primary
+    Secondary
+}
+
+priv fn tone_fill(tone: Tone) -> ui.Color {
+    match tone {
+        .Primary => accent()
+        .Secondary => line()
+    }
+}
+
+pub fn tone_ink(tone: Tone) -> ui.Color {
+    match tone {
+        .Primary => background()
+        .Secondary => text()
+    }
+}
+
+/// Tinta de la tecla que acompaña al nombre de un botón.
+pub fn hint_ink(tone: Tone) -> ui.Color { tone_ink(tone).mix_srgb(tone_fill(tone), HINT_MIX) }
+
+/// Botón que dibuja el anillo de foco alrededor de `focus_for`.
+pub fn button(tone: Tone, focus_for: ui.Id) -> ui.Style {
+    let fill = tone_fill(tone)
+    ui.Style {
+        bg: .Some(fill)
+        hover_bg: .Some(fill.mix_srgb(text(), HOVER_MIX))
+        pressed_bg: .Some(fill.mix_srgb(text(), PRESSED_MIX))
+        color: .Some(tone_ink(tone))
+        radius: RADIUS
+        focus_for
+    }
+}
+
+/// Texto de `size` puntos con la letra `face`.
+pub fn label(size: f32, face: u8, ink: ui.Color) -> ui.Style {
+    ui.Style { font: ui.Font.sized(size, face), color: .Some(ink) }
+}

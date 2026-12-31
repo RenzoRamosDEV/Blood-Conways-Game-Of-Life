@@ -1,0 +1,71 @@
+/// Dibujo de Petri a partir de su modelo.
+namespace petri.view
+
+/// Grosor de cada uno de los dos contornos del cursor.
+priv const CURSOR_WIDTH: f32 = 2.0
+
+pub fn draw(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
+    let area = petri.layout.grid_area(v.width(), v.height())
+    let root = v.style(ui.Style { bg: .Some(petri.theme.background()) })
+    v.col("petri", ui.Box { h: .Fill, style: root }) { mut v => grid(s, area, mut v) }
+}
+
+priv fn grid(s: petri.app.Model, area: petri.layout.Area, mut v: ui.View<petri.app.Msg>) {
+    let cell = area.cell_size(s.grid.w, s.grid.h)
+    let size = ui.Size.new(cell * s.grid.w.to_f32(), cell * s.grid.h.to_f32())
+    v.stack("malla", ui.Box.fixed(size.w, size.h)) { mut v =>
+        v.col("células", ui.Box.fill()) { mut v =>
+            for y in 0..s.grid.h {
+                v.canvas("fila ${y}", ui.Size.new(size.w, cell)) { mut c, _ => live_runs(s.grid, y, cell, mut c) }
+            }
+        }
+        v.canvas("retícula", size) { mut c, _ => lines(s.grid, cell, mut c) }
+        v.canvas("cursor", size) { mut c, _ => cursor(s.cursor, cell, mut c) }
+    }
+}
+
+/// Un trazo por tramo de vivas contiguas: uno por celda superaría el máximo de un canvas.
+priv fn live_runs(g: petri.grid.Grid, y: u64, cell: f32, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle { width: cell, ink: petri.theme.accent() }
+    let start: Option<u64> = .None
+    for x in 0..=g.w {
+        let alive = x < g.w && g.get(x, y)
+        match start {
+            .None => if alive { start = .Some(x) }
+            .Some(from) => if !alive {
+                c.line(point(from.to_f32() * cell, cell / 2.0), point(x.to_f32() * cell, cell / 2.0), style)
+                start = .None
+            }
+        }
+    }
+}
+
+priv fn lines(g: petri.grid.Grid, cell: f32, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle.plain(petri.theme.line())
+    for x in 0..=g.w {
+        let at = x.to_f32() * cell
+        c.line(point(at, 0.0), point(at, c.bounds.h), style)
+    }
+    for y in 0..=g.h {
+        let at = y.to_f32() * cell
+        c.line(point(0.0, at), point(c.bounds.w, at), style)
+    }
+}
+
+/// Doble contorno: uno de los dos contrasta siempre, esté la celda viva o muerta.
+priv fn cursor(at: (u64, u64), cell: f32, mut c: ui.canvas.Ctx) {
+    let corner = ui.Rect.new(at.0.to_f32() * cell, at.1.to_f32() * cell, cell, cell)
+    outline(corner, petri.theme.text(), mut c)
+    outline(corner.inset(CURSOR_WIDTH), petri.theme.background(), mut c)
+}
+
+priv fn outline(r: ui.Rect, ink: ui.Color, mut c: ui.canvas.Ctx) {
+    let style = ui.canvas.StrokeStyle { width: CURSOR_WIDTH, ink }
+    let (right, bottom) = (r.x + r.w, r.y + r.h)
+    c.line(point(r.x, r.y), point(right, r.y), style)
+    c.line(point(right, r.y), point(right, bottom), style)
+    c.line(point(right, bottom), point(r.x, bottom), style)
+    c.line(point(r.x, bottom), point(r.x, r.y), style)
+}
+
+priv fn point(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt.new(x, y) }
