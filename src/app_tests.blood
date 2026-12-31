@@ -137,3 +137,39 @@ test "asking for a speed past the ends keeps the scheduled tick" {
     assert send(mut s, .Slower) is .None
     assert s.running && s.epoch == epoch
 }
+
+/// Modelo con el contador en 25, en marcha si se pide.
+priv fn at_generation_25(run: bool) -> Model {
+    let s = if run { running() } else { paused() }
+    s.generation = 25
+    s
+}
+
+test "clear empties the grid, pauses and resets the counter" {
+    let s = at_generation_25(true)
+    let stale = s.epoch
+    assert send(mut s, .Clear) is .None
+    assert petri.testing.living(s.grid) == 0
+    assert !s.running && s.generation == 0
+    assert send(mut s, .Tick(stale)) is .None
+    assert s.generation == 0
+}
+
+test "random while paused fills the grid from the entropy and stays paused" {
+    let s = at_generation_25(false)
+    s.entropy = 7
+    assert send(mut s, .Randomize) is .None
+    assert s.grid == petri.random.randomize(9, 9, 7)
+    assert !s.running && s.generation == 0 && s.generations_per_second() == 10
+}
+
+test "random while running keeps the single tick already scheduled" {
+    let s = at_generation_25(true)
+    let scheduled = s.epoch
+    s.entropy = 7
+    assert send(mut s, .Randomize) is .None
+    assert s.grid == petri.random.randomize(9, 9, 7)
+    assert s.running && s.generation == 0
+    assert send(mut s, .Tick(scheduled)) is .Some(_)
+    assert s.generation == 1
+}

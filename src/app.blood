@@ -19,6 +19,8 @@ pub enum Msg {
     SetGear(Gear)
     Slower
     Faster
+    Clear
+    Randomize
 }
 
 pub struct Model {
@@ -28,6 +30,8 @@ pub struct Model {
     pub gear: Gear
     /// Cambia cuando los avances ya programados dejan de valer.
     pub epoch: u64 = 0
+    /// Semilla del próximo relleno aleatorio; la renueva quien tenga acceso a un reloj.
+    pub entropy: u64 = 0
 }
 
 pub fn Model.new(w: petri.grid.Dim, h: petri.grid.Dim, reduced_motion: bool) -> Model {
@@ -50,6 +54,11 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .SetGear(gear) => set_gear(mut s, gear, mut cmds)
         .Slower => if s.gear > 0 { set_gear(mut s, Gear(s.gear - 1), mut cmds) }
         .Faster => if s.gear + 1 < SPEEDS.len() { set_gear(mut s, Gear(s.gear + 1), mut cmds) }
+        .Clear => {
+            pause(mut s)
+            restart(mut s, petri.grid.Grid.new(s.grid.w, s.grid.h))
+        }
+        .Randomize => restart(mut s, petri.random.randomize(s.grid.w, s.grid.h, s.entropy))
     }
     move cmds
 }
@@ -97,6 +106,11 @@ priv fn tick(mut s: Model, epoch: u64, mut cmds: ui.Cmds<Msg>) {
 priv fn advance(mut s: Model) {
     s.grid = petri.life.step(s.grid)
     s.generation += 1
+}
+
+priv fn restart(mut s: Model, move grid: petri.grid.Grid) {
+    s.grid = move grid
+    s.generation = 0
 }
 
 priv fn set_gear(mut s: Model, gear: Gear, mut cmds: ui.Cmds<Msg>) {
