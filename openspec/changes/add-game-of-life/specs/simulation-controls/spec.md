@@ -61,6 +61,35 @@ La aplicación SHALL mostrar las generaciones transcurridas desde la apertura, l
 - **WHEN** transcurre una generación, automática o por paso
 - **THEN** el contador sube exactamente 1
 
+### Requirement: Población
+La interfaz SHALL mostrar junto al contador cuántas celdas vivas hay, correcto tras cualquier cambio de la malla.
+
+#### Scenario: Cambios de la malla
+- **WHEN** se avanza, se pinta, se limpia, se rellena al azar o se carga un patrón
+- **THEN** la población mostrada es el número de celdas vivas
+
+### Requirement: Galería de patrones
+La aplicación SHALL ofrecer una galería con planeador, nave ligera, púlsar, pentadecatlón, r-pentominó, bellota y cañón de Gosper, cada uno con vista previa, nombre y una línea que diga qué hace. Abrirla MUST pausar el juego y cerrarla, con su control o con Escape, MUST dejarlo como estaba.
+
+#### Scenario: Elegir un patrón
+- **WHEN** se elige un patrón que cabe
+- **THEN** la malla contiene solo ese patrón, centrado, con el contador a 0 y en pausa
+
+#### Scenario: Patrón que no cabe
+- **WHEN** la malla es menor que la que el patrón necesita para comportarse como dice
+- **THEN** aparece desactivado con el tamaño que pide, y no se puede cargar
+
+#### Scenario: Aislamiento
+- **WHEN** la galería está abierta y se pulsa un atajo del juego
+- **THEN** no ocurre nada
+
+### Requirement: Manchas
+Cada celda que muere en una generación SHALL dejar una mancha hasta la siguiente, distinguible de una viva por color y por tamaño. Limpiar, rellenar, cargar un patrón y pintar MUST NOT dejar manchas antiguas.
+
+#### Scenario: Muerte
+- **WHEN** una celda muere y se avanza otra generación
+- **THEN** su mancha se ve solo durante la primera
+
 ### Requirement: Limpiar
 El control de limpiar SHALL vaciar la malla, pausar la simulación y poner el contador a 0.
 
@@ -128,7 +157,7 @@ La persona usuaria SHALL poder mover un cursor de celda en las cuatro direccione
 - **THEN** pasa a la última columna de la misma fila
 
 ### Requirement: Atajos de una letra
-Reproducir/pausar, paso, limpiar, aleatorio, velocidad menor, velocidad mayor y las acciones del cursor SHALL tener un atajo de una sola letra, visible o documentado en la interfaz, que funcione en minúscula y en mayúscula.
+Reproducir/pausar, paso, limpiar, aleatorio, velocidad menor, velocidad mayor, patrones, presentación y las acciones del cursor SHALL tener un atajo de una sola letra, visible o documentado en la interfaz, que funcione en minúscula y en mayúscula.
 
 #### Scenario: Atajo tras cargar
 - **WHEN** se pulsa la letra de reproducir sin haber enfocado ningún control

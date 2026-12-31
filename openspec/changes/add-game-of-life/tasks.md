@@ -41,6 +41,17 @@ Reglas para las tres fases:
 - [x] 3.5 Puerta de la fase 3: `blood test`, `blood check` y `blood lint` limpios. Verificar con `git ls-files` que la aplicación no versiona código en otros lenguajes ni `dist/`
 - [x] 3.6 Verificar `dist/` en un navegador real, servido bajo `/Blood-Conways-Game-Of-Life/` y sin errores de consola ni de red: todos los controles, pintado con ratón y táctil, recorrido completo con teclado, foco visible, movimiento reducido, redimensión, 1280x800, 320x568 y 568x320 sin desplazamiento horizontal, y aviso de error si falta el módulo
 
+## 4. Fase 4: identidad, presentación y patrones
+
+- [x] 4.1 Añadir las manchas a partir de tests que fallan. Verificar que duran una generación y que limpiar, rellenar y pintar no dejan ninguna antigua
+- [x] 4.2 Incluir OpenMono en `dist/` con su licencia, a partir de tests que fallan
+- [x] 4.3 Vestir el juego según D8 a partir de tests que fallan. Verificar AA en reposo, con el puntero y al pulsar, y que ningún texto se recorta en ninguna composición
+- [x] 4.4 Adaptar `index.html` y la primera pintura con la letra. Verificar en un navegador real con la letra retrasada
+- [x] 4.5 Añadir la presentación a partir de tests que fallan. Verificar transiciones, aislamiento de atajos, foco, y que los cuatro ejemplos coinciden con `life.step`
+- [x] 4.6 Añadir la galería de patrones y la población a partir de tests que fallan. Verificar el comportamiento de cada patrón en su malla mínima y que lo que no cabe no se carga
+- [x] 4.7 Repetir la verificación en un navegador real: 1280x800, 320x568 y 568x320 sin desplazamiento, táctil, teclado, movimiento reducido, aviso de error, sin errores de consola, y 30 generaciones/s con 96x64
+- [x] 4.8 Actualizar README, con una captura, y estos documentos. Verificar con `openspec validate --strict`
+
 ## Workflow follow-up
 
 - El propietario habilita Pages (origen "GitHub Actions") y hace público el repositorio o usa un plan compatible.

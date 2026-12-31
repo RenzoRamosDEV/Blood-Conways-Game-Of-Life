@@ -55,18 +55,55 @@ Cada control y la malla SHALL exponer un nombre accesible en español. La veloci
 - **THEN** el nombre o estado accesible de la malla informa de fila, columna y si la celda está viva
 
 ### Requirement: Contraste AA
-El texto normal SHALL tener un contraste mínimo de 4,5:1. Las celdas vivas, el foco, el cursor y los estados necesarios para usar los controles MUST tener al menos 3:1 frente a los colores adyacentes.
+El texto normal SHALL tener un contraste mínimo de 4,5:1, también con el puntero encima y al pulsar. Las celdas vivas, también en los ejemplos, el foco, el cursor y los estados necesarios para usar los controles MUST tener al menos 3:1 frente a los colores adyacentes.
 
 #### Scenario: Cursor sobre cualquier celda
 - **WHEN** el cursor está sobre una celda viva o muerta
 - **THEN** parte de su contorno contrasta al menos 3:1 con el color adyacente
 
 ### Requirement: Identidad visual
-La aplicación SHALL titularse "Petri" y usar fondo #10161A, panel #1A2429, línea #33434A, texto #E6EFEA y célula/acento #8FE3B0, con tipografía sans del sistema para la interfaz y monoespaciada para cifras. MUST NOT copiar elementos visuales de blood-lang.org.
+La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: fondo casi negro, una sola letra monoespaciada (OpenMono, servida por el propio sitio) y rojo para células, sellos y enlaces. El título SHALL ser un dibujo propio hecho con celdas. MUST NOT copiar el logotipo, los iconos, las ilustraciones ni los textos de blood-lang.org.
 
 #### Scenario: Presentación
 - **WHEN** se abre la aplicación
-- **THEN** la pestaña y el encabezado dicen "Petri", y los colores y tipografías son los indicados
+- **THEN** la pestaña y el encabezado dicen "Petri", todo el texto usa OpenMono y la acción principal es un sello rojo
+
+#### Scenario: Letra que llega tarde
+- **WHEN** la letra termina de cargar después del primer dibujo, con el juego en pausa
+- **THEN** el texto se vuelve a dibujar con ella sin que la persona haga nada
+
+### Requirement: Presentación del proyecto
+La aplicación SHALL abrirse siempre con una pantalla que explica qué es Petri, las reglas, cómo se juega y cómo está hecho. El juego MUST esperar en pausa detrás, sin que sus controles se vean, se enfoquen, se expongan a lectores de pantalla ni respondan a sus atajos. El control para empezar MUST estar siempre a la vista sin desplazar.
+
+#### Scenario: Empezar
+- **WHEN** se activa Empezar con ratón, dedo, teclado o su atajo
+- **THEN** aparece el juego en pausa con el patrón inicial
+
+#### Scenario: Volver a consultarla
+- **WHEN** se abre desde el juego y se cierra con su control o con Escape
+- **THEN** la malla, la generación y la velocidad son las de antes, en pausa
+
+#### Scenario: Pantalla pequeña
+- **WHEN** no cabe entera
+- **THEN** el contenido se reparte en pestañas, sin desplazamiento
+
+#### Scenario: Lector de pantalla
+- **WHEN** un lector de pantalla recorre la página
+- **THEN** encuentra el mismo contenido como texto
+
+### Requirement: Reglas con ejemplos
+Las reglas SHALL mostrarse en un recuadro con dos grupos, celda viva y celda vacía, y un ejemplo de antes y después por regla. El después MUST ser el que calcula la propia simulación, vecinas incluidas. La celda de la que habla la regla MUST distinguirse por algo más que el color.
+
+#### Scenario: Cuatro reglas
+- **WHEN** se consultan las reglas
+- **THEN** se ven muerte por soledad, muerte por agobio, supervivencia y nacimiento, cada una con su ejemplo
+
+### Requirement: Sugerencia veraz
+La presentación SHALL sugerir un patrón que quepa en la malla actual y describir lo que de verdad ocurre con él en una malla que se cierra sobre sí misma.
+
+#### Scenario: Malla de escritorio y de móvil
+- **WHEN** se abre en 1280x800 y en 320x568
+- **THEN** la primera sugiere el cañón de Gosper y avisa de que sus planeadores acaban por romperlo, y la segunda sugiere otro patrón que cabe
 
 ### Requirement: Pie
 La página SHALL mostrar "Hecho 100% con Blood" enlazado a https://blood-lang.org/, el texto "Proyecto no oficial, sin afiliación con Anomaly" y un enlace a https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life.

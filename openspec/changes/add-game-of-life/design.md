@@ -36,20 +36,27 @@ Hechos comprobados con Blood 0.0.28:
 ### D2. Un paquete, módulos pequeños
 
 ```
-package.blood  package.lock  index.html  THIRD-PARTY-NOTICES.md
+package.blood  package.lock  index.html  THIRD-PARTY-NOTICES.md  fonts/
 src/  grid     Dim, Grid, lectura y escritura de celdas    puro
       life     step, vecinas toroidales                    puro
       stroke   línea de celdas entre dos puntos            puro
       random   randomize(ancho, alto, semilla), densidad   puro
+      patterns patrones, tamaño que piden, sugerencia     puro
+      prose    texto con tramos destacados, en líneas      puro
       app      Model, Msg, on                              ui.Cmds
       layout   dimensiones de malla y tamaño de celda      puro
-      theme    paleta y estilos                            ui
-      view     draw                                        ui
+      theme    paleta, letra y estilos                     ui
+      ink      rótulo, bordes rasgados y subrayado         ui
+      cells    celdas, manchas y retícula en un canvas     ui
+      widgets  botones, pestañas y textos comunes          ui
+      intro    presentación                                ui
+      gallery  galería de patrones                         ui
+      view     draw: juego y elección de pantalla          ui
       surface  exports WebAssembly                         ui.web
       dist     main que genera dist/                       std.sys.Fs
 ```
 
-Cada módulo tiene su `*_tests.blood` al lado. Dependencias: `surface -> view -> app -> {life, stroke, random} -> grid`; `view` usa además `theme` y `layout`. `dist` es independiente.
+Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widgets` y `gallery` se prueba desde `view` y `surface`. Dependencias: `surface -> view -> {intro, gallery} -> widgets -> {theme, ink}`; todos usan `app -> {life, stroke, random, patterns} -> grid`, y `layout` y `cells` donde hacen falta. `dist` es independiente.
 
 - **Por qué un solo paquete**: es la forma ya comprobada y evita un workspace. Los efectos de `dist` quedan visibles en sus firmas (`needs`).
 - **Alternativa**: miembro `dist` separado con capacidades propias. Solo se adopta si `main` y los exports no pueden convivir en un paquete; la tarea 1.1 lo comprueba.
@@ -62,12 +69,17 @@ Cada módulo tiene su `*_tests.blood` al lado. Dependencias: `surface -> view ->
 
 ### D4. Estado y temporizador
 
-`Model`: malla, generación, `running`, `epoch`, velocidad, cursor, trazo activo (`modo`, última celda), hora del evento en curso y hora prevista del avance.
+`Model`: pantalla (`Intro`, `Game` o `Gallery`), página de la presentación, malla, manchas, generación, `running`, `epoch`, velocidad, cursor, trazo activo (`modo`, última celda), hora del evento en curso y hora prevista del avance.
 
 - `on` programa `Tick(epoch)` con `cmds.after`, un periodo (1/velocidad) después de la hora prevista del avance anterior. Contar desde la hora real acumula el retraso con que el navegador atiende cada temporizador: medido, 30 generaciones/s se quedaban en 23, igual con 18x17 que con 96x64. Reproducir, pausar, limpiar, paso y cambio de velocidad incrementan `epoch`. Un `Tick` con otra época, o en pausa, se descarta sin reprogramar.
 - Solo un `Tick` válido programa el siguiente. Si el retraso llega a un periodo se vuelve a contar desde ahora: no se recuperan generaciones perdidas, y una pestaña oculta avanza más despacio.
 - Aleatorio no cambia la época, porque conserva el avance ya programado.
 - **Alternativa**: cancelar temporizadores. `ui.Cmds` no lo ofrece; la época da el mismo resultado.
+
+- **Pantallas**: `view` declara solo la actual, así que los controles y atajos de las demás no existen. Salir del juego pausa y corta el trazo. Cada mensaje de cambio lleva el control que debe recibir el foco, porque su identidad depende de la composición.
+- El foco solo se mueve si algún control lo tenía. Si no, el host dibujaría el anillo pero dejaría el foco del navegador en la página, y Enter no haría nada. `surface` lo copia al modelo, como la hora.
+- **Manchas**: `life.died(antes, después)`, pura, en una segunda malla. Editar una celda borra la suya.
+- **Población**: se cuenta al dibujar, sin estado que pueda quedar desfasado.
 
 **Semilla**: el módulo no importa reloj ni azar. `surface` copia al modelo el `now_ns` que recibe `step_surface` y aleatorio lo pasa a `std.rand.seeded`. `randomize` sigue siendo pura. No se escribe un generador propio. Densidad: `RANDOM_DENSITY_PERCENT = 30`.
 
@@ -76,7 +88,7 @@ Cada módulo tiene su `*_tests.blood` al lado. Dependencias: `surface -> view ->
 - Al abrir: `columnas = clamp(ancho_zona / 16, 8, 96)` y `filas = clamp(alto_zona / 16, 8, 64)`, con 16 px de celda objetivo.
 - Al dibujar: `celda = min(ancho_zona / columnas, alto_zona / filas)`; la malla se centra.
 - Un canvas para las líneas: como mucho 97 + 65 = 162 trazos.
-- Un canvas por fila para las células, con un trazo por tramo contiguo de vivas: como mucho 48 por fila.
+- Un canvas por fila para las células, con un trazo por mancha y otro por tramo contiguo de vivas: como mucho 96 por fila.
 - **Alternativas**: un nodo por celda (hasta 6144 nodos) o un solo canvas (supera los 256 trazos).
 - La tarea 2.5 comprueba que `Rec.dropped` es 0 en el peor caso, un tablero de ajedrez de 96x64.
 - Patrón inicial: R-pentominó centrado. Cabe en la malla mínima y evoluciona durante muchas generaciones.
@@ -93,6 +105,8 @@ Cada módulo tiene su `*_tests.blood` al lado. Dependencias: `surface -> view ->
 | N | Paso | W A S D | Mover cursor |
 | C | Limpiar | E | Conmutar celda |
 | R | Aleatorio | Enter / Espacio | Activar el control enfocado |
+| G | Abrir o cerrar patrones | I / E | Abrir la presentación / salir de ella |
+| Escape | Volver al juego | | |
 
 `data-capture-scroll="true"` permite los atajos sin foco previo. Se registran minúsculas y mayúsculas. El nombre accesible de la malla incluye el cursor; durante la marcha omite si la celda está viva y nunca es una región activa.
 
@@ -102,7 +116,11 @@ Cada módulo tiene su `*_tests.blood` al lado. Dependencias: `surface -> view ->
 
 - **Pie en HTML estático**: `ui` no crea enlaces.
 - **CSS en línea breve**: el host se monta sobre ese DOM y necesita tamaño, posición y estilos de foco antes de que arranque Blood. Un archivo aparte no aporta nada. No contiene reglas de los controles de Blood.
-- `data-height="auto"` toma el alto de CSS. La página usa `100dvh` repartidos entre `#surface` (`1fr`) y el pie (`auto`). Alto mínimo de `#surface`: 420 px apilado y 260 px en dos columnas, para que 568x320 quepa sin desplazar la página. Los límites se miden sobre el ancho de `#surface`, y 540 px deja margen para la barra de desplazamiento.
+- `data-height="auto"` toma el alto de CSS. La página usa `100dvh` repartidos entre `#surface` (`1fr`) y el pie (`auto`). Alto mínimo de `#surface`: 420 px apilado y 245 px en dos columnas, para que 568x320 quepa sin desplazar la página. Los límites se miden sobre el ancho de `#surface`, y 540 px deja margen para la barra de desplazamiento.
+
+- **Letra**: el host fija las familias del canvas, así que `index.html` declara OpenMono con los nombres `ui-monospace` y `SFMono-Regular`. Safari puede resolver `ui-monospace` por su cuenta y usar la del sistema: se acepta.
+- **Primer dibujo**: un canvas no se repinta cuando llega su letra. La letra se precarga y, si aun así tarda, un pseudoelemento del pie cuyo alto es `(0.6em - 1ch) * 4` pasa a medir 0, `#surface` cambia de alto y el host repinta. Es CSS, sin lógica propia.
+- **Texto para lectores de pantalla**: el host solo expone los controles. La página repite la presentación en HTML oculto a la vista; si cambia una, hay que cambiar la otra.
 
 ### D8. Identidad y composición
 
@@ -110,59 +128,48 @@ Contraste WCAG calculado:
 
 | Par | Ratio | Uso |
 |---|---|---|
-| texto #E6EFEA / fondo #10161A | 15,54 | Pie, foco |
-| texto / panel #1A2429 | 13,48 | Contador, etiquetas, foco |
-| texto / línea #33434A | 8,76 | Botones |
-| acento #8FE3B0 / fondo | 11,97 | Células; texto fondo sobre acento |
-| acento / panel | 10,38 | Botón principal, velocidad elegida |
-| acento / línea | 6,75 | Velocidad elegida frente a las demás |
-| línea / fondo | 1,77 | Solo retícula decorativa |
-| línea / panel | 1,54 | Solo relleno y separadores |
-| texto / acento | 1,30 | Prohibido como única distinción |
+| texto #F2F2F2 / fondo #0A0A0A | 17,68 | Texto destacado, foco, cursor |
+| apagado #A2A2A2 / fondo | 7,76 | Texto normal |
+| apagado / caja #151413 | 7,21 | Tecla de los botones |
+| fondo / sello #E8324C | 4,71 | Texto negro sobre rojo |
+| enlace #FF4258 / fondo | 5,82 | Pie |
+| sangre #DC1F3A / fondo | 4,05 | Células y adornos, nunca con texto encima |
+| vecina #BA1830 / fondo | 3,07 | Células secundarias de los ejemplos |
+| mancha #3D0F17 / fondo | 1,21 | Solo decorativa |
+
+Los tests comprueban los pares de texto en reposo, con el puntero encima y al pulsar.
 
 - El cursor usa doble contorno, texto por fuera y fondo por dentro, para distinguirse sobre células vivas y muertas.
-- El anillo de foco se separa 2 px del control para no quedar junto al acento.
-- La velocidad elegida lleva además el estado accesible de opción seleccionada.
-- Tipografía: `system-ui` en 20 px semibold (título) y 14 px (controles); `ui.FACE_TABULAR_MONO` en 20 px (contador) y 14 px (velocidades). Radio de 6 px, sin sombras ni degradados.
+- La mancha ocupa el 60 % de su celda para no confundirse con una viva ni sin color. En los ejemplos, la protagonista lleva contorno.
+- La velocidad elegida lleva subrayado grueso, además del estado accesible de opción seleccionada.
+- **Bordes rasgados**: trazos del color del fondo que muerden el bloque rojo, con una tabla fija de irregularidades. Con azar temblarían.
+- **Letra**: OpenMono 400, a 13, 14, 18 y 20 px. Sin radios, sombras ni degradados.
+- **Medida del texto**: Blood supone 0,54 em por carácter y OpenMono mide 0,6; el host recorta lo que no cabe. Cada texto lleva su ancho y `prose` parte los párrafos. Un test recorre todas las pantallas y comprueba que nada se recorta.
 
-Escritorio, desde 540 px (panel de 240 px):
+Composiciones del juego, según el ancho y el alto de la superficie:
 
-```
-+----------------------+--------------------------------------+
-| Petri                |  . . . . . . . . . . . . . . . . . . |
-| Generación      0042 |  . . . . . # # . . . . . . . . . . . |
-| [ Reproducir  P ]    |  . . . . # # . . . . . . . . . . . . |
-| [ Paso N ]           |  . . . . . # . . . . . . . . . . . . |
-| [ 2 | 5 |10 |20 |30 ]|  . . . . . . . . . . . . . . . . . . |
-| [Limpiar][Aleatorio] |  . . . . . . . . . . . . . . . . . . |
-| WASD mover, E editar |  . . . . . . . . . . . . . . . . . . |
-+----------------------+--------------------------------------+
-| Hecho 100% con Blood · Proyecto no oficial... · GitHub      |
-+-------------------------------------------------------------+
-```
+| Composición | Cuándo | Reparto |
+|---|---|---|
+| Panel | ≥ 540 x 590 | Panel de 240 px con todo, a la izquierda de la malla |
+| Panel bajo | ≥ 540 de ancho, < 590 de alto | Filas compartidas, contadores abreviados, sin ayuda; Patrones ocupa el sitio del título |
+| Apilada | < 540 de ancho | Cabecera, malla y controles; los tres que cambian la malla comparten fila, sin sus teclas |
 
-En dos columnas con poca altura, Reproducir y Paso comparten fila y se omite la ayuda de teclado, para caber en 260 px. La ayuda completa está en los nombres de los controles y en el README.
+La presentación y la galería:
 
-Móvil, por debajo de 540 px:
+| Composición | Cuándo | Presentación | Galería |
+|---|---|---|---|
+| Ancha | ≥ 980 x 640 | Dos columnas, todo a la vista | Tarjetas, cuatro por fila |
+| Alta | ≥ 408 de alto | Pestañas, botón abajo | Lista |
+| Baja | < 408 de alto | Pestañas y botón junto al título | Lista en dos columnas |
 
-```
-+------------------------------+
-| Petri                   0042 |
-| . . . . . . . . . . . . . .  |
-| . . . . . # # . . . . . . .  |
-| . . . . # # . . . . . . . .  |
-| . . . . . # . . . . . . . .  |
-| [ Reproducir ] [   Paso    ] |
-| [ 2 | 5 | 10 | 20 | 30 ]     |
-| [  Limpiar   ] [ Aleatorio ] |
-+------------------------------+
-| Hecho 100% con Blood         |
-| Proyecto no oficial...       |
-| GitHub                       |
-+------------------------------+
-```
+- **Pestañas en vez de desplazamiento**: el host desplaza con la rueda y con Re Pág y Av Pág, pero no arrastrando el dedo.
+- Todos los controles miden al menos 44 px de alto.
 
-Con 320 px y 12 px de margen quedan 296 px: cada velocidad ocupa unos 59 px de ancho y todos los controles miden 44 px de alto. En el panel de 240 px cada velocidad ocupa unos 41 px.
+### Patrones
+
+- Cada uno es un dibujo de texto. `room` es la malla mínima en la que se comporta como dice; los tests lo verifican justo en ese tamaño: desplazamiento de planeador y nave, periodos 3 y 15, y un planeador cada 30 generaciones del cañón.
+- El cañón pide 40x26, donde dispara tres veces antes de estropearse. En la malla de 1280x800 (63x45) sus planeadores dan la vuelta y lo rompen entre las generaciones 150 y 180; la presentación lo dice así.
+- Lo que no cabe sale desactivado con el motivo, nunca recortado.
 
 ### D9. Generación de `dist/`
 
@@ -176,7 +183,7 @@ blood run petri.dist.main
 - `dist` lee `package.lock`, localiza los hashes de `ui` y `ui.web` y copia desde `<caché>/<hash>/`: `abi.js`, `trap.js`, `host.js`, `window.js`, `render.js`, `editor.js` y `linux/shaders.wgsl.inc` como `ui.wgsl`.
 - Caché: `BLOOD_PKG_CACHE` o, si falta, `~/.cache/blood/v1/pkgs`. Compilar en Windows nativo queda fuera; allí se usa WSL.
 - Comprueba todas las entradas antes de tocar `dist/`, y después lo rehace entero.
-- Copia también `index.html` y `THIRD-PARTY-NOTICES.md`. Los paquetes de la caché no incluyen la licencia MIT, que debe acompañar a las copias.
+- Copia también `index.html`, la letra de `fonts/` y `THIRD-PARTY-NOTICES.md`, con la licencia OFL de la letra. Los paquetes de la caché no incluyen la licencia MIT, que debe acompañar a las copias.
 - La lógica se prueba con `std.sys.MemFs`.
 
 ### D10. Publicación
@@ -197,6 +204,8 @@ blood run petri.dist.main
 - Un trazo cancelado conserva lo ya pintado.
 - El cursor envuelve en los bordes, igual que la malla.
 - La interfaz está solo en español.
+- El módulo no guarda nada: la presentación aparece en cada carga.
+- Abrir la presentación o la galería pausa el juego, y al volver sigue en pausa.
 - El workflow publica desde `master`.
 
 ## Risks / Trade-offs
@@ -206,6 +215,7 @@ blood run petri.dist.main
 - [`touch-action: none` impide desplazar la página desde `#surface`] → El pie queda siempre visible en parte y permite desplazarla; comprobar en 568x320.
 - [Sin autorrepetición, el cursor avanza una celda por pulsación] → Límite del host; se acepta.
 - [Los atajos de una letra pueden chocar con lectores de pantalla o dictado (WCAG 2.1.4)] → Todo es accesible también con Tab y Enter/Espacio; no se añade un ajuste para desactivarlos.
+- [Una pausa aislada del navegador baja la media de un tramo corto a 30 generaciones/s] → No se recuperan generaciones; el ritmo sigue igual después.
 - [Tras girar el móvil las celdas pueden quedar pequeñas] → Consecuencia de conservar la malla; recargar elige otra.
 - [`dist` depende de la estructura interna de la caché] → Fallo explícito que nombra el archivo, y versión fijada.
 - [El instalador se descarga de la red en cada publicación] → Fijar la versión; el instalador oficial comprueba el SHA-256.
