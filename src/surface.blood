@@ -22,7 +22,7 @@ pub fn close_surface(handle: u64) -> bool { std.hot.try_box_drop<State>(handle) 
 pub fn step_surface(handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut header: [u32]) -> u32 {
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return 0 }
     defer { std.hot.box_put<State>(handle, move s) }
-    s.model.entropy = now_ns
+    s.model.now_ns = now_ns
     let frame = s.surface.step_with(mut s.model, now_ns, kind, mods, a, b, petri.view.draw, petri.app.on)
     ui.web.write_header(frame, mut header)
 }

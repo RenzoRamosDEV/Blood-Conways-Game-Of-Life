@@ -62,10 +62,10 @@ Cada módulo tiene su `*_tests.blood` al lado. Dependencias: `surface -> view ->
 
 ### D4. Estado y temporizador
 
-`Model`: malla, generación, `running`, `epoch`, velocidad, cursor, trazo activo (`modo`, última celda) y entropía.
+`Model`: malla, generación, `running`, `epoch`, velocidad, cursor, trazo activo (`modo`, última celda), hora del evento en curso y hora prevista del avance.
 
-- `on` programa `cmds.after(1/velocidad, Tick(epoch))`. Reproducir, pausar, limpiar, paso y cambio de velocidad incrementan `epoch`. Un `Tick` con otra época, o en pausa, se descarta sin reprogramar.
-- Solo un `Tick` válido programa el siguiente. No se recuperan generaciones perdidas: una pestaña oculta avanza más despacio.
+- `on` programa `Tick(epoch)` con `cmds.after`, un periodo (1/velocidad) después de la hora prevista del avance anterior. Contar desde la hora real acumula el retraso con que el navegador atiende cada temporizador: medido, 30 generaciones/s se quedaban en 23, igual con 18x17 que con 96x64. Reproducir, pausar, limpiar, paso y cambio de velocidad incrementan `epoch`. Un `Tick` con otra época, o en pausa, se descarta sin reprogramar.
+- Solo un `Tick` válido programa el siguiente. Si el retraso llega a un periodo se vuelve a contar desde ahora: no se recuperan generaciones perdidas, y una pestaña oculta avanza más despacio.
 - Aleatorio no cambia la época, porque conserva el avance ya programado.
 - **Alternativa**: cancelar temporizadores. `ui.Cmds` no lo ofrece; la época da el mismo resultado.
 
@@ -102,7 +102,7 @@ Cada módulo tiene su `*_tests.blood` al lado. Dependencias: `surface -> view ->
 
 - **Pie en HTML estático**: `ui` no crea enlaces.
 - **CSS en línea breve**: el host se monta sobre ese DOM y necesita tamaño, posición y estilos de foco antes de que arranque Blood. Un archivo aparte no aporta nada. No contiene reglas de los controles de Blood.
-- `data-height="auto"` toma el alto de CSS. La página usa `100dvh` repartidos entre `#surface` (`1fr`) y el pie (`auto`). Alto mínimo de `#surface`: 420 px apilado y 300 px en dos columnas.
+- `data-height="auto"` toma el alto de CSS. La página usa `100dvh` repartidos entre `#surface` (`1fr`) y el pie (`auto`). Alto mínimo de `#surface`: 420 px apilado y 260 px en dos columnas, para que 568x320 quepa sin desplazar la página. Los límites se miden sobre el ancho de `#surface`, y 540 px deja margen para la barra de desplazamiento.
 
 ### D8. Identidad y composición
 
@@ -125,7 +125,7 @@ Contraste WCAG calculado:
 - La velocidad elegida lleva además el estado accesible de opción seleccionada.
 - Tipografía: `system-ui` en 20 px semibold (título) y 14 px (controles); `ui.FACE_TABULAR_MONO` en 20 px (contador) y 14 px (velocidades). Radio de 6 px, sin sombras ni degradados.
 
-Escritorio, desde 560 px (panel de 240 px):
+Escritorio, desde 540 px (panel de 240 px):
 
 ```
 +----------------------+--------------------------------------+
@@ -141,9 +141,9 @@ Escritorio, desde 560 px (panel de 240 px):
 +-------------------------------------------------------------+
 ```
 
-En dos columnas con poca altura, Reproducir y Paso comparten fila y se omite la ayuda de teclado, para caber en 300 px. La ayuda completa está en los nombres de los controles y en el README.
+En dos columnas con poca altura, Reproducir y Paso comparten fila y se omite la ayuda de teclado, para caber en 260 px. La ayuda completa está en los nombres de los controles y en el README.
 
-Móvil, por debajo de 560 px:
+Móvil, por debajo de 540 px:
 
 ```
 +------------------------------+

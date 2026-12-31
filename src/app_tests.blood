@@ -48,9 +48,29 @@ test "play schedules one tick at the chosen speed and does not advance yet" {
 test "a valid tick advances one generation and schedules the next one" {
     let s = running()
     let before = s.grid.clone()
+    s.now_ns = 100_000_000
     assert send(mut s, .Tick(s.epoch)) == .Some(Scheduled { delay_ns: 100_000_000, epoch: s.epoch })
     assert s.grid == petri.life.step(before)
     assert s.generation == 1
+}
+
+/// Espera que programa un avance atendido `late_ns` después de su hora, a 10 generaciones por segundo.
+priv fn delay_after_late_tick(late_ns: u64) -> u64 {
+    let s = running()
+    s.now_ns = 100_000_000 + late_ns
+    let .Some(next) = send(mut s, .Tick(s.epoch)) else { assert false; return 0 }
+    assert s.generation == 1
+    next.delay_ns
+}
+
+test "a late tick shortens the next delay so the speed does not drift" {
+    assert delay_after_late_tick(16_000_000) == 84_000_000
+    assert delay_after_late_tick(99_999_999) == 1
+}
+
+test "a tick late by a whole period or more waits a full one, without catching up" {
+    assert delay_after_late_tick(100_000_000) == 100_000_000
+    assert delay_after_late_tick(5_000_000_000) == 100_000_000
 }
 
 test "after a pause the scheduled tick changes nothing" {
@@ -155,9 +175,9 @@ test "clear empties the grid, pauses and resets the counter" {
     assert s.generation == 0
 }
 
-test "random while paused fills the grid from the entropy and stays paused" {
+test "random while paused fills the grid from the current time and stays paused" {
     let s = at_generation_25(false)
-    s.entropy = 7
+    s.now_ns = 7
     assert send(mut s, .Randomize) is .None
     assert s.grid == petri.random.randomize(9, 9, 7)
     assert !s.running && s.generation == 0 && s.generations_per_second() == 10
@@ -166,7 +186,7 @@ test "random while paused fills the grid from the entropy and stays paused" {
 test "random while running keeps the single tick already scheduled" {
     let s = at_generation_25(true)
     let scheduled = s.epoch
-    s.entropy = 7
+    s.now_ns = 7
     assert send(mut s, .Randomize) is .None
     assert s.grid == petri.random.randomize(9, 9, 7)
     assert s.running && s.generation == 0
