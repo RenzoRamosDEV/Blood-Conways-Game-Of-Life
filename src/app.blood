@@ -37,6 +37,12 @@ pub enum Msg {
     ShowPage(Page)
     /// Abre la galería, con el foco igual que en `EnterGame`.
     OpenGallery(ui.Id)
+    /// Muestra una categoría de la galería desde su primer patrón.
+    ShowCategory(petri.patterns.Category)
+    /// Elige un patrón y abre su detalle, con el foco igual que en `EnterGame`.
+    Inspect(petri.patterns.Choice, ui.Id)
+    /// Vuelve del detalle a la lista, con el foco igual que en `EnterGame`.
+    CloseDetail(ui.Id)
     /// Vuelve al juego con ese patrón, si cabe, y el foco igual que en `EnterGame`.
     LoadPattern(petri.patterns.Choice, ui.Id)
     TogglePlay
@@ -68,6 +74,11 @@ priv struct Stroke { draws: bool, last: petri.stroke.Cell }
 pub struct Model {
     pub screen: Screen = .Intro { reopened: false }
     pub page: Page = .About
+    /// Categoría y patrón que enseña la galería.
+    pub category: petri.patterns.Category = .Ships
+    pub chosen: petri.patterns.Choice = petri.patterns.GLIDER
+    /// Si el detalle está abierto. Solo importa donde no cabe junto a la lista.
+    pub inspecting: bool = false
     /// Sitio que hay para la malla.
     pub area: petri.layout.Area = petri.layout.Area { w: 0.0, h: 0.0 }
     pub step: petri.layout.Step = petri.layout.DEFAULT_STEP
@@ -144,7 +155,21 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         }
         .ShowPage(page) => s.page = page
         .OpenGallery(focus) => {
+            s.inspecting = false
             leave_game(mut s, .Gallery)
+            move_focus(s, focus, mut cmds)
+        }
+        .ShowCategory(category) => {
+            s.category = category
+            s.chosen = petri.patterns.of(category)[0]
+        }
+        .Inspect(choice, focus) => {
+            s.chosen = choice
+            s.inspecting = true
+            move_focus(s, focus, mut cmds)
+        }
+        .CloseDetail(focus) => {
+            s.inspecting = false
             move_focus(s, focus, mut cmds)
         }
         .LoadPattern(choice, focus) => if s.step_for(choice) is .Some(step) {

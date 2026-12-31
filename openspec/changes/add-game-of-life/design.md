@@ -111,7 +111,8 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 | C | Limpiar | E | Conmutar celda |
 | R | Aleatorio | Enter / Espacio | Activar el control enfocado |
 | G | Abrir o cerrar patrones | I / E | Abrir la presentación / salir de ella |
-| Escape | Volver al juego | V / B | Menos / más celdas |
+| Escape | Volver un nivel | V / B | Menos / más celdas |
+| L | Cargar el patrón del detalle | | |
 
 `data-capture-scroll="true"` permite los atajos sin foco previo. Se registran minúsculas y mayúsculas. El nombre accesible de la malla incluye el cursor; durante la marcha omite si la celda está viva y nunca es una región activa.
 
@@ -121,7 +122,7 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 
 - **Pie en HTML estático**: `ui` no crea enlaces.
 - **CSS en línea breve**: el host se monta sobre ese DOM y necesita tamaño, posición y estilos de foco antes de que arranque Blood. Un archivo aparte no aporta nada. No contiene reglas de los controles de Blood.
-- `data-height="auto"` toma el alto de CSS. `main` ocupa `100dvh` y `#surface`, todo `main`. Alto mínimo: 480 px, o 300 px desde 540 de ancho.
+- `data-height="auto"` toma el alto de CSS. `main` ocupa `100dvh` y `#surface`, todo `main`. Alto mínimo: 480 px, o 300 px desde 540 de ancho. Son consultas a la ventana y no a `main`, porque la barra de desplazamiento la estrecharía y la página se quedaría atrapada entre los dos mínimos.
 
 - **Letra**: el host fija las familias del canvas, así que `index.html` declara OpenMono con los nombres `ui-monospace` y `SFMono-Regular`. Safari puede resolver `ui-monospace` por su cuenta y usar la del sistema: se acepta.
 - **Primer dibujo**: un canvas no se repinta cuando llega su letra. La letra se precarga y, si aun así tarda, un pseudoelemento de `main` cuyo alto es `(0.6em - 1ch) * 4` pasa a medir 0, `#surface` cambia de alto y el host repinta. Es CSS, sin lógica propia.
@@ -170,18 +171,22 @@ La presentación y la galería, con las medidas divididas por la escala:
 
 | Composición | Cuándo | Presentación | Galería |
 |---|---|---|---|
-| Ancha | ≥ 980 x 692 | Dos columnas, todo a la vista | Tarjetas, cuatro por fila |
-| Alta | ≥ 460 de alto | Pestañas, botón abajo | Lista |
-| Baja | < 460 de alto | Pestañas y botón junto al título | Lista en dos columnas |
+| Ancha | ≥ 980 x 692 | Dos columnas, todo a la vista | Lista y detalle lado a lado |
+| Alta | ≥ 460 de alto | Pestañas, botón abajo | Lista; el detalle la sustituye |
+| Baja | < 460 de alto | Pestañas y botón junto al título | Igual, con dibujo y textos en dos columnas |
 
+- **Lista**: tantas columnas como hagan falta para que quepa a lo alto. Si se estrechan, las piezas pierden primero la descripción y luego el dibujo.
 - **Pestañas en vez de desplazamiento**: el host desplaza con la rueda y con Re Pág y Av Pág, pero no arrastrando el dedo.
 - Todos los controles miden al menos 44 px de alto.
 
 ### Patrones
 
-- Cada uno es un dibujo de texto. `room` es la malla mínima en la que se comporta como dice; los tests lo verifican justo en ese tamaño: desplazamiento de planeador y nave, periodos 3 y 15, y un planeador cada 30 generaciones del cañón.
-- El cañón pide 40x26, donde dispara tres veces antes de estropearse. En la malla de 1280x800 (63x45) sus planeadores dan la vuelta y lo rompen entre las generaciones 150 y 180; la presentación lo dice así.
-- Lo que no cabe en la malla actual la amplía a la primera medida en la que cabe. Si no cabe con ninguna, sale desactivado con el motivo.
+- 27 patrones en `pattern_catalogue.blood`: un dibujo de texto con categoría, qué hace, quién y cuándo, e historia. Los datos salen de Life Lexicon y Wikipedia, con redacción propia. Lo que las fuentes no aclaran se dice así ("hacia 1970", "autoría sin confirmar").
+- `room` es la malla mínima en la que se comporta como dice. Los tests lo verifican justo en ese tamaño, en otros mayores y, para probar que es mínima, en otros menores: avance de las naves, periodo de los osciladores, disparos de los cañones y final de diehard.
+- Las cifras que solo valen en un plano infinito empiezan por "sin límites", porque la malla se cierra sobre sí misma.
+- El cañón de Gosper pide 38x25, donde dispara tres veces antes de estropearse. En la malla de 1280x800 (61x48) sus planeadores dan la vuelta y lo rompen entre las generaciones 180 y 210; la presentación lo dice así.
+- El detalle no se anima: el movimiento se ve al cargarlo, y así no hace falta un control de pausa.
+- Lo que no cabe en la malla actual la amplía a la primera medida en la que cabe. Si no cabe con ninguna, como Sir Robin en un móvil, el botón de cargar sale desactivado y el detalle dice qué pide.
 
 ### D9. Generación de `dist/`
 

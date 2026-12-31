@@ -26,6 +26,7 @@ pub const CAPTION_SIZE: f32 = 13.0
 /// Cuánto se acerca el fondo de un botón al texto claro bajo el puntero y al pulsarlo.
 priv const HOVER_MIX: f32 = 0.07
 priv const PRESSED_MIX: f32 = 0.12
+priv const CHOSEN_BORDER: f32 = 2.0
 
 @derive(Copy, Eq)
 pub enum Tone {
@@ -66,6 +67,12 @@ pub fn button(tone: Tone, focus_for: ui.Id) -> ui.Style {
         pressed_bg: .Some(rest.mix_srgb(text(), PRESSED_MIX))
         focus_for
     }
+}
+
+/// Botón que además lleva un borde rojo si es el elegido.
+pub fn choice(chosen: bool, focus_for: ui.Id) -> ui.Style {
+    let look = button(.Raised, focus_for)
+    if chosen { ui.Style { border_w: CHOSEN_BORDER, border: .Some(blood()), ..look } } else { look }
 }
 
 /// Bloque que no reacciona, del color de un botón.

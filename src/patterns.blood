@@ -1,10 +1,29 @@
 /// Patrones clásicos del Juego de la Vida.
 namespace petri.patterns
 
+@derive(Copy, Eq, Show)
+pub enum Category {
+    /// Se desplazan.
+    Ships
+    /// Repiten su forma sin moverse del sitio.
+    Oscillators
+    /// Crecen sin parar.
+    Guns
+    /// Pequeños que tardan mucho en calmarse.
+    Methuselahs
+}
+
+pub const CATEGORIES: [Category; 4] = [.Ships, .Oscillators, .Guns, .Methuselahs]
+
 pub struct Pattern {
+    pub category: Category
     pub name: str
     /// Qué hace, en pocas palabras.
     pub about: str
+    /// Quién lo encontró y cuándo.
+    pub credit: str
+    /// Cómo se encontró, o por qué es conocido.
+    pub story: str
     /// Malla mínima, en columnas y filas, donde se comporta como dice sin estorbarse al dar la vuelta.
     pub room: (petri.grid.Dim, petri.grid.Dim)
     /// Una línea por fila, donde `#` es una celda viva.
@@ -12,90 +31,21 @@ pub struct Pattern {
 }
 
 /// Posición de un patrón en `ALL`.
-pub type Choice = u64 where self <= 6
+pub type Choice = u64 where self <= 26
 
 /// El que cabe en cualquier malla.
 pub const GLIDER: Choice = 0
-priv const PENTADECATHLON: Choice = 3
-priv const GOSPER_GUN: Choice = 6
+priv const PENTADECATHLON: Choice = 14
+priv const GOSPER_GUN: Choice = 20
 /// Los mejores para empezar, del más vistoso al menos.
 pub const SHOWIEST: [Choice; 2] = [GOSPER_GUN, PENTADECATHLON]
 
-pub const ALL: [Pattern; 7] = [
-    Pattern {
-        name: "planeador", about: "viaja en diagonal", room: (petri.grid.Dim(5), petri.grid.Dim(5))
-        drawing: """
-.#.
-..#
-###
-"""
-    }
-    Pattern {
-        name: "nave ligera", about: "cruza en horizontal", room: (petri.grid.Dim(7), petri.grid.Dim(6))
-        drawing: """
-.#..#
-#....
-#...#
-####.
-"""
-    }
-    Pattern {
-        name: "púlsar", about: "late cada 3 pasos", room: (petri.grid.Dim(16), petri.grid.Dim(16))
-        drawing: """
-..###...###..
-.............
-#....#.#....#
-#....#.#....#
-#....#.#....#
-..###...###..
-.............
-..###...###..
-#....#.#....#
-#....#.#....#
-#....#.#....#
-.............
-..###...###..
-"""
-    }
-    Pattern {
-        name: "pentadecatlón", about: "late cada 15 pasos", room: (petri.grid.Dim(17), petri.grid.Dim(8))
-        drawing: """
-..#....#..
-##.####.##
-..#....#..
-"""
-    }
-    Pattern {
-        name: "r-pentominó", about: "cinco celdas, mucho caos", room: (petri.grid.Dim(3), petri.grid.Dim(3))
-        drawing: """
-.##
-##.
-.#.
-"""
-    }
-    Pattern {
-        name: "bellota", about: "siete celdas, más caos", room: (petri.grid.Dim(7), petri.grid.Dim(3))
-        drawing: """
-.#.....
-...#...
-##..###
-"""
-    }
-    Pattern {
-        name: "cañón de gosper", about: "dispara cada 30 pasos", room: (petri.grid.Dim(40), petri.grid.Dim(26))
-        drawing: """
-........................#...........
-......................#.#...........
-............##......##............##
-...........#...#....##............##
-##........#.....#...##..............
-##........#...#.##....#.#...........
-..........#.....#.......#...........
-...........#...#....................
-............##......................
-"""
-    }
-]
+/// Los patrones de `category`, en su orden.
+pub fn of(category: Category) -> Vec<Choice> {
+    let out: Vec<Choice> = []
+    for i in 0..ALL.len() { if ALL[i].category == category { out.push(Choice(i)) } }
+    out
+}
 
 /// Solo las celdas del dibujo, sin nada alrededor.
 pub fn Pattern.cells(p: Pattern) -> petri.grid.Grid { petri.grid.parse(p.drawing.trim().split("\n")) }

@@ -323,7 +323,7 @@ priv fn random_button(w: f32, hint: str, mut v: ui.View<petri.app.Msg>) {
 }
 
 priv fn patterns_button(w: f32, hint: str, mut v: ui.View<petri.app.Msg>) {
-    let open = petri.app.Msg.OpenGallery(petri.gallery.close_id(v.width(), v.height()))
+    let open = petri.app.Msg.OpenGallery(petri.gallery.close_id())
     petri.widgets.raised_button("patrones", petri.widgets.ButtonLabel { shown: "Patrones", hint: hint.clone(), name: "Patrones (tecla G)" }, w, open, mut v)
 }
 
@@ -362,7 +362,7 @@ priv fn shortcuts(mut v: ui.View<petri.app.Msg>) {
     petri.widgets.shortcut('s', .MoveCursor(.Down), mut v)
     petri.widgets.shortcut('d', .MoveCursor(.Right), mut v)
     petri.widgets.shortcut('e', .ToggleCursor, mut v)
-    petri.widgets.shortcut('g', .OpenGallery(petri.gallery.close_id(v.width(), v.height())), mut v)
+    petri.widgets.shortcut('g', .OpenGallery(petri.gallery.close_id()), mut v)
     petri.widgets.shortcut('i', .OpenIntro(petri.intro.start_id(v.width(), v.height())), mut v)
 }
 

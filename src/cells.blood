@@ -37,14 +37,23 @@ pub fn outline(r: ui.Rect, width: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {
 /// Vivas de la fila `y`. Un trazo por tramo de contiguas: uno por celda superaría el máximo de un canvas.
 /// `bleed` es lo que cada trazo monta sobre las filas vecinas.
 pub fn live_runs(g: petri.grid.Grid, y: u64, cell: f32, bleed: f32, mut c: ui.canvas.Ctx) {
-    let style = ui.canvas.StrokeStyle { width: cell + 2.0 * bleed, ink: petri.theme.blood() }
+    runs(g, y, cell / 2.0, cell, ui.canvas.StrokeStyle { width: cell + 2.0 * bleed, ink: petri.theme.blood() }, mut c)
+}
+
+/// Todas las vivas de una malla pequeña, en un solo canvas y con tinta `ink`.
+pub fn drawing(g: petri.grid.Grid, cell: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {
+    for y in 0..g.h { runs(g, y, (y.to_f32() + 0.5) * cell, cell, ui.canvas.StrokeStyle { width: cell, ink }, mut c) }
+}
+
+/// Tramos vivos de la fila `y`, a la altura `at` del canvas.
+priv fn runs(g: petri.grid.Grid, y: u64, at: f32, cell: f32, style: ui.canvas.StrokeStyle, mut c: ui.canvas.Ctx) {
     let start: Option<u64> = .None
     for x in 0..=g.w {
         let alive = x < g.w && g.get(x, y)
         match start {
             .None => if alive { start = .Some(x) }
             .Some(from) => if !alive {
-                c.line(ui.canvas.Pt.new(from.to_f32() * cell, cell / 2.0), ui.canvas.Pt.new(x.to_f32() * cell, cell / 2.0), style)
+                c.line(ui.canvas.Pt.new(from.to_f32() * cell, at), ui.canvas.Pt.new(x.to_f32() * cell, at), style)
                 start = .None
             }
         }

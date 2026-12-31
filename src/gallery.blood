@@ -1,46 +1,120 @@
-/// Galería de patrones clásicos.
+/// Galería de patrones clásicos: una lista por categoría y el detalle de cada patrón.
 namespace petri.gallery
 
 priv const ROOT: str = "galería"
 priv const HEADER: str = "cabecera"
-priv const TILE: str = "fila"
 priv const CLOSE: str = "cerrar"
+priv const BACK: str = "volver"
+priv const CONTENT: str = "contenido"
+priv const LIST: str = "lista"
+priv const ROW: str = "fila"
+priv const DETAIL: str = "detalle"
+priv const VIEW: str = "vista"
+priv const LOAD: str = "cargar"
 
 priv const TITLE_SIZE: f32 = 18.0
-priv const CLOSE_WIDTH: f32 = 96.0
-priv const HEADER_GAP: f32 = 8.0
+/// Alto de la línea del nombre en el detalle.
+priv const NAME_HEIGHT: f32 = 24.0
+priv const BUTTON_WIDTH: f32 = 96.0
+priv const GAP: f32 = 8.0
+priv const COLUMN_GAP: f32 = 24.0
+/// Separación entre las piezas de la lista, y donde hay poco sitio.
+priv const TILE_GAP: f32 = 8.0
+priv const TIGHT_TILE_GAP: f32 = 4.0
+
 priv const MAX_WIDTH: f32 = 1040.0
-priv const MAX_LIST_WIDTH: f32 = 560.0
+/// Parte del ancho que se lleva la lista cuando el detalle va al lado.
+priv const LIST_SHARE: f32 = 0.46
+priv const MAX_NARROW_WIDTH: f32 = 560.0
+priv const MAX_CONTENT_HEIGHT: f32 = 560.0
 
-priv const CARD_COLUMNS: u64 = 4
-priv const CARD_GAP: f32 = 16.0
-priv const CARD_PAD: f32 = 16.0
-priv const CARD_PREVIEW_HEIGHT: f32 = 120.0
-priv const CARD_CELL: f32 = 12.0
+/// Alto de una fila de la lista. En la página ancha, el mínimo deja sitio para un buen dibujo.
+priv const WIDE_TILE_HEIGHT: f32 = 60.0
+priv const MAX_TILE_HEIGHT: f32 = 72.0
+priv const TILE_PAD: f32 = 8.0
+priv const TILE_PREVIEW: f32 = 48.0
+priv const TILE_CELL: f32 = 8.0
+/// Alto de la línea del nombre en una fila.
+priv const TILE_NAME_HEIGHT: f32 = 20.0
+/// Ancho mínimo para contar en una fila qué hace el patrón.
+priv const MIN_ABOUT_WIDTH: f32 = 140.0
 
-priv const LIST_COLUMNS: u64 = 1
-priv const SHORT_COLUMNS: u64 = 2
-priv const ROW_GAP: f32 = 4.0
-priv const ROW_PAD: f32 = 8.0
-priv const ROW_PREVIEW_WIDTH: f32 = 44.0
-priv const ROW_PREVIEW_HEIGHT: f32 = 32.0
-priv const ROW_CELL: f32 = 4.0
-priv const TEXT_GAP: f32 = 8.0
+priv const DETAIL_PAD: f32 = 20.0
+/// Separación entre los datos del recuadro, que llevan título.
+priv const NOTE_GAP: f32 = 14.0
+priv const DETAIL_CELL: f32 = 20.0
+/// Alto máximo del dibujo grande, y mínimo para que merezca la pena.
+priv const MAX_PREVIEW: f32 = 230.0
+priv const MIN_PREVIEW: f32 = 24.0
+/// Columna del dibujo cuando va al lado de los textos.
+priv const SIDE_PREVIEW_WIDTH: f32 = 196.0
 /// Por debajo, la retícula taparía las celdas.
 priv const MIN_RULED_CELL: f32 = 4.5
-priv const ALL_PATTERNS: u64 = petri.patterns.ALL.len()
 
-/// Identidad del control que cierra la galería, que cambia de sitio con la composición.
-pub fn close_id(width: f32, height: f32) -> ui.Id {
-    let root = ui.key(ROOT)
-    let above = match petri.layout.page_arrangement(width, height) {
-        .Wide | .Tall => root
-        .Short => root.child("${TILE} 0")
-    }
-    above.child(HEADER).child(CLOSE)
+/// Medidas en pantalla de la galería.
+@derive(Copy)
+priv struct Look {
+    page: petri.layout.PageArrangement
+    k: f32
+    w: f32
+    /// Alto entre la cabecera y los enlaces, y lo que de él le queda a la lista.
+    content_h: f32
+    list_w: f32
+    list_h: f32
 }
 
-/// Qué pasa al elegir un patrón.
+priv fn look(width: f32, height: f32) -> Look {
+    let k = petri.layout.scale(width, height)
+    let page = petri.layout.page_arrangement(width, height)
+    let room = width - 2.0 * petri.layout.STACK_MARGIN * k
+    let control = (petri.layout.CONTROL_HEIGHT + GAP) * k
+    let below = petri.layout.links(width, height).y - petri.layout.STACK_GAP * k
+    let content_h = below - petri.layout.STACK_MARGIN * k - control
+    match page {
+        .Wide => {
+            let w = std.num.min(room, MAX_WIDTH * k)
+            let h = std.num.min(content_h - control, MAX_CONTENT_HEIGHT * k)
+            Look { page, k, w, content_h: h, list_w: w * LIST_SHARE, list_h: h }
+        }
+        .Tall => {
+            let w = std.num.min(room, MAX_NARROW_WIDTH * k)
+            Look { page, k, w, content_h, list_w: w, list_h: content_h - control }
+        }
+        // Las pestañas van en la cabecera.
+        .Short => Look { page, k, w: room, content_h, list_w: room, list_h: content_h }
+    }
+}
+
+/// Reparto de `count` patrones en la lista: columnas y tamaño de cada pieza.
+@derive(Copy)
+priv struct Tiles { columns: u64, w: f32, h: f32, gap: f32 }
+
+/// Usa tan pocas columnas como permita el alto.
+priv fn Look.tiles(l: Look, count: u64) -> Tiles {
+    let (least, gap) = if l.page == .Wide { (WIDE_TILE_HEIGHT * l.k, TILE_GAP * l.k) } else {
+        (petri.layout.CONTROL_HEIGHT * l.k, TIGHT_TILE_GAP * l.k)
+    }
+    let most = std.num.max(((l.list_h + gap) / (least + gap)).to_u64(), 1)
+    let columns = (count + most - 1) / most
+    let rows = ((count + columns - 1) / columns).to_f32()
+    let h = std.num.clamp((l.list_h + gap) / rows - gap, least, MAX_TILE_HEIGHT * l.k)
+    Tiles { columns, w: (l.list_w - gap * (columns - 1).to_f32()) / columns.to_f32(), h, gap }
+}
+
+/// Identidad del control que cierra la galería.
+pub fn close_id() -> ui.Id { ui.key(ROOT).child(HEADER).child(CLOSE) }
+
+priv fn detail_id() -> ui.Id { ui.key(ROOT).child(CONTENT).child(DETAIL) }
+
+priv fn tile_id(choice: petri.patterns.Choice, l: Look) -> ui.Id {
+    let choices = petri.patterns.of(petri.patterns.ALL[choice].category)
+    let place: u64 = 0
+    for i in 0..choices.len() { if choices[i] == choice { place = i } }
+    let row = place / l.tiles(choices.len()).columns
+    ui.key(ROOT).child(CONTENT).child(LIST).child("${ROW} ${row}").child(petri.patterns.ALL[choice].name)
+}
+
+/// Qué pasa al cargar un patrón.
 @derive(Copy)
 priv enum Fit {
     /// Cabe en la malla actual.
@@ -51,141 +125,291 @@ priv enum Fit {
     Never
 }
 
-/// Un patrón, qué pasa al elegirlo y quién recibe entonces el foco.
-@derive(Copy)
-priv struct Tile { choice: petri.patterns.Choice, fit: Fit, focus: ui.Id }
-
-priv fn tile(s: petri.app.Model, i: u64, focus: ui.Id) -> Tile {
-    let choice = petri.patterns.Choice(i)
-    let fit = match s.step_for(choice) {
-        .None => Fit.Never
-        .Some(step) => if step == s.step { Fit.Now } else {
-            let (w, h) = s.area.grid_size(step)
-            Fit.Resizing(w, h)
-        }
-    }
-    Tile { choice, fit: move fit, focus }
+priv fn fit(s: petri.app.Model, choice: petri.patterns.Choice) -> Fit {
+    let .Some(step) = s.step_for(choice) else { return .Never }
+    if step == s.step { return .Now }
+    let (w, h) = s.area.grid_size(step)
+    .Resizing(w, h)
 }
 
 /// `enter` es el mensaje que vuelve al juego y `focus`, el control que recibe allí el foco.
 pub fn draw(s: petri.app.Model, enter: petri.app.Msg, focus: ui.Id, mut v: ui.View<petri.app.Msg>) {
-    let k = petri.widgets.scale(mut v)
-    let room = v.width() - 2.0 * petri.layout.STACK_MARGIN * k
+    let l = look(v.width(), v.height())
+    let load = petri.app.Msg.LoadPattern(s.chosen, focus)
+    let beside = l.page == .Wide
+    let replaced = s.inspecting && !beside
+    let back = petri.app.Msg.CloseDetail(tile_id(s.chosen, l))
     let box = petri.widgets.full_box(mut v)
-    match petri.layout.page_arrangement(v.width(), v.height()) {
-        .Wide => v.col(ROOT, ui.Box { gap: CARD_GAP * k, align: .Center, justify: .Center, ..box }) { mut v =>
-            let w = std.num.min(room, MAX_WIDTH * k)
-            header(enter, w, mut v)
-            tiles(ALL_PATTERNS, CARD_COLUMNS, CARD_GAP * k, w, mut v) { i, w, mut v => card(tile(s, i, focus), w, mut v) }
+    let justify = if beside { ui.Justify.Center } else { ui.Justify.Start }
+    v.col(ROOT, ui.Box { gap: GAP * l.k, align: .Center, justify, ..box }) { mut v =>
+        v.row(HEADER, ui.Box { gap: GAP * l.k, align: .Center, ..ui.Box.fixed(l.w, petri.widgets.control_height(mut v)) }) { mut v =>
+            header(s, l, replaced, back, enter, mut v)
         }
-        .Tall => v.col(ROOT, ui.Box { gap: HEADER_GAP * k, align: .Center, ..box }) { mut v =>
-            let w = std.num.min(room, MAX_LIST_WIDTH * k)
-            header(enter, w, mut v)
-            tiles(ALL_PATTERNS, LIST_COLUMNS, ROW_GAP * k, w, mut v) { i, w, mut v => row(tile(s, i, focus), w, mut v) }
-        }
-        // La cabecera ocupa el hueco que dejan siete patrones en dos columnas.
-        .Short => v.col(ROOT, ui.Box { gap: ROW_GAP * k, justify: .Center, ..box }) { mut v =>
-            tiles(ALL_PATTERNS + 1, SHORT_COLUMNS, ROW_GAP * k, room, mut v) { i, w, mut v =>
-                if i == 0 { header(enter, w, mut v) } else { row(tile(s, i - 1, focus), w, mut v) }
-            }
+        if !replaced && l.page != .Short { tabs(s.category, l.w, mut v) }
+        v.row(CONTENT, ui.Box { gap: COLUMN_GAP * l.k, ..ui.Box.fixed(l.w, if replaced { l.content_h } else { l.list_h }) }) { mut v =>
+            if !replaced { list(s, l, mut v) }
+            if beside { framed_detail(s, l, load, mut v) }
+            if replaced { if l.page == .Short { split_detail(s, l, load, mut v) } else { tall_detail(s, l, load, mut v) } }
         }
     }
+    if beside || replaced { petri.widgets.shortcut('l', load, mut v) }
     petri.widgets.shortcut('g', enter, mut v)
-    v.key(.Escape, .{}, enter)
+    v.key(.Escape, .{}, if replaced { back } else { enter })
 }
 
-priv fn header(enter: petri.app.Msg, w: f32, mut v: ui.View<petri.app.Msg>) {
-    v.row(HEADER, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: petri.widgets.control_height(mut v) }, align: .Center }) { mut v =>
+priv fn header(
+    s: petri.app.Model, l: Look, replaced: bool, back: petri.app.Msg, enter: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
+) {
+    let button = BUTTON_WIDTH * l.k
+    if replaced {
+        let label = petri.widgets.ButtonLabel { shown: "volver", hint: "", name: "Volver a la lista (tecla Escape)" }
+        petri.widgets.raised_button(BACK, label, button, back, mut v)
+        if l.page == .Short { name(s.chosen, mut v) }
+        v.space()
+    } else if l.page == .Short { tabs(s.category, l.w - button - GAP * l.k, mut v) } else {
         petri.widgets.words("título", "PATRONES", TITLE_SIZE, petri.theme.text(), mut v)
         v.space()
-        petri.widgets.raised_button(CLOSE, petri.widgets.ButtonLabel { shown: "Cerrar", hint: "G", name: "Cerrar patrones (tecla G)" }, CLOSE_WIDTH * petri.widgets.scale(mut v), enter, mut v)
+    }
+    let label = petri.widgets.ButtonLabel { shown: "Cerrar", hint: "G", name: "Cerrar patrones (tecla G)" }
+    petri.widgets.raised_button(CLOSE, label, button, enter, mut v)
+}
+
+/// Texto y nombre accesible de la pestaña de `category`.
+priv fn tab_names(category: petri.patterns.Category) -> (str, str) {
+    match category {
+        .Ships => ("NAVES", "Naves")
+        .Oscillators => ("OSCILADORES", "Osciladores")
+        .Guns => ("CAÑONES", "Cañones y crecimiento")
+        .Methuselahs => ("LONGEVOS", "Longevos")
     }
 }
 
-/// Reparte `count` piezas en filas de `columns`; `body` recibe el número de la pieza y su ancho.
-priv fn tiles(
-    count: u64, columns: u64, gap: f32, w: f32, mut v: ui.View<petri.app.Msg>
-    body: |u64, f32, mut ui.View<petri.app.Msg>| -> (),
-) {
-    let each = (w - gap * (columns - 1).to_f32()) / columns.to_f32()
-    for y in 0..(count + columns - 1) / columns {
-        v.row("${TILE} ${y}", ui.Box { w: .Fixed { pt: w }, gap }) { mut v =>
-            for i in y * columns..std.num.min((y + 1) * columns, count) { body(i, each, mut v) }
+/// Cada pestaña ocupa lo que su texto y una parte igual de lo que sobra: a partes iguales, la más larga no cabría.
+priv fn tabs(chosen: petri.patterns.Category, w: f32, mut v: ui.View<petri.app.Msg>) {
+    let gap = GAP * petri.widgets.scale(mut v)
+    let count = petri.patterns.CATEGORIES.len().to_f32()
+    let spare = w - gap * (count - 1.0)
+    for each in petri.patterns.CATEGORIES { spare -= petri.widgets.shown_width(tab_names(each).0, petri.theme.CAPTION_SIZE, mut v) }
+    v.row("pestañas", ui.Box { w: .Fixed { pt: w }, gap }) { mut v =>
+        for each in petri.patterns.CATEGORIES {
+            let (shown, name) = tab_names(each)
+            let width = petri.widgets.shown_width(shown, petri.theme.CAPTION_SIZE, mut v) + spare / count
+            petri.widgets.tab(shown, shown, name, each == chosen, width, .ShowCategory(each), mut v)
         }
     }
 }
 
-priv fn card(t: Tile, w: f32, mut v: ui.View<petri.app.Msg>) {
+/// Qué cabe en las piezas de una lista. Es igual para todas, para que queden alineadas.
+@derive(Copy)
+priv struct TileLook { preview: bool, about: bool, pad: f32, text_w: f32 }
+
+priv fn tile_look(choices: [petri.patterns.Choice], t: Tiles, mut v: ui.View<petri.app.Msg>) -> TileLook {
     let k = petri.widgets.scale(mut v)
-    let inner = w - 2.0 * CARD_PAD * k
-    let box = ui.Box { w: .Fixed { pt: w }, gap: TEXT_GAP * k, pad: ui.Insets.all(CARD_PAD * k) }
-    v.col(petri.patterns.ALL[t.choice].name, tile_box(t, box, mut v)) { mut v =>
-        activate(t, mut v)
-        preview(t, ui.Size.new(inner, CARD_PREVIEW_HEIGHT * k), CARD_CELL * k, mut v)
-        texts(t, mut v)
+    let room = t.w - (2.0 * TILE_PAD + TILE_PREVIEW + GAP) * k
+    let longest: f32 = 0.0
+    for choice in choices {
+        longest = std.num.max(longest, petri.widgets.shown_width(petri.patterns.ALL[choice].name, petri.theme.CONTROL_SIZE, mut v))
+    }
+    let preview = longest <= room
+    let about = preview && room >= MIN_ABOUT_WIDTH * k
+    for choice in choices {
+        let needed = petri.widgets.paragraph_height(about_runs(choice), room, petri.theme.CAPTION_SIZE, mut v)
+        if needed + TILE_NAME_HEIGHT * k > t.h { about = false }
+    }
+    if preview { TileLook { preview, about, pad: TILE_PAD * k, text_w: room } } else {
+        let pad = std.num.min(TILE_PAD * k, (t.w - longest) / 2.0)
+        TileLook { preview, about, pad, text_w: t.w - 2.0 * pad }
     }
 }
 
-priv fn row(t: Tile, w: f32, mut v: ui.View<petri.app.Msg>) {
-    let k = petri.widgets.scale(mut v)
-    let pad = ui.Insets.xy(ROW_PAD * k, 0.0)
-    let box = ui.Box { gap: TEXT_GAP * k, align: .Center, pad, ..ui.Box.fixed(w, petri.widgets.control_height(mut v)) }
-    v.row(petri.patterns.ALL[t.choice].name, tile_box(t, box, mut v)) { mut v =>
-        activate(t, mut v)
-        preview(t, ui.Size.new(ROW_PREVIEW_WIDTH * k, ROW_PREVIEW_HEIGHT * k), ROW_CELL * k, mut v)
-        v.col("textos", ui.Box { w: .Hug }) { mut v => texts(t, mut v) }
-    }
+priv fn about_runs(choice: petri.patterns.Choice) -> Vec<petri.prose.Run> {
+    [petri.prose.plain(petri.patterns.ALL[choice].about.clone())]
 }
 
-priv fn Tile.loads(t: Tile) -> bool { !(t.fit is .Never) }
-
-/// `box` con el aspecto de un botón, o de una caja inerte si el patrón no cabe.
-priv fn tile_box(t: Tile, box: ui.Box, mut v: ui.View<petri.app.Msg>) -> ui.Box {
-    let id = v.scope_id().child(petri.patterns.ALL[t.choice].name)
-    let style = if t.loads() { petri.theme.button(.Raised, id) } else { petri.theme.block(.Raised) }
-    ui.Box { style: v.style(style), ..box }
-}
-
-priv fn activate(t: Tile, mut v: ui.View<petri.app.Msg>) {
-    let pattern = petri.patterns.ALL[t.choice]
-    v.on_click(.LoadPattern(t.choice, t.focus))
-    let effect = if t.fit is .Resizing(_, _) { "${pattern.about}, ${about(t)}" } else { about(t) }
-    v.describe_label("${pattern.name}: ${effect}")
-    if !t.loads() { v.describe(ui.DISABLED, "") }
-}
-
-priv fn about(t: Tile) -> str {
-    let pattern = petri.patterns.ALL[t.choice]
-    match t.fit {
-        .Now => pattern.about.clone()
-        .Resizing(w, h) => "amplía a ${w} × ${h}"
-        .Never => {
-            let columns: u64 = pattern.room.0
-            let rows: u64 = pattern.room.1
-            "no cabe, pide ${columns} × ${rows}"
-        }
-    }
-}
-
-priv fn texts(t: Tile, mut v: ui.View<petri.app.Msg>) {
-    let ink = if t.loads() { petri.theme.text() } else { petri.theme.muted() }
-    petri.widgets.words("nombre", petri.patterns.ALL[t.choice].name, petri.theme.CONTROL_SIZE, ink, mut v)
-    petri.widgets.words("qué hace", about(t), petri.theme.CAPTION_SIZE, petri.theme.muted(), mut v)
-}
-
-/// El patrón tan grande como quepa en `room`, sin pasar de `max_cell` por celda.
-priv fn preview(
-    t: Tile, room: ui.Size, max_cell: f32, mut v: ui.View<petri.app.Msg>,
-) {
-    let g = petri.patterns.ALL[t.choice].cells()
-    let ink = if t.loads() { petri.theme.blood() } else { petri.theme.stain() }
-    let cell = std.num.min(max_cell, std.num.min(room.w / g.w.to_f32(), room.h / g.h.to_f32()))
-    v.col("vista", ui.Box { align: .Center, justify: .Center, ..ui.Box.fixed(room.w, room.h) }) { mut v =>
-        v.canvas("celdas", ui.Size.new(cell * g.w.to_f32(), cell * g.h.to_f32())) { mut c, _ =>
-            for y in 0..g.h {
-                for x in 0..g.w { if g.get(x, y) { petri.cells.block(x, y, cell, ink, mut c) } }
+priv fn list(s: petri.app.Model, l: Look, mut v: ui.View<petri.app.Msg>) {
+    let choices = petri.patterns.of(s.category)
+    let t = l.tiles(choices.len())
+    let shape = tile_look(choices, t, mut v)
+    v.col(LIST, ui.Box { w: .Fixed { pt: l.list_w }, gap: t.gap }) { mut v =>
+        for y in 0..(choices.len() + t.columns - 1) / t.columns {
+            v.row("${ROW} ${y}", ui.Box { gap: t.gap }) { mut v =>
+                for i in y * t.columns..std.num.min((y + 1) * t.columns, choices.len()) {
+                    tile(s, choices[i], l, t, shape, mut v)
+                }
             }
-            if cell >= MIN_RULED_CELL { petri.cells.lines(g, cell, mut c) }
         }
+    }
+}
+
+priv fn tile(s: petri.app.Model, choice: petri.patterns.Choice, l: Look, t: Tiles, shape: TileLook, mut v: ui.View<petri.app.Msg>) {
+    let pattern = petri.patterns.ALL[choice].clone()
+    let beside = l.page == .Wide
+    let chosen = beside && choice == s.chosen
+    let fits = !(fit(s, choice) is .Never)
+    // Con el detalle al lado, el foco se queda en la lista para seguir recorriéndola.
+    let heir = if beside { tile_id(choice, l) } else if fits { load_id(l) } else { ui.key(ROOT).child(HEADER).child(BACK) }
+    let style = v.style(petri.theme.choice(chosen, v.scope_id().child(pattern.name)))
+    let pad = ui.Insets.xy(shape.pad, 0.0)
+    v.row(pattern.name, ui.Box { gap: GAP * l.k, align: .Center, pad, style, ..ui.Box.fixed(t.w, t.h) }) { mut v =>
+        v.on_click(.Inspect(choice, heir))
+        v.describe_label("${pattern.name}: ${pattern.about}")
+        if beside { v.describe(if chosen { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "") }
+        if shape.preview {
+            let side = std.num.min(TILE_PREVIEW * l.k, t.h - shape.pad)
+            preview(choice, fits, ui.Size.new(TILE_PREVIEW * l.k, side), TILE_CELL * l.k, mut v)
+        }
+        v.col("textos", ui.Box { w: .Fixed { pt: shape.text_w } }) { mut v =>
+            v.row("nombre", ui.Box { h: .Fixed { pt: TILE_NAME_HEIGHT * l.k }, align: .Center }) { mut v =>
+                petri.widgets.words("texto", pattern.name, petri.theme.CONTROL_SIZE, petri.theme.text(), mut v)
+            }
+            if shape.about { petri.widgets.paragraph("qué hace", about_runs(choice), shape.text_w, petri.theme.CAPTION_SIZE, mut v) }
+        }
+    }
+}
+
+/// Identidad del botón que carga el patrón del detalle, donde el detalle sustituye a la lista.
+priv fn load_id(l: Look) -> ui.Id {
+    if l.page == .Short { detail_id().child(VIEW).child(LOAD) } else { detail_id().child(LOAD) }
+}
+
+/// Dato de un patrón. `title` está vacío si se entiende sin él.
+priv struct Note { title: str, runs: Vec<petri.prose.Run> }
+
+/// Lo que se cuenta de un patrón. Si `titled`, quién y cómo llevan su propio título.
+priv fn notes(s: petri.app.Model, titled: bool) -> Vec<Note> {
+    let pattern = petri.patterns.ALL[s.chosen].clone()
+    let who = petri.prose.plain(pattern.credit.clone())
+    let story: Vec<petri.prose.Run> = [petri.prose.plain(pattern.story.clone())]
+    let out: Vec<Note> = [Note { title: "", runs: [petri.prose.strong(pattern.about.clone())] }]
+    if titled {
+        out.push(Note { title: "QUIÉN Y CUÁNDO", runs: [move who] })
+        out.push(Note { title: "HISTORIA", runs: move story })
+    } else {
+        out.push(Note { title: "", runs: [petri.prose.strong("quién: "), move who] })
+        out.push(Note { title: "", runs: move story })
+    }
+    out.push(Note { title: "", runs: room_runs(s) })
+    out
+}
+
+/// Columnas y filas que pide un patrón.
+priv fn room(choice: petri.patterns.Choice) -> (u64, u64) {
+    let columns: u64 = petri.patterns.ALL[choice].room.0
+    let rows: u64 = petri.patterns.ALL[choice].room.1
+    (columns, rows)
+}
+
+priv fn room_runs(s: petri.app.Model) -> Vec<petri.prose.Run> {
+    let (columns, rows) = room(s.chosen)
+    let change = match fit(s, s.chosen) {
+        .Now => ""
+        .Resizing(w, h) => ", pasa a ${w} × ${h}"
+        .Never => ", no cabe aquí"
+    }
+    [petri.prose.strong("tablero: "), petri.prose.plain("pide ${columns} × ${rows}${change}")]
+}
+
+/// Alto de los datos, cada uno con `gap` delante.
+priv fn notes_height(notes: [Note], w: f32, size: f32, gap: f32, mut v: ui.View<petri.app.Msg>) -> f32 {
+    let h: f32 = 0.0
+    for note in notes {
+        h += gap + if note.title.is_empty() { petri.widgets.paragraph_height(note.runs, w, size, mut v) } else {
+            petri.widgets.section_height(note.runs, w, mut v)
+        }
+    }
+    h
+}
+
+priv fn draw_notes(notes: [Note], w: f32, size: f32, mut v: ui.View<petri.app.Msg>) {
+    for i in 0..notes.len() {
+        if notes[i].title.is_empty() { petri.widgets.paragraph("dato ${i}", notes[i].runs, w, size, mut v) } else {
+            petri.widgets.section(notes[i].title, notes[i].runs, w, mut v)
+        }
+    }
+}
+
+priv fn name(choice: petri.patterns.Choice, mut v: ui.View<petri.app.Msg>) {
+    v.row("nombre", ui.Box { w: .Hug, h: .Fixed { pt: NAME_HEIGHT * petri.widgets.scale(mut v) }, align: .Center }) { mut v =>
+        petri.widgets.words("texto", petri.patterns.ALL[choice].name, TITLE_SIZE, petri.theme.text(), mut v)
+    }
+}
+
+/// Detalle junto a la lista, en un recuadro.
+priv fn framed_detail(s: petri.app.Model, l: Look, load: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
+    let pad = DETAIL_PAD * l.k
+    let size = ui.Size.new(l.w - l.list_w - COLUMN_GAP * l.k, l.content_h)
+    let box = ui.Box { gap: NOTE_GAP * l.k, pad: ui.Insets.all(pad), style: v.style(petri.theme.frame()), ..ui.Box.fixed(size.w, size.h) }
+    v.col(DETAIL, box) { mut v =>
+        let inner = ui.Size.new(size.w - 2.0 * pad, size.h - 2.0 * pad)
+        stacked_detail(s, notes(s, true), petri.widgets.BODY_SIZE, NOTE_GAP * l.k, inner, load, mut v)
+    }
+}
+
+/// Detalle que ocupa el sitio de la lista.
+priv fn tall_detail(s: petri.app.Model, l: Look, load: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
+    let size = ui.Size.new(l.w, std.num.min(l.content_h, MAX_CONTENT_HEIGHT * l.k))
+    v.col(DETAIL, ui.Box { gap: GAP * l.k, ..ui.Box.fixed(size.w, size.h) }) { mut v =>
+        stacked_detail(s, notes(s, false), petri.theme.CAPTION_SIZE, GAP * l.k, size, load, mut v)
+    }
+}
+
+/// Dibujo, textos y botón, uno sobre otro en `room` y separados `gap`. El dibujo se queda con lo que dejan los demás.
+priv fn stacked_detail(
+    s: petri.app.Model, notes: [Note], size: f32, gap: f32, room: ui.Size, load: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
+) {
+    let k = petri.widgets.scale(mut v)
+    let taken = NAME_HEIGHT * k + 3.0 * gap + petri.widgets.control_height(mut v) + notes_height(notes, room.w, size, gap, mut v)
+    let left = std.num.min(room.h - taken, MAX_PREVIEW * k)
+    if left >= MIN_PREVIEW * k { preview(s.chosen, true, ui.Size.new(room.w, left), DETAIL_CELL * k, mut v) }
+    name(s.chosen, mut v)
+    draw_notes(notes, room.w, size, mut v)
+    v.space()
+    load_button(s, room.w, load, mut v)
+}
+
+/// Dibujo y botón a un lado y textos al otro, para pantallas bajas. El nombre va en la cabecera.
+priv fn split_detail(s: petri.app.Model, l: Look, load: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
+    let side = SIDE_PREVIEW_WIDTH * l.k
+    v.row(DETAIL, ui.Box { gap: COLUMN_GAP * l.k, ..ui.Box.fixed(l.w, l.content_h) }) { mut v =>
+        v.col(VIEW, ui.Box { gap: GAP * l.k, ..ui.Box.fixed(side, l.content_h) }) { mut v =>
+            let h = l.content_h - GAP * l.k - petri.widgets.control_height(mut v)
+            preview(s.chosen, true, ui.Size.new(side, h), DETAIL_CELL * l.k, mut v)
+            load_button(s, side, load, mut v)
+        }
+        let w = std.num.min(l.w - side - COLUMN_GAP * l.k, MAX_NARROW_WIDTH * l.k)
+        v.col("textos", ui.Box { w: .Fixed { pt: w }, gap: GAP / 2.0 * l.k }) { mut v =>
+            draw_notes(notes(s, false), w, petri.theme.CAPTION_SIZE, mut v)
+        }
+    }
+}
+
+priv fn load_button(s: petri.app.Model, w: f32, load: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
+    let (columns, rows) = room(s.chosen)
+    let name = petri.patterns.ALL[s.chosen].name.clone()
+    match fit(s, s.chosen) {
+        .Now => load_stamp("Cargar ${name} (tecla L)", w, load, mut v)
+        .Resizing(to_w, to_h) => load_stamp("Cargar ${name}, pasa a ${to_w} por ${to_h} (tecla L)", w, load, mut v)
+        .Never => petri.widgets.raised_button(LOAD, petri.widgets.ButtonLabel {
+            shown: "no cabe", hint: "", name: "No cabe, pide ${columns} por ${rows}", enabled: false
+        }, w, load, mut v)
+    }
+}
+
+priv fn load_stamp(move name: str, w: f32, load: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
+    petri.widgets.named_stamp(LOAD, petri.widgets.ButtonLabel { shown: "Cargar", hint: "L", name: move name }, w, load, mut v)
+}
+
+/// El patrón tan grande como quepa en `room`, sin pasar de `max_cell` por celda. Apagado si no es `vivid`.
+priv fn preview(choice: petri.patterns.Choice, vivid: bool, room: ui.Size, max_cell: f32, mut v: ui.View<petri.app.Msg>) {
+    let g = petri.patterns.ALL[choice].cells()
+    let ink = if vivid { petri.theme.blood() } else { petri.theme.stain() }
+    let cell = std.num.min(max_cell, std.num.min(room.w / g.w.to_f32(), room.h / g.h.to_f32()))
+    let size = ui.Size.new(cell * g.w.to_f32(), cell * g.h.to_f32())
+    v.col("dibujo", ui.Box { align: .Center, justify: .Center, ..ui.Box.fixed(room.w, room.h) }) { mut v =>
+        v.stack("malla", ui.Box.fixed(size.w, size.h)) { mut v =>
+            v.canvas("celdas", size) { mut c, _ => petri.cells.drawing(g, cell, ink, mut c) }
+            if cell >= MIN_RULED_CELL { v.canvas("líneas", size) { mut c, _ => petri.cells.lines(g, cell, mut c) } }
+        }
+        v.decorative()
     }
 }

@@ -12,6 +12,10 @@ pub enum Tone {
 
 pub struct Run { pub text: str, pub tone: Tone = .Plain }
 
+pub fn plain(move text: str) -> Run { Run { text: move text } }
+pub fn strong(move text: str) -> Run { Run { text: move text, tone: .Key } }
+pub fn stamp(move text: str) -> Run { Run { text: move text, tone: .Stamp } }
+
 /// Tramo de una línea que empieza en la columna `column`.
 pub struct Span { pub column: u64, pub text: str, pub tone: Tone }
 

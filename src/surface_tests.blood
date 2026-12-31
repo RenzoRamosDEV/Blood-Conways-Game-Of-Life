@@ -119,36 +119,71 @@ priv fn characters(bytes: [u8]) -> u64 {
     n
 }
 
-test "every text uses the shipped letter, has room for it and stays inside the surface, clear of the links" {
+/// Lo que se ve en una superficie.
+@derive(Copy)
+priv struct Shown { screen: petri.app.Screen, page: petri.app.Page = .About, category: petri.patterns.Category = .Ships, chosen: Option<petri.patterns.Choice> = .None }
+
+/// Toda pantalla, con cada página de la presentación y cada lista y detalle de la galería.
+priv fn everything() -> Vec<Shown> {
+    let out: Vec<Shown> = [Shown { screen: .Game }]
+    for reopened in [false, true] { for page in petri.app.PAGES { out.push(Shown { screen: .Intro { reopened }, page }) } }
+    for category in petri.patterns.CATEGORIES {
+        out.push(Shown { screen: .Gallery, category })
+        for choice in petri.patterns.of(category) { out.push(Shown { screen: .Gallery, category, chosen: .Some(choice) }) }
+    }
+    out
+}
+
+/// Si todos los textos de `s` usan la letra que se envía, caben en su caja, y no se salen ni pisan otros textos o
+/// los enlaces.
+priv fn texts_fit(s: State, width: f32, height: f32) -> bool {
+    let links = petri.layout.links(width, height)
+    let bytes: Vec<u8> = Vec.filled(MAX_TEXT, 0)
+    if s.surface.copy_text(mut bytes) > MAX_TEXT { return false }
+    let seen: Vec<[f32; 4]> = []
+    for run in s.surface.runs {
+        let r = std.simd.f32x4.to_array(run.rect)
+        let at = run.byte_off.to_u64()
+        let needed = characters(bytes[at..at + run.byte_len.to_u64()]).to_f32() * run.size_pt() * 0.6
+        if run.face != ui.FACE_MONO || r[2] + 0.01 < needed { return false }
+        if r[1] + r[3] > links.y && r[0] < links.x + links.w { return false }
+        if r[0] < 0.0 || r[1] < 0.0 || r[0] + r[2] > width || r[1] + r[3] > height { return false }
+        for q in seen { if collide(r, q) { return false } }
+        seen.push(r)
+    }
+    true
+}
+
+priv const MAX_TEXT: u64 = 8192
+
+/// Si dos cajas se pisan más de lo que se rozan dos líneas vecinas al redondear.
+priv fn collide(a: [f32; 4], b: [f32; 4]) -> bool {
+    a[0] + 1.0 < b[0] + b[2] && b[0] + 1.0 < a[0] + a[2] && a[1] + 1.0 < b[1] + b[3] && b[1] + 1.0 < a[1] + a[3]
+}
+
+test "every text uses the shipped letter, has room for it and stays inside the surface, clear of the rest and the links" {
+    let wrong = ""
     for (width, height) in [
-        (1280.0f32, 800.0f32), (980.0, 692.0), (979.0, 700.0), (615.0, 614.0), (540.0, 600.0), (540.0, 300.0), (320.0, 480.0)
-        (360.0, 740.0), (430.0, 932.0), (844.0, 390.0), (768.0, 1024.0), (1024.0, 768.0), (1920.0, 1080.0), (2560.0, 1440.0)
+        (1280.0f32, 800.0f32), (980.0, 692.0), (979.0, 700.0), (615.0, 614.0), (540.0, 600.0), (540.0, 460.0), (540.0, 300.0)
+        (320.0, 480.0), (360.0, 740.0), (430.0, 932.0), (844.0, 390.0), (768.0, 1024.0), (1024.0, 768.0), (1920.0, 1080.0)
+        (2560.0, 1440.0)
     ] {
-        for screen in [petri.app.Screen.Game, .Intro { reopened: false }, .Intro { reopened: true }, .Gallery] {
-            for page in petri.app.PAGES {
-                let handle = open_surface(width, height, false)
-                let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
-                s.model.screen = screen
-                s.model.page = page
-                std.hot.box_put<State>(handle, move s)
-                let header: [u32; 32] = [0; 32]
-                assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
-                let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
-                let links = petri.layout.links(width, height)
-                let bytes: Vec<u8> = Vec.filled(4096, 0)
-                assert s.surface.copy_text(mut bytes) <= 4096
-                for run in s.surface.runs {
-                    let r = std.simd.f32x4.to_array(run.rect)
-                    let at = run.byte_off.to_u64()
-                    let needed = characters(bytes[at..at + run.byte_len.to_u64()]).to_f32() * run.size_pt() * 0.6
-                    assert run.face == ui.FACE_MONO
-                    assert r[1] + r[3] <= links.y || r[0] >= links.x + links.w
-                    assert r[2] + 0.01 >= needed
-                    assert r[0] >= 0.0 && r[1] >= 0.0 && r[0] + r[2] <= width && r[1] + r[3] <= height
-                }
-                std.hot.box_put<State>(handle, move s)
-                assert close_surface(handle)
-            }
+        for shown in everything() {
+            let handle = open_surface(width, height, false)
+            let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
+            s.model.screen = shown.screen
+            s.model.page = shown.page
+            s.model.category = shown.category
+            s.model.chosen = shown.chosen ?? petri.patterns.of(shown.category)[0]
+            s.model.inspecting = shown.chosen is .Some(_)
+            std.hot.box_put<State>(handle, move s)
+            let header: [u32; 32] = [0; 32]
+            assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
+            let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
+            if !texts_fit(s, width, height) { wrong.push("${width}x${height} ${s.model.screen} ${petri.patterns.ALL[s.model.chosen].name}, ") }
+            std.hot.box_put<State>(handle, move s)
+            assert close_surface(handle)
         }
     }
+    assert wrong == ""
 }

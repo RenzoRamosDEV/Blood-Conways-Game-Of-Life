@@ -23,14 +23,15 @@ Con − y + eliges cuántas celdas hay, desde 8 por lado hasta 200 columnas por 
 | G | Abrir o cerrar la galería de patrones |
 | I | Abrir la presentación |
 | E, en la presentación | Empezar o volver al juego |
-| Escape | Volver al juego |
+| L, en la galería | Cargar el patrón elegido |
+| Escape | Volver un nivel |
 | Z / X | Más lento / más rápido (2, 5, 10, 20 o 30 generaciones por segundo) |
 | V / B | Menos / más celdas |
 | W A S D | Mover el cursor |
 | E | Cambiar la celda del cursor |
 | Tab, Enter, Espacio | Recorrer y activar los controles; en la malla, cambian la celda del cursor |
 
-La galería ofrece siete patrones clásicos: planeador, nave ligera, púlsar, pentadecatlón, r-pentominó, bellota y cañón de Gosper. Elegir uno vacía la malla y lo deja centrado y en pausa. Si uno necesita más celdas, la malla cambia sola a un tamaño en el que cabe.
+La galería tiene 27 patrones en cuatro pestañas: naves, osciladores, cañones y longevos. Al elegir uno ves su dibujo, qué hace, quién lo encontró y cuándo, y su historia. Cargarlo vacía la malla y lo deja centrado y en pausa. Si necesita más celdas, la malla cambia sola a un tamaño en el que cabe; el más grande, Sir Robin, no cabe en un móvil. Los datos salen de [Life Lexicon](https://conwaylife.com/ref/lexicon/lex.htm) y de Wikipedia.
 
 Junto al contador de generaciones está la población: cuántas celdas vivas hay. Las manchas oscuras son las que acaban de morir.
 

@@ -435,7 +435,7 @@ test "loading a pattern centres it on a clean grid, at zero and paused" {
     let _ = on(mut s, .TogglePlay, .new())
     let _ = on(mut s, .Tick(s.epoch), .new())
     let _ = on(mut s, .OpenGallery(FOCUS), .new())
-    let pulsar = petri.patterns.Choice(2)
+    let pulsar = petri.patterns.Choice(13)
     let cmds = on(mut s, .LoadPattern(pulsar, FOCUS), .new())
     assert s.screen == .Game && !s.running && s.generation == 0
     assert s.grid == petri.patterns.ALL[pulsar].centred(20, 20)
@@ -447,7 +447,7 @@ test "a pattern that does not fit changes nothing" {
     let s = Model.new(15, 15, false)
     s.screen = .Gallery
     let grid = s.grid.clone()
-    let _ = on(mut s, .LoadPattern(petri.patterns.Choice(2), FOCUS), .new())
+    let _ = on(mut s, .LoadPattern(petri.patterns.Choice(13), FOCUS), .new())
     assert s.screen == .Gallery && s.grid == grid
 }
 
@@ -507,7 +507,7 @@ test "changing size ends the stroke in progress" {
 
 test "a pattern that needs more cells switches to the first size where it fits" {
     let s = Model.open(320.0, 480.0, false)
-    let gun = petri.patterns.Choice(6)
+    let gun = petri.patterns.Choice(20)
     assert !petri.patterns.ALL[gun].fits(s.grid.w, s.grid.h)
     let .Some(step) = s.step_for(gun) else { assert false; return }
     let _ = on(mut s, .LoadPattern(gun, FOCUS), .new())
@@ -525,4 +525,32 @@ test "the suggestion is the showiest pattern that some size can hold" {
     for (width, height, name) in suggested {
         assert petri.patterns.ALL[Model.open(width, height, false).suggestion()].name == name
     }
+}
+
+test "choosing a category shows it from its first pattern" {
+    let s = Model.new(20, 20, false)
+    let _ = on(mut s, .ShowCategory(.Guns), .new())
+    assert s.category == .Guns && s.chosen == petri.patterns.of(.Guns)[0]
+}
+
+test "the detail opens on a pattern and closes back to the list, moving the focus" {
+    let s = Model.new(20, 20, false)
+    s.focused = true
+    let pulsar = petri.patterns.Choice(13)
+    let _ = on(mut s, .OpenGallery(FOCUS), .new())
+    let cmds = on(mut s, .Inspect(pulsar, FOCUS), .new())
+    assert s.chosen == pulsar && s.inspecting
+    assert cmds.pop() is .Some(.Focus { key }) && key == FOCUS
+    let cmds = on(mut s, .CloseDetail(FOCUS), .new())
+    assert s.chosen == pulsar && !s.inspecting && s.screen == .Gallery
+    assert cmds.pop() is .Some(.Focus { key }) && key == FOCUS
+}
+
+test "reopening the gallery starts at the list, in the category it was left" {
+    let s = Model.new(20, 20, false)
+    let _ = on(mut s, .ShowCategory(.Oscillators), .new())
+    let _ = on(mut s, .Inspect(petri.patterns.Choice(13), FOCUS), .new())
+    let _ = on(mut s, .EnterGame(FOCUS), .new())
+    let _ = on(mut s, .OpenGallery(FOCUS), .new())
+    assert s.category == .Oscillators && !s.inspecting
 }

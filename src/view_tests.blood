@@ -470,7 +470,8 @@ test "names and keys stay inside their button, clear of its torn edge" {
 }
 
 /// El ancho mínimo de la galería baja, a dos columnas, es el del panel: por debajo la página da más alto.
-priv const GALLERY_SCREENS: [(f32, f32); 10] = [
+priv const GALLERY_SCREENS: [(f32, f32); 12] = [
+    (540.0, 460.0), (1280.0, 459.0),
     (768.0, 1024.0), (1920.0, 1080.0), (2560.0, 1440.0), (844.0, 390.0), (1280.0, 800.0), (980.0, 692.0), (979.0, 700.0), (540.0, 300.0), (320.0, 480.0), (390.0, 760.0),
 ]
 priv const INTRO_SCREENS: [(f32, f32); 11] = [
@@ -593,56 +594,124 @@ priv fn all_controls(s: Stage) -> Vec<Control> {
     out
 }
 
-test "the gallery offers every pattern that fits, and a way back" {
+priv const CLOSE_NAME: str = "Cerrar patrones (tecla G)"
+priv const BACK_NAME: str = "Volver a la lista (tecla Escape)"
+priv const CATEGORY_NAMES: [str; 4] = ["Naves", "Osciladores", "Cañones y crecimiento", "Longevos"]
+
+/// Galería abierta en `category`, con el detalle de `chosen` si lo hay.
+priv fn gallery_at(width: f32, height: f32, category: petri.patterns.Category, chosen: Option<petri.patterns.Choice>) -> Stage {
+    let model = model_for(width, height)
+    model.screen = .Gallery
+    model.category = category
+    model.chosen = chosen ?? petri.patterns.of(category)[0]
+    model.inspecting = chosen is .Some(_)
+    open(width, height, move model)
+}
+
+priv fn tile_names(category: petri.patterns.Category) -> Vec<str> {
+    let out: Vec<str> = []
+    for choice in petri.patterns.of(category) {
+        let pattern = petri.patterns.ALL[choice].clone()
+        out.push("${pattern.name}: ${pattern.about}")
+    }
+    out
+}
+
+test "a wide gallery shows the list of a category and the detail of one pattern" {
     let s = gallery_stage(1280.0, 800.0)
-    assert names_in_tab_order(mut s) == [
-        "Cerrar patrones (tecla G)", "planeador: viaja en diagonal", "nave ligera: cruza en horizontal"
-        "púlsar: late cada 3 pasos", "pentadecatlón: late cada 15 pasos", "r-pentominó: cinco celdas, mucho caos"
-        "bellota: siete celdas, más caos", "cañón de gosper: dispara cada 30 pasos"
-    ]
+    let expected = joined([[CLOSE_NAME][..], CATEGORY_NAMES[..], tile_names(.Ships)[..], ["Cargar planeador (tecla L)"][..]])
+    assert names_in_tab_order(mut s) == expected
+    click(mut s, "Longevos")
+    click(mut s, "conejos: sin límites, tarda 17331 pasos")
+    // El recorrido sigue desde el patrón que se acaba de elegir.
+    let expected = joined([["Cargar conejos (tecla L)", CLOSE_NAME][..], CATEGORY_NAMES[..], tile_names(.Methuselahs)[..]])
+    assert names_in_tab_order(mut s) == expected
+    assert shows(s, "andrew trevorrow, 1986")
+    let chosen: Vec<str> = []
+    for control in all_controls(s) { if control.flags & ui.SELECTED != 0 { chosen.push(control.name.clone()) } }
+    assert chosen == ["Longevos", "conejos: sin límites, tarda 17331 pasos"]
+}
+
+test "elsewhere the detail replaces the list, and Escape goes back one level" {
+    for (width, height) in [(320.0f32, 480.0f32), (390.0, 844.0), (844.0, 390.0)] {
+        let s = gallery_stage(width, height)
+        s.model.focused = true
+        let expected = if width < height {
+            joined([[CLOSE_NAME][..], CATEGORY_NAMES[..], tile_names(.Ships)[..]])
+        } else { joined([CATEGORY_NAMES[..], [CLOSE_NAME][..], tile_names(.Ships)[..]]) }
+        assert names_in_tab_order(mut s) == expected
+        click(mut s, "dardo: 1 celda hacia arriba cada 3 pasos")
+        assert control(s, s.scene.focused()).name == "Cargar dardo (tecla L)"
+        assert names_in_tab_order(mut s) == [BACK_NAME, CLOSE_NAME, "Cargar dardo (tecla L)"]
+        s.model.focused = true
+        press(mut s, .Escape, .{})
+        assert s.model.screen == .Gallery
+        assert control(s, s.scene.focused()).name == "dardo: 1 celda hacia arriba cada 3 pasos"
+        press(mut s, .Escape, .{})
+        assert s.model.screen == .Game
+        press_letter(mut s, 'g')
+        click(mut s, "dardo: 1 celda hacia arriba cada 3 pasos")
+        click(mut s, BACK_NAME)
+        assert s.model.screen == .Gallery && !s.model.inspecting
+        click(mut s, "dardo: 1 celda hacia arriba cada 3 pasos")
+        press_letter(mut s, 'g')
+        assert s.model.screen == .Game
+    }
 }
 
 test "a pattern that needs more cells says which grid it switches to" {
-    let s = gallery_stage(320.0, 480.0)
-    let names = names_in_tab_order(mut s)
-    assert names[3] == "púlsar: late cada 3 pasos, amplía a 24 × 16"
-    assert names[7] == "cañón de gosper: dispara cada 30 pasos, amplía a 49 × 32"
-    click(mut s, names[7])
+    let s = gallery_at(320.0, 480.0, .Guns, .Some(petri.patterns.Choice(20)))
+    assert shows(s, "pide 38 × 25, pasa a 49 × 32")
+    click(mut s, "Cargar cañón de gosper, pasa a 49 por 32 (tecla L)")
     assert s.model.screen == .Game && s.model.grid.w == 49 && s.model.grid.h == 32
 }
 
-test "a pattern that does not fit with any size is disabled and says what it needs" {
-    let s = gallery_stage(150.0, 420.0)
-    let disabled: Vec<str> = []
-    for control in all_controls(s) {
-        if control.flags & ui.DISABLED != 0 { disabled.push(control.name.clone()) }
-    }
-    assert disabled == ["cañón de gosper: no cabe, pide 40 × 26"]
-    for name in names_in_tab_order(mut s) { assert !name.contains("no cabe") }
-}
-
-test "every gallery control is at least 44 on each side and inside the surface, without overlaps" {
-    for (width, height) in GALLERY_SCREENS {
-        let s = gallery_stage(width, height)
-        let controls = all_controls(s)
-        assert controls.len() == 8
-        for i in 0..8u64 {
-            let r = controls[i].at
-            assert r.h >= 44.0 && r.w >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
-            for j in 0..i { assert !overlaps(r, controls[j].at) }
-            assert !overlaps(r, links_rect(width, height))
-        }
-        for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
-    }
-}
-
-test "a click loads the pattern, unless it does not fit" {
-    let s = gallery_stage(150.0, 420.0)
+test "a pattern that does not fit with any size cannot be loaded and says what it needs" {
+    let s = gallery_at(320.0, 480.0, .Ships, .Some(petri.patterns.Choice(8)))
     let before = s.model.grid.clone()
-    click(mut s, "cañón de gosper: no cabe, pide 40 × 26")
+    let disabled: Vec<str> = []
+    for control in all_controls(s) { if control.flags & ui.DISABLED != 0 { disabled.push(control.name.clone()) } }
+    assert disabled == ["No cabe, pide 31 por 79"] && shows(s, "pide 31 × 79, no cabe aquí")
+    click(mut s, "No cabe, pide 31 por 79")
+    press_letter(mut s, 'l')
     assert s.model.screen == .Gallery && s.model.grid == before
-    click(mut s, "planeador: viaja en diagonal")
-    assert s.model.screen == .Game && s.model.grid == petri.patterns.ALL[0].centred(before.w, before.h)
+    let list = gallery_at(320.0, 480.0, .Ships, .None)
+    list.model.focused = true
+    click(mut list, "sir robin: salta como un caballo cada 6 pasos")
+    assert control(list, list.scene.focused()).name == BACK_NAME
+}
+
+/// Si todos los controles se pueden tocar, sin salirse, solaparse ni tapar los enlaces.
+priv fn well_placed(s: Stage) -> bool {
+    let vp = s.scene.vp()
+    let controls = all_controls(s)
+    for i in 0..controls.len() {
+        let r = controls[i].at
+        if r.h < 44.0 || r.w < 44.0 || r.x < 0.0 || r.y < 0.0 || r.x + r.w > vp.w || r.y + r.h > vp.h { return false }
+        if overlaps(r, links_rect(vp.w, vp.h)) { return false }
+        for j in 0..i { if overlaps(r, controls[j].at) { return false } }
+    }
+    for canvas in s.scene.slab.v.decl.canvases { if canvas.dropped != 0 { return false } }
+    true
+}
+
+test "every list and every detail of the gallery fits, with its controls at least 44 on each side" {
+    for (width, height) in GALLERY_SCREENS {
+        for category in petri.patterns.CATEGORIES {
+            assert well_placed(gallery_at(width, height, category, .None))
+            for choice in petri.patterns.of(category) {
+                assert well_placed(gallery_at(width, height, category, .Some(choice)))
+            }
+        }
+    }
+}
+
+test "L loads the pattern of the detail" {
+    let s = gallery_stage(1280.0, 800.0)
+    let (w, h) = (s.model.grid.w, s.model.grid.h)
+    click(mut s, "dardo: 1 celda hacia arriba cada 3 pasos")
+    press_letter(mut s, 'l')
+    assert s.model.screen == .Game && s.model.grid == petri.patterns.ALL[3].centred(w, h)
 }
 
 priv fn click(mut s: Stage, name: str) {
@@ -676,7 +745,7 @@ test "opening and closing the gallery moves the focus" {
         let s = stage(width, height)
         s.model.focused = true
         press_letter(mut s, 'g')
-        assert control(s, s.scene.focused()).name == "Cerrar patrones (tecla G)"
+        assert control(s, s.scene.focused()).name == CLOSE_NAME
         press_letter(mut s, 'g')
         assert control(s, s.scene.focused()).name == "Reproducir (tecla P)"
     }

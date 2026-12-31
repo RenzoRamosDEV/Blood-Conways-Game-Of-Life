@@ -1,0 +1,471 @@
+namespace petri.patterns
+
+pub const ALL: [Pattern; 27] = [
+    Pattern {
+        category: .Ships, name: "planeador", about: "1 celda en diagonal cada 4 pasos"
+        credit: "richard guy, hacia 1970"
+        story: "salió mientras el grupo de conway seguía al r-pentominó. es la nave más pequeña y la más común."
+        room: (petri.grid.Dim(5), petri.grid.Dim(5))
+        drawing: """
+.#.
+..#
+###
+"""
+    }
+    Pattern {
+        category: .Ships, name: "nave ligera", about: "2 celdas a la izquierda cada 4 pasos"
+        credit: "john conway, 1970"
+        story: "se formó ella sola a partir de una sopa de celdas al azar."
+        room: (petri.grid.Dim(7), petri.grid.Dim(6))
+        drawing: """
+.#..#
+#....
+#...#
+####.
+"""
+    }
+    Pattern {
+        category: .Ships, name: "nave pesada", about: "2 celdas a la izquierda cada 4 pasos"
+        credit: "john conway, 1970"
+        story: "conway la sacó modificando la nave ligera."
+        room: (petri.grid.Dim(9), petri.grid.Dim(7))
+        drawing: """
+...##..
+.#....#
+#......
+#.....#
+######.
+"""
+    }
+    Pattern {
+        category: .Ships, name: "dardo", about: "1 celda hacia arriba cada 3 pasos"
+        credit: "david bell, 1992"
+        story: "repite su forma cada 3 pasos: un tercio de la velocidad máxima posible."
+        room: (petri.grid.Dim(16), petri.grid.Dim(12))
+        drawing: """
+.......#.......
+......#.#......
+.....#...#.....
+......###......
+...............
+....##...##....
+..#...#.#...#..
+.##...#.#...##.
+#.....#.#.....#
+.#.##.#.#.##.#.
+"""
+    }
+    Pattern {
+        category: .Ships, name: "araña", about: "1 celda hacia arriba cada 5 pasos"
+        credit: "david bell, 1997"
+        story: "es la nave más pequeña que se conoce a esa velocidad."
+        room: (petri.grid.Dim(32), petri.grid.Dim(10))
+        drawing: """
+......#...###.....###...#......
+...##.#####.##...##.#####.##...
+.#.##.#.....#.#.#.#.....#.##.#.
+#...#.#...#####.#####...#.#...#
+....###.....##...##.....###....
+.#..#.###.............###.#..#.
+...#.......................#...
+"""
+    }
+    Pattern {
+        category: .Ships, name: "weekender", about: "2 celdas hacia arriba cada 7 pasos"
+        credit: "david eppstein, 2000"
+        story: "casi todas las naves conocidas a esa velocidad se forman con ella."
+        room: (petri.grid.Dim(19), petri.grid.Dim(12))
+        drawing: """
+.#............#.
+.#............#.
+#.#..........#.#
+.#............#.
+.#............#.
+..#...####...#..
+......####......
+..####....####..
+................
+....#......#....
+.....##..##.....
+"""
+    }
+    Pattern {
+        category: .Ships, name: "loafer", about: "1 celda a la izquierda cada 7 pasos"
+        credit: "josh ball, 2013"
+        story: "un día después ya se sabía fabricarla haciendo chocar 8 planeadores."
+        room: (petri.grid.Dim(11), petri.grid.Dim(12))
+        drawing: """
+.##..#.##
+#..#..##.
+.#.#.....
+..#......
+........#
+......###
+.....#...
+......#..
+.......##
+"""
+    }
+    Pattern {
+        category: .Ships, name: "copperhead", about: "1 celda hacia arriba cada 10 pasos"
+        credit: "zdr, usuario del foro conwaylife, 2016"
+        story: "la encontró con un programa de búsqueda sencillo."
+        room: (petri.grid.Dim(11), petri.grid.Dim(15))
+        drawing: """
+.####.
+......
+.#..#.
+#.##.#
+#....#
+......
+#....#
+##..##
+######
+.#..#.
+..##..
+..##..
+"""
+    }
+    Pattern {
+        category: .Ships, name: "sir robin", about: "salta como un caballo cada 6 pasos"
+        credit: "adam p. goucher, 2018"
+        story: "partió de un trozo hallado por tomas rokicki. fue la primera nave elemental que avanza 2 y 1."
+        room: (petri.grid.Dim(31), petri.grid.Dim(79))
+        drawing: """
+....##.........................
+....#..#.......................
+....#...#......................
+......###......................
+..##......####.................
+..#.##....####.................
+.#....#......###...............
+..####....##...#...............
+#.........##...................
+.#...#.........................
+......###..##..#...............
+..##.......#....#..............
+.............#.##..............
+..........##......#............
+...........##.###.#............
+..........##...#..#............
+..........#.#..##..............
+..........#..#.#.#.............
+..........###......#...........
+...........#.#.#...#...........
+..............##.#.#...........
+...........#......###..........
+...............................
+...........#.........#.........
+...........#...#......#........
+............#.....#####........
+............###................
+................##.............
+.............###..#............
+...........#.###.#.............
+..........#...#..#.............
+...........#....##.###.........
+.............####.#....##......
+.............#.####....##......
+...................#...........
+....................#..##......
+....................##.........
+.....................#####.....
+.........................##....
+...................###......#..
+....................#.#...#.#..
+...................#...#...#...
+...................#...##......
+..................#......#.###.
+...................##...#...##.
+....................####..#..#.
+......................##...#...
+.....................#.........
+.....................##.#......
+....................#..........
+...................#####.......
+...................#....#......
+..................###.###......
+..................#.#####......
+..................#............
+....................#..........
+................#....####......
+....................####.##....
+.................###....#......
+........................#.#....
+............................#..
+........................#..##..
+.........................###...
+......................##.......
+.....................###.....#.
+........................##..#.#
+.....................#..###.#.#
+......................##.#..#..
+........................#.#..##
+..........................##...
+......................###....#.
+......................###....#.
+.......................##...###
+........................##.##..
+.........................##....
+.........................#.....
+...............................
+........................##.....
+..........................#....
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "parpadeador", about: "late cada 2 pasos"
+        credit: "john conway, marzo de 1970"
+        story: "es el oscilador más pequeño y el más común."
+        room: (petri.grid.Dim(4), petri.grid.Dim(4))
+        drawing: """
+###
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "sapo", about: "late cada 2 pasos"
+        credit: "simon norton, mayo de 1970"
+        story: "es el segundo oscilador más común, muy por detrás del parpadeador."
+        room: (petri.grid.Dim(5), petri.grid.Dim(5))
+        drawing: """
+.###
+###.
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "faro", about: "late cada 2 pasos"
+        credit: "john conway, marzo de 1970"
+        story: "dos bloques que se tocan por una esquina. es el tercer oscilador más común."
+        room: (petri.grid.Dim(6), petri.grid.Dim(6))
+        drawing: """
+##..
+#...
+...#
+..##
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "reloj", about: "late cada 2 pasos"
+        credit: "simon norton, mayo de 1970"
+        story: "sale solo pocas veces, aunque es muy pequeño."
+        room: (petri.grid.Dim(5), petri.grid.Dim(5))
+        drawing: """
+..#.
+#.#.
+.#.#
+.#..
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "púlsar", about: "late cada 3 pasos"
+        credit: "john conway, 1970"
+        story: "apareció muy pronto. es, con diferencia, el más común de los que laten cada más de 2 pasos."
+        room: (petri.grid.Dim(16), petri.grid.Dim(16))
+        drawing: """
+..###...###..
+.............
+#....#.#....#
+#....#.#....#
+#....#.#....#
+..###...###..
+.............
+..###...###..
+#....#.#....#
+#....#.#....#
+#....#.#....#
+.............
+..###...###..
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "pentadecatlón", about: "late cada 15 pasos"
+        credit: "john conway, 1970"
+        story: "conway probaba filas cortas de celdas: la de 10 acaba siendo este oscilador."
+        room: (petri.grid.Dim(17), petri.grid.Dim(10))
+        drawing: """
+..#....#..
+##.####.##
+..#....#..
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "figura ocho", about: "late cada 8 pasos"
+        credit: "simon norton, 1970"
+        story: "son dos cuadrados de 3 × 3 que se tocan por una esquina."
+        room: (petri.grid.Dim(10), petri.grid.Dim(10))
+        drawing: """
+###...
+###...
+###...
+...###
+...###
+...###
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "galaxia de kok", about: "late cada 8 pasos"
+        credit: "jan kok, 1971"
+        story: "es el icono de golly, un programa para explorar el juego de la vida."
+        room: (petri.grid.Dim(14), petri.grid.Dim(14))
+        drawing: """
+######.##
+######.##
+.......##
+##.....##
+##.....##
+##.....##
+##.......
+##.######
+##.######
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "volteador", about: "late cada 14 pasos"
+        credit: "george collins, 1970"
+        story: "es el oscilador más pequeño que se conoce con ese ritmo."
+        room: (petri.grid.Dim(10), petri.grid.Dim(8))
+        drawing: """
+.#.....#.
+#.#...#.#
+#..#.#..#
+..#...#..
+..##.##..
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "octágono", about: "late cada 5 pasos"
+        credit: "sol goodman y arthur taber, 1971"
+        story: "lo encontraron cada uno por su cuenta. fue el primero conocido que late cada 5."
+        room: (petri.grid.Dim(9), petri.grid.Dim(9))
+        drawing: """
+...##...
+..#..#..
+.#....#.
+#......#
+#......#
+.#....#.
+..#..#..
+...##...
+"""
+    }
+    Pattern {
+        category: .Oscillators, name: "abeja reina", about: "va y viene cada 30 pasos"
+        credit: "bill gosper, 1970"
+        story: "es la base del cañón de gosper, que llegó ese mismo año."
+        room: (petri.grid.Dim(22), petri.grid.Dim(9))
+        drawing: """
+.........#............
+.......#.#............
+......#.#.............
+##...#..#.............
+##....#.#.............
+.......#.#........##..
+.........#........#.#.
+....................#.
+....................##
+"""
+    }
+    Pattern {
+        category: .Guns, name: "cañón de gosper", about: "dispara cada 30 pasos"
+        credit: "bill gosper y un equipo del mit, noviembre de 1970"
+        story: "fue el primer patrón que crece sin fin, y ganó los 50 dólares que ofrecía conway."
+        room: (petri.grid.Dim(38), petri.grid.Dim(25))
+        drawing: """
+........................#...........
+......................#.#...........
+............##......##............##
+...........#...#....##............##
+##........#.....#...##..............
+##........#...#.##....#.#...........
+..........#.....#.......#...........
+...........#...#....................
+............##......................
+"""
+    }
+    Pattern {
+        category: .Guns, name: "cañón de simkin", about: "dispara cada 120 pasos"
+        credit: "michael simkin, 2015"
+        story: "es uno de los cañones con menos celdas que se conocen."
+        room: (petri.grid.Dim(51), petri.grid.Dim(26))
+        drawing: """
+##.....##........................
+##.....##........................
+.................................
+....##...........................
+....##...........................
+.................................
+.................................
+.................................
+.................................
+......................##.##......
+.....................#.....#.....
+.....................#......#..##
+.....................###...#...##
+..........................#......
+.................................
+.................................
+.................................
+.................................
+........................#.##.....
+........................##.#.....
+"""
+    }
+    Pattern {
+        category: .Guns, name: "crecimiento infinito", about: "sin límites, crecería para siempre"
+        credit: "paul callahan, 1997"
+        story: "diez celdas es el mínimo posible: lo demostraron gotts y callahan."
+        room: (petri.grid.Dim(8), petri.grid.Dim(6))
+        drawing: """
+......#.
+....#.##
+....#.#.
+....#...
+..#.....
+#.#.....
+"""
+    }
+    Pattern {
+        category: .Methuselahs, name: "r-pentominó", about: "sin límites, tarda 1103 pasos"
+        credit: "john conway y su grupo"
+        story: "fue de los primeros que siguieron: cinco celdas que no se calman hasta el paso 1103."
+        room: (petri.grid.Dim(3), petri.grid.Dim(3))
+        drawing: """
+.##
+##.
+.#.
+"""
+    }
+    Pattern {
+        category: .Methuselahs, name: "bellota", about: "sin límites, tarda 5206 pasos"
+        credit: "charles corderman, 1971 como muy tarde"
+        story: "siete celdas que llegan a ser 633 y sueltan 13 planeadores antes de calmarse."
+        room: (petri.grid.Dim(7), petri.grid.Dim(3))
+        drawing: """
+.#.....
+...#...
+##..###
+"""
+    }
+    Pattern {
+        category: .Methuselahs, name: "diehard", about: "desaparece del todo en el paso 130"
+        credit: "autoría sin confirmar"
+        story: "se cree que nada tan pequeño, de 7 celdas o menos, aguanta más antes de desaparecer."
+        room: (petri.grid.Dim(15), petri.grid.Dim(15))
+        drawing: """
+......#.
+##......
+.#...###
+"""
+    }
+    Pattern {
+        category: .Methuselahs, name: "conejos", about: "sin límites, tarda 17331 pasos"
+        credit: "andrew trevorrow, 1986"
+        story: "nueve celdas que tardan más de tres veces lo que la bellota en calmarse."
+        room: (petri.grid.Dim(7), petri.grid.Dim(3))
+        drawing: """
+#...###
+###..#.
+.#.....
+"""
+    }
+]

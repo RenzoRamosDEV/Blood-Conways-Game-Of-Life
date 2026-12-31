@@ -69,19 +69,31 @@ La interfaz SHALL mostrar junto al contador cuántas celdas vivas hay, correcto 
 - **THEN** la población mostrada es el número de celdas vivas
 
 ### Requirement: Galería de patrones
-La aplicación SHALL ofrecer una galería con planeador, nave ligera, púlsar, pentadecatlón, r-pentominó, bellota y cañón de Gosper, cada uno con vista previa, nombre y una línea que diga qué hace. Abrirla MUST pausar el juego y cerrarla, con su control o con Escape, MUST dejarlo como estaba.
+La aplicación SHALL ofrecer 27 patrones en cuatro categorías: naves, osciladores, cañones y longevos. El detalle de cada uno MUST enseñar su dibujo, qué hace, quién lo encontró y cuándo, su historia y la malla que pide. Abrir la galería MUST pausar el juego y cerrarla MUST dejarlo como estaba.
+
+#### Scenario: Lista y detalle
+- **WHEN** se elige un patrón de la lista
+- **THEN** su detalle aparece al lado o, si no cabe, en lugar de la lista
+
+#### Scenario: Volver
+- **WHEN** el detalle sustituye a la lista y se pulsa Escape
+- **THEN** vuelve la lista, con el foco en ese patrón, y otro Escape vuelve al juego
+
+#### Scenario: Datos ciertos
+- **WHEN** se simula cada patrón en la malla que pide
+- **THEN** se desplaza, late, dispara o desaparece como dice su texto
 
 #### Scenario: Elegir un patrón
-- **WHEN** se elige un patrón que cabe
+- **WHEN** se carga un patrón que cabe
 - **THEN** la malla contiene solo ese patrón, centrado, con el contador a 0 y en pausa
 
 #### Scenario: Patrón que necesita más celdas
 - **WHEN** un patrón no cabe en la malla actual, pero sí con otra medida
-- **THEN** la galería dice a qué tamaño pasará, y al elegirlo la malla cambia a la primera medida en la que cabe
+- **THEN** el detalle dice a qué tamaño pasará, y al cargarlo la malla cambia a la primera medida en la que cabe
 
 #### Scenario: Patrón que no cabe
 - **WHEN** ninguna medida da la malla que el patrón necesita
-- **THEN** aparece desactivado con el tamaño que pide, y no se puede cargar
+- **THEN** el detalle dice qué tamaño pide y su botón está desactivado
 
 #### Scenario: Aislamiento
 - **WHEN** la galería está abierta y se pulsa un atajo del juego
