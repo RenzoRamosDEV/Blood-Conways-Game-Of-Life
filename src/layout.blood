@@ -11,7 +11,9 @@ pub const PANEL_MARGIN: f32 = 16.0
 pub const STACK_MARGIN: f32 = 12.0
 pub const STACK_GAP: f32 = 8.0
 
-priv const PANEL_MIN_WIDTH: f32 = 560.0
+/// Deja sitio a una barra de desplazamiento clásica en una ventana de 568 de ancho: si el apilado la
+/// hiciera aparecer y ella estrechara la superficie, la página no saldría nunca del apilado.
+priv const PANEL_MIN_WIDTH: f32 = 540.0
 priv const FULL_PANEL_MIN_HEIGHT: f32 = 400.0
 priv const STACKED_CONTROL_ROWS: f32 = 3.0
 priv const TARGET_CELL: f32 = 16.0

@@ -8,11 +8,11 @@ priv fn chosen(width: f32, height: f32) -> (u64, u64) {
     (cols, rows)
 }
 
-test "the arrangement changes at 560 wide and at 400 high" {
-    assert arrangement(559.0, 800.0) == .Stacked
-    assert arrangement(560.0, 400.0) == .Panel
-    assert arrangement(560.0, 399.0) == .ShortPanel
-    assert arrangement(559.0, 300.0) == .Stacked
+test "the arrangement changes at 540 wide and at 400 high" {
+    assert arrangement(539.0, 800.0) == .Stacked
+    assert arrangement(540.0, 400.0) == .Panel
+    assert arrangement(540.0, 399.0) == .ShortPanel
+    assert arrangement(539.0, 300.0) == .Stacked
 }
 
 test "each reference screen gets its own grid" {
