@@ -35,7 +35,7 @@ Reglas para las tres fases:
 ## 3. Fase 3: distribución y entrega
 
 - [x] 3.1 Implementar `dist` a partir de tests con `std.sys.MemFs` que fallan: generación completa, archivo que falta, `BLOOD_PKG_CACHE`, lockfile sin `ui` y restos de una ejecución anterior. Verificar que los errores nombran el archivo y no tocan el `dist/` previo
-- [ ] 3.2 Añadir `THIRD-PARTY-NOTICES.md` con la licencia MIT de los archivos del host. Verificar que los comandos de D9 generan un `dist/` real que lo incluye junto a todos los archivos previstos
+- [x] 3.2 Añadir `THIRD-PARTY-NOTICES.md` con la licencia MIT de los archivos del host. Verificar que los comandos de D9 generan un `dist/` real que lo incluye junto a todos los archivos previstos
 - [ ] 3.3 Crear el workflow de Pages según D10. Verificar que el YAML es válido, que `deploy` depende de `build` y que los permisos son los mínimos
 - [ ] 3.4 Escribir el README: qué es, requisitos, compilar, probar, servir en local, desplegar (con el prerrequisito de Pages), atajos y versión del compilador. Verificar ejecutando sus comandos en una copia limpia
 - [ ] 3.5 Puerta de la fase 3: `blood test`, `blood check` y `blood lint` limpios. Verificar con `git ls-files` que la aplicación no versiona código en otros lenguajes ni `dist/`
