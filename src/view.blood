@@ -4,16 +4,190 @@ namespace petri.view
 /// Grosor de cada uno de los dos contornos del cursor.
 priv const CURSOR_WIDTH: f32 = 2.0
 
+priv const PANEL_GAP: f32 = 12.0
+priv const BUTTON_GAP: f32 = 8.0
+priv const SPEED_GAP: f32 = 4.0
+/// Separación entre el nombre de un botón y su tecla.
+priv const HINT_GAP: f32 = 8.0
+priv const COUNTER_DIGITS: u64 = 4
+
 pub fn draw(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
-    let area = petri.layout.grid_area(v.width(), v.height())
+    let (width, height) = (v.width(), v.height())
+    let area = petri.layout.grid_area(width, height)
     let root = v.style(ui.Style { bg: .Some(petri.theme.background()) })
-    v.col("petri", ui.Box { h: .Fill, style: root }) { mut v => grid(s, area, mut v) }
+    match petri.layout.arrangement(width, height) {
+        .Stacked => v.col("petri", ui.Box { h: .Fill, style: root }) { mut v => stacked(s, area, mut v) }
+        .Panel => v.row("petri", ui.Box { h: .Fill, style: root }) { mut v =>
+            side_panel(mut v) { mut v => full_panel(s, mut v) }
+            grid_zone(s, area, .Fill, mut v)
+        }
+        .ShortPanel => v.row("petri", ui.Box { h: .Fill, style: root }) { mut v =>
+            side_panel(mut v) { mut v => short_panel(s, mut v) }
+            grid_zone(s, area, .Fill, mut v)
+        }
+    }
+    shortcuts(mut v)
+}
+
+priv fn stacked(s: petri.app.Model, area: petri.layout.Area, mut v: ui.View<petri.app.Msg>) {
+    let margin = ui.Insets.all(petri.layout.STACK_MARGIN)
+    v.col("pila", ui.Box { h: .Fill, gap: petri.layout.STACK_GAP, pad: margin }) { mut v =>
+        header(s, mut v)
+        grid_zone(s, area, .Fixed { pt: area.h }, mut v)
+        run_row(s, mut v)
+        speeds(s, mut v)
+        fill_row(mut v)
+    }
+}
+
+priv fn side_panel(mut v: ui.View<petri.app.Msg>, body: |mut ui.View<petri.app.Msg>| -> ()) {
+    let style = v.style(ui.Style { bg: .Some(petri.theme.panel()) })
+    let box = ui.Box {
+        w: .Fixed { pt: petri.layout.PANEL_WIDTH }, h: .Fill, gap: PANEL_GAP, style
+        pad: ui.Insets.all(petri.layout.PANEL_MARGIN)
+    }
+    v.col("panel", box, body)
+}
+
+priv fn full_panel(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
+    title(mut v)
+    v.row("contador", ui.Box { align: .Center }) { mut v =>
+        caption("rótulo", "Generación", mut v)
+        v.space()
+        counter(s, mut v)
+    }
+    play_button(s, mut v)
+    step_button(mut v)
+    caption("ritmo", "Generaciones por segundo", mut v)
+    speeds(s, mut v)
+    fill_row(mut v)
+    v.space()
+    caption("ayuda del cursor", "W A S D mover, E editar", mut v)
+    caption("ayuda del ritmo", "Z más lento, X más rápido", mut v)
+}
+
+priv fn short_panel(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
+    header(s, mut v)
+    run_row(s, mut v)
+    speeds(s, mut v)
+    fill_row(mut v)
+}
+
+priv fn header(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
+    v.row("cabecera", ui.Box { h: .Fixed { pt: petri.layout.HEADER_HEIGHT }, align: .Center }) { mut v =>
+        title(mut v)
+        v.space()
+        counter(s, mut v)
+    }
+}
+
+priv fn title(mut v: ui.View<petri.app.Msg>) {
+    let style = v.style(petri.theme.label(petri.theme.TITLE_SIZE, ui.FACE_SEMIBOLD, petri.theme.text()))
+    v.text("título", "Petri", style)
+    v.describe_heading()
+}
+
+priv fn counter(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
+    let digits = ""
+    std.text.push_u64_pad_start(mut digits, s.generation, COUNTER_DIGITS, std.text.Char('0'))
+    let style = v.style(petri.theme.label(petri.theme.TITLE_SIZE, ui.FACE_TABULAR_MONO, petri.theme.text()))
+    v.text("generación", digits, style)
+}
+
+priv fn caption(key: str, text: str, mut v: ui.View<petri.app.Msg>) {
+    let style = v.style(petri.theme.label(petri.theme.CONTROL_SIZE, ui.FACE_REGULAR, petri.theme.text()))
+    v.text(key, text, style)
+}
+
+priv fn run_row(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
+    v.row("marcha", ui.Box { gap: BUTTON_GAP }) { mut v =>
+        play_button(s, mut v)
+        step_button(mut v)
+    }
+}
+
+priv fn fill_row(mut v: ui.View<petri.app.Msg>) {
+    v.row("relleno", ui.Box { gap: BUTTON_GAP }) { mut v =>
+        button("limpiar", "Limpiar", "C", .Secondary, .Clear, mut v)
+        button("aleatorio", "Aleatorio", "R", .Secondary, .Randomize, mut v)
+    }
+}
+
+priv fn play_button(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
+    let name = if s.running { "Pausar" } else { "Reproducir" }
+    button("reproducir", name, "P", .Primary, .TogglePlay, mut v)
+}
+
+priv fn step_button(mut v: ui.View<petri.app.Msg>) {
+    button("paso", "Paso", "N", .Secondary, .Step, mut v)
+}
+
+/// Botón con su tecla a la vista.
+priv fn button(
+    key: str, name: str, letter: str, tone: petri.theme.Tone, msg: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
+) {
+    let style = v.style(petri.theme.button(tone, v.scope_id().child(key)))
+    let box = ui.Box {
+        h: .Fixed { pt: petri.layout.CONTROL_HEIGHT }, gap: HINT_GAP, style, align: .Center, justify: .Center
+    }
+    v.row(key, box) { mut v =>
+        v.on_click(msg)
+        v.describe_label("${name} (tecla ${letter})")
+        let size = petri.theme.CONTROL_SIZE
+        v.text("nombre", name, v.style(petri.theme.label(size, ui.FACE_MEDIUM, petri.theme.tone_ink(tone))))
+        v.text("tecla", letter, v.style(petri.theme.label(size, ui.FACE_REGULAR, petri.theme.hint_ink(tone))))
+    }
+}
+
+priv fn speeds(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
+    v.row("velocidades", ui.Box { gap: SPEED_GAP }) { mut v =>
+        for i in 0..petri.app.SPEEDS.len() { speed(petri.app.Gear(i), i == s.gear, mut v) }
+    }
+}
+
+priv fn speed(gear: petri.app.Gear, chosen: bool, mut v: ui.View<petri.app.Msg>) {
+    let digits = "${petri.app.SPEEDS[gear]}"
+    let font = ui.Font.aligned(petri.theme.CONTROL_SIZE, ui.FACE_TABULAR_MONO, .Center)
+    let tone: petri.theme.Tone = if chosen { .Primary } else { .Secondary }
+    let style = v.style(ui.Style { font, ..petri.theme.button(tone, v.scope_id().child(digits)) })
+    v.button_box(digits, digits, .Fill, .Fixed { pt: petri.layout.CONTROL_HEIGHT }, style, .SetGear(gear))
+    v.describe_label("${digits} generaciones por segundo")
+    v.describe(if chosen { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+}
+
+/// Los atajos responden igual con mayúsculas activadas por Mayús o por Bloq Mayús.
+priv fn shortcuts(mut v: ui.View<petri.app.Msg>) {
+    shortcut('p', .TogglePlay, mut v)
+    shortcut('n', .Step, mut v)
+    shortcut('c', .Clear, mut v)
+    shortcut('r', .Randomize, mut v)
+    shortcut('z', .Slower, mut v)
+    shortcut('x', .Faster, mut v)
+    shortcut('w', .MoveCursor(.Up), mut v)
+    shortcut('a', .MoveCursor(.Left), mut v)
+    shortcut('s', .MoveCursor(.Down), mut v)
+    shortcut('d', .MoveCursor(.Right), mut v)
+    shortcut('e', .ToggleCursor, mut v)
+}
+
+priv fn shortcut(letter: u8, msg: petri.app.Msg, mut v: ui.View<petri.app.Msg>) {
+    for ch in [letter, letter - ('a' - 'A')] {
+        for shift in [false, true] { v.key(.Char { ch: ch.to_u32() }, ui.Mods { shift }, msg) }
+    }
+}
+
+/// Zona que centra la malla.
+priv fn grid_zone(s: petri.app.Model, area: petri.layout.Area, h: ui.Sizing, mut v: ui.View<petri.app.Msg>) {
+    v.col("zona", ui.Box { h, align: .Center, justify: .Center }) { mut v => grid(s, area, mut v) }
 }
 
 priv fn grid(s: petri.app.Model, area: petri.layout.Area, mut v: ui.View<petri.app.Msg>) {
     let cell = area.cell_size(s.grid.w, s.grid.h)
     let size = ui.Size.new(cell * s.grid.w.to_f32(), cell * s.grid.h.to_f32())
-    v.stack("malla", ui.Box.fixed(size.w, size.h)) { mut v =>
+    let style = v.style(ui.Style { focus_for: v.scope_id().child("malla") })
+    v.stack("malla", ui.Box { style, ..ui.Box.fixed(size.w, size.h) }) { mut v =>
+        v.on_click(.ToggleCursor)
+        v.describe_label(grid_name(s))
         v.col("células", ui.Box.fill()) { mut v =>
             for y in 0..s.grid.h {
                 v.canvas("fila ${y}", ui.Size.new(size.w, cell)) { mut c, _ => live_runs(s.grid, y, cell, mut c) }
@@ -22,6 +196,17 @@ priv fn grid(s: petri.app.Model, area: petri.layout.Area, mut v: ui.View<petri.a
         v.canvas("retícula", size) { mut c, _ => lines(s.grid, cell, mut c) }
         v.canvas("cursor", size) { mut c, _ => cursor(s.cursor, cell, mut c) }
     }
+}
+
+/// En marcha omite el estado de la celda: cambiaría solo y un lector de pantalla podría anunciarlo.
+priv fn grid_name(s: petri.app.Model) -> str {
+    let (x, y) = s.cursor
+    let columns: u64 = s.grid.w
+    let rows: u64 = s.grid.h
+    let place = "Malla de ${columns} por ${rows}. Cursor en fila ${y + 1}, columna ${x + 1}"
+    if s.running { return place }
+    let state = if s.grid.get(x, y) { "viva" } else { "muerta" }
+    "${place}, celda ${state}"
 }
 
 /// Un trazo por tramo de vivas contiguas: uno por celda superaría el máximo de un canvas.

@@ -61,3 +61,166 @@ test "the cursor has an outer outline in text colour and an inner one in backgro
     assert strokes_of(s, petri.theme.text()) == 4
     assert strokes_of(s, petri.theme.background()) == 4
 }
+
+priv const SCREENS: [(f32, f32); 6] = [
+    (1280.0, 740.0), (560.0, 400.0), (560.0, 300.0), (559.0, 700.0), (320.0, 420.0), (390.0, 760.0),
+]
+
+/// Control accionable tal como lo recibe un lector de pantalla.
+priv struct Control { name: str, at: ui.Rect, flags: u8 }
+
+priv fn control(s: Stage, id: ui.Id) -> Control {
+    let bytes = s.scene.a11y.curr.name_bytes()
+    let node = s.scene.a11y.node(id) ?? { assert false; return Control { name: "", at: ui.Rect.zero(), flags: 0 } }
+    let at = node.label_at.to_u64()
+    Control { name: std.text.from_utf8_lossy(bytes[at..at + node.label_len.to_u64()]), at: s.scene.rect_of(id) ?? ui.Rect.zero(), flags: node.flags }
+}
+
+/// Controles en el orden en que los recorre Tab, sin repetir.
+priv fn tab_order(mut s: Stage) -> Vec<Control> {
+    let order: Vec<Control> = []
+    press(mut s, .Tab, .{})
+    let first = s.scene.focused()
+    while true {
+        order.push(control(s, s.scene.focused()))
+        press(mut s, .Tab, .{})
+        if s.scene.focused() == first { break }
+    }
+    order
+}
+
+priv fn press(mut s: Stage, key: ui.KeyIn, mods: ui.Mods) {
+    s.scene.input_with(mut s.model, .Key { key, mods }, draw, petri.app.on)
+    render(mut s)
+}
+
+priv fn press_letter(mut s: Stage, letter: u8) {
+    press(mut s, .Char { ch: letter.to_u32() }, ui.Mods { shift: letter < 'a' })
+}
+
+priv fn grid_name_of(mut s: Stage) -> str {
+    for control in tab_order(mut s) {
+        if control.name.starts_with("Malla") { return control.name.clone() }
+    }
+    ""
+}
+
+priv const PANEL_NAMES: [str; 9] = [
+    "Reproducir (tecla P)", "Paso (tecla N)", "2 generaciones por segundo", "5 generaciones por segundo",
+    "10 generaciones por segundo", "20 generaciones por segundo", "30 generaciones por segundo",
+    "Limpiar (tecla C)", "Aleatorio (tecla R)",
+]
+
+test "beside the grid, Tab visits the panel from top to bottom and then the grid" {
+    for (width, height) in [SCREENS[0], SCREENS[2]] {
+        let s = stage(width, height)
+        let order = tab_order(mut s)
+        assert order.len() == 10
+        for i in 0..9u64 { assert order[i].name == PANEL_NAMES[i] }
+        assert order[9].name.starts_with("Malla")
+    }
+}
+
+test "stacked, Tab visits the grid first and then the controls" {
+    let s = stage(320.0, 420.0)
+    let order = tab_order(mut s)
+    assert order.len() == 10
+    assert order[0].name.starts_with("Malla")
+    for i in 0..9u64 { assert order[i + 1].name == PANEL_NAMES[i] }
+}
+
+test "every control is at least 44 high and inside the surface, without overlaps" {
+    for (width, height) in SCREENS {
+        let s = stage(width, height)
+        let order = tab_order(mut s)
+        for i in 0..order.len() {
+            let r = order[i].at
+            assert r.h >= 44.0
+            assert r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
+            for j in 0..i { assert !overlaps(r, order[j].at) }
+        }
+    }
+}
+
+priv fn overlaps(a: ui.Rect, b: ui.Rect) -> bool {
+    let slack: f32 = 0.5
+    a.x + slack < b.x + b.w && b.x + slack < a.x + a.w && a.y + slack < b.y + b.h && b.y + slack < a.y + a.h
+}
+
+test "the play control names its current action" {
+    let s = stage(1280.0, 740.0)
+    press_letter(mut s, 'p')
+    let order = tab_order(mut s)
+    assert order[0].name == "Pausar (tecla P)"
+}
+
+test "only the chosen speed is exposed as selected" {
+    let s = stage(1280.0, 740.0)
+    s.model.gear = petri.app.Gear(3)
+    s.scene.invalidate()
+    render(mut s)
+    let order = tab_order(mut s)
+    for gear in 0..5u64 {
+        let flags = order[gear + 2].flags
+        assert flags & ui.SELECTABLE != 0
+        assert (flags & ui.SELECTED != 0) == (gear == 3)
+    }
+}
+
+test "the grid reports the cursor, and its cell only while paused" {
+    let s = stage(320.0, 420.0)
+    s.model.grid = petri.grid.Grid.new(18, 12)
+    s.model.cursor = (3, 1)
+    s.scene.invalidate()
+    render(mut s)
+    assert grid_name_of(mut s) == "Malla de 18 por 12. Cursor en fila 2, columna 4, celda muerta"
+    press_letter(mut s, 'e')
+    assert grid_name_of(mut s) == "Malla de 18 por 12. Cursor en fila 2, columna 4, celda viva"
+    press_letter(mut s, 'p')
+    assert grid_name_of(mut s) == "Malla de 18 por 12. Cursor en fila 2, columna 4"
+}
+
+test "every shortcut works in lower and upper case without focus" {
+    for upper in [false, true] {
+        let s = stage(1280.0, 740.0)
+        let shift: u8 = if upper { 32 } else { 0 }
+        let (x, y) = s.model.cursor
+        press_letter(mut s, 'd' - shift)
+        assert s.model.cursor == (x + 1, y)
+        press_letter(mut s, 's' - shift)
+        assert s.model.cursor == (x + 1, y + 1)
+        press_letter(mut s, 'a' - shift)
+        assert s.model.cursor == (x, y + 1)
+        press_letter(mut s, 'w' - shift)
+        assert s.model.cursor == (x, y)
+        press_letter(mut s, 'e' - shift)
+        assert !s.model.grid.get(x, y)
+        press_letter(mut s, 'x' - shift)
+        assert s.model.generations_per_second() == 20
+        press_letter(mut s, 'z' - shift)
+        assert s.model.generations_per_second() == 10
+        press_letter(mut s, 'n' - shift)
+        assert s.model.generation == 1
+        press_letter(mut s, 'p' - shift)
+        assert s.model.running
+        press_letter(mut s, 'r' - shift)
+        assert s.model.generation == 0 && petri.testing.living(s.model.grid) > 100
+        press_letter(mut s, 'c' - shift)
+        assert petri.testing.living(s.model.grid) == 0 && !s.model.running
+    }
+}
+
+test "an upper case shortcut also works with caps lock, without shift" {
+    let s = stage(1280.0, 740.0)
+    press(mut s, .Char { ch: 'P' }, .{})
+    assert s.model.running
+}
+
+test "Enter and Space activate the focused control" {
+    for key in [ui.KeyIn.Enter, ui.KeyIn.Space] {
+        let s = stage(1280.0, 740.0)
+        press(mut s, .Tab, .{})
+        press(mut s, key, .{})
+        assert s.model.running
+    }
+}

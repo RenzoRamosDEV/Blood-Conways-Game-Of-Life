@@ -24,7 +24,7 @@ Reglas para las tres fases:
 - [x] 2.3 Añadir trazos (`Start`, `Move`, `End`, `Cancel`) y cursor de celda a partir de tests que fallan. Verificar modo fijado por la primera celda, ausencia de huecos, salida y reentrada, cancelación y contador intacto
 - [x] 2.4 Implementar `layout` a partir de tests que fallan: 1280x800, 320x568, 568x320, tamaños extremos y redimensión. Verificar que las dimensiones respetan los límites, la malla cabe y las celdas son cuadradas
 - [x] 2.5 Implementar `theme` y el dibujo de la malla en `view`. Verificar con `ui.Window.headless` que un ajedrez de 96x64 no descarta trazos y que el cursor se dibuja con doble contorno
-- [ ] 2.6 Añadir controles, contador, atajos y nombres accesibles, en las dos composiciones de D8. Verificar con tests sin ventana el orden de foco, los nombres, la velocidad seleccionada, el alto mínimo de 44 px y los atajos en minúscula y mayúscula
+- [x] 2.6 Añadir controles, contador, atajos y nombres accesibles, en las dos composiciones de D8. Verificar con tests sin ventana el orden de foco, los nombres, la velocidad seleccionada, el alto mínimo de 44 px y los atajos en minúscula y mayúscula
 - [ ] 2.7 Conectar puntero y activación de la malla. Verificar con tests sin ventana que una pulsación conmuta una sola vez y que Enter y Espacio conmutan la celda del cursor
 - [ ] 2.8 Implementar los exports de `surface`, con dimensiones iniciales y semilla desde `now_ns`. Verificar que el build a WebAssembly termina y el módulo tiene todos los exports de `ui.web` y ningún import
 - [ ] 2.9 Crear `index.html` con el contenedor, el aviso de error y el pie. Verificar textos y destinos exactos, rutas relativas y ausencia de JavaScript en línea
