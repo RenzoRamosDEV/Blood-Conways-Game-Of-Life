@@ -62,7 +62,7 @@ priv fn place(mut line: Vec<Span>, word: [Run], column: u64) {
     let at = column
     for piece in word {
         let last = line.len()
-        if last > 0 && line[last - 1].tone == piece.tone && piece.tone != .Stamp {
+        if last > 0 && line[last - 1].tone == piece.tone {
             let end = line[last - 1].column + std.text.char_count(line[last - 1].text)
             if at > end { line[last - 1].text.push(" ") }
             line[last - 1].text.push(piece.text)
