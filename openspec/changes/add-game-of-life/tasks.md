@@ -56,6 +56,7 @@ Reglas para las tres fases:
 - [x] 4.11 Dejar elegir el tamaño de la malla, a partir de tests que fallan. Verificar límites, que crecer y volver no pierde celdas, que las celdas pequeñas se ven sin retícula ni manchas, y 30 generaciones/s con la malla mayor
 - [x] 4.12 Adaptar todas las pantallas y el pie a cualquier ventana, a partir de tests que fallan. Verificar de 320x568 a 2560x1440, al redimensionar y girar en plena partida, y con el navegador ampliado al 200%
 - [x] 4.13 Ordenar los controles por grupos y llevar los enlaces del proyecto al pie del panel, a partir de tests que fallan. Verificar que CSS y `layout` coinciden a cada lado de cada corte, a escala 1 y 2, y al redimensionar
+- [x] 4.14 Ampliar la galería a 27 patrones con categorías, detalle, autor e historia, a partir de tests que fallan. Verificar el comportamiento de cada uno en su malla mínima y que lista y detalle caben en todas las pantallas
 
 ## Workflow follow-up
 
