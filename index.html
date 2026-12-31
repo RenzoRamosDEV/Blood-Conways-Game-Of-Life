@@ -5,35 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Petri</title>
 <meta name="description" content="Petri: el Juego de la Vida de Conway para el navegador, escrito en Blood.">
-<meta name="theme-color" content="#10161A">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'%3E%3Cpath fill='%2310161A' d='M0 0h3v3H0z'/%3E%3Cpath fill='%238FE3B0' d='M1 0h1v1H1zM2 1h1v1H2zM0 2h3v1H0z'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath fill='%230A0A0A' d='M0 0h5v5H0z'/%3E%3Cpath fill='%23DC1F3A' d='M2 1h1v1H2zM3 2h1v1H3zM1 3h3v1H1z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/openmono-kinky-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* El host dibuja el texto con estas dos familias y no deja elegir otra: aquí ambas son OpenMono. */
+  @font-face { font-family: "ui-monospace"; src: url("fonts/openmono-kinky-400.woff2") format("woff2") }
+  @font-face { font-family: "SFMono-Regular"; src: url("fonts/openmono-kinky-400.woff2") format("woff2") }
   * { box-sizing: border-box }
-  :root { color-scheme: dark; background: #10161A; color: #E6EFEA; font: 14px/1.4 system-ui, sans-serif }
+  :root { color-scheme: dark; background: #0A0A0A; color: #A2A2A2; font: 13px/1.5 "ui-monospace", Menlo, Consolas, monospace }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid-template: 1fr auto / minmax(0, 1fr) }
+  h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%) }
   main { display: grid; container-type: inline-size }
   #surface { position: relative; min-height: 420px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none }
-  @container (min-width: 540px) { #surface { min-height: 260px } }
+  @container (min-width: 540px) { #surface { min-height: 230px } }
   #surface > * { position: absolute; inset: 0; width: 100%; height: 100% }
   .fallo { align-self: center; padding: 24px; text-align: center; overflow-wrap: anywhere }
-  .fallo p { margin: 0 0 8px }
+  .fallo p { margin: 0 0 12px }
+  .fallo strong { display: inline-block; padding: 4px 10px; background: #E8324C; color: #0A0A0A; font-weight: 400; text-transform: uppercase; clip-path: polygon(0 12%, 9% 0, 31% 7%, 48% 0, 70% 9%, 88% 1%, 100% 10%, 99% 46%, 100% 88%, 82% 100%, 61% 92%, 43% 100%, 22% 93%, 6% 100%, 1% 60%) }
   .fallo:has(#error[hidden]), .fallo:not(:has(#error[hidden])) + #surface { display: none }
-  footer { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; padding: 0 8px; border-top: 1px solid #33434A }
-  footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: inherit; text-underline-offset: 3px }
-  footer a:hover { color: #8FE3B0 }
-  footer a:focus-visible { outline: 2px solid #E6EFEA; outline-offset: -4px; border-radius: 6px }
+  footer { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; padding: 0 8px; border-top: 1px solid #2A2A2A; text-transform: lowercase }
+  /* Un canvas no se repinta cuando llega su letra, pero el host sí lo hace si cambia el alto de
+     #surface. Esto mide unos píxeles mientras falta OpenMono, cuyo ancho es 0.6em, y nada cuando ya está. */
+  footer::before { content: ""; flex-basis: 100%; font-family: "ui-monospace", serif; height: calc((.6em - 1ch) * 4) }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: #FF4258; text-decoration: none }
+  footer a:hover { text-decoration: underline; text-underline-offset: 4px }
+  footer a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: -4px }
   footer p { margin: 0 }
   footer a:last-child { margin-left: auto }
-  @media (max-width: 539px) {
+  @media (max-width: 719px) {
     footer { padding: 0 4px }
-    footer p { order: 1; flex-basis: 100%; padding: 0 8px 12px }
+    footer p { order: 1; flex-basis: 100%; padding: 0 8px 8px }
   }
 </style>
 </head>
 <body>
 <main>
+  <h1>Petri</h1>
   <div class="fallo" role="alert">
-    <p>Petri no ha podido arrancar. Recarga la página o prueba con otro navegador.</p>
+    <p><strong>Petri no ha podido arrancar.</strong></p>
+    <p>Recarga la página o prueba con otro navegador.</p>
     <p id="error" hidden></p>
   </div>
   <div id="surface" role="group" aria-label="Petri" data-height="auto" data-capture-scroll="true">
