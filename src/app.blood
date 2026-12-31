@@ -38,6 +38,8 @@ priv struct Stroke { draws: bool, last: petri.stroke.Cell }
 
 pub struct Model {
     pub grid: petri.grid.Grid
+    /// Celdas muertas en la última generación.
+    pub stains: petri.grid.Grid
     pub generation: u64 = 0
     pub running: bool = false
     pub gear: Gear
@@ -55,6 +57,7 @@ pub struct Model {
 pub fn Model.new(w: petri.grid.Dim, h: petri.grid.Dim, reduced_motion: bool) -> Model {
     Model {
         grid: r_pentomino(w, h)
+        stains: petri.grid.Grid.new(w, h)
         gear: if reduced_motion { REDUCED_MOTION_GEAR } else { DEFAULT_GEAR }
         cursor: (w / 2, h / 2)
     }
@@ -86,7 +89,10 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         }
         .StrokeCancel => s.stroke = .None
         .MoveCursor(direction) => s.cursor = moved(s, direction)
-        .ToggleCursor => toggle(mut s.grid, s.cursor.0, s.cursor.1)
+        .ToggleCursor => {
+            let (x, y) = s.cursor
+            edit(mut s, x, y, !s.grid.get(x, y))
+        }
     }
     move cmds
 }
@@ -138,11 +144,14 @@ priv fn tick(mut s: Model, epoch: u64, mut cmds: ui.Cmds<Msg>) {
 }
 
 priv fn advance(mut s: Model) {
-    s.grid = petri.life.step(s.grid)
+    let next = petri.life.step(s.grid)
+    s.stains = petri.life.died(s.grid, next)
+    s.grid = move next
     s.generation += 1
 }
 
 priv fn restart(mut s: Model, move grid: petri.grid.Grid) {
+    s.stains = petri.grid.Grid.new(grid.w, grid.h)
     s.grid = move grid
     s.generation = 0
 }
@@ -162,7 +171,7 @@ priv fn start_stroke(mut s: Model, cell: petri.stroke.Cell) {
 priv fn extend_stroke(mut s: Model, to: petri.stroke.Cell) {
     let .Some(stroke) = s.stroke else { return }
     for cell in petri.stroke.line(stroke.last, to) {
-        if inside(s.grid, cell) is .Some((x, y)) { s.grid.set(x, y, stroke.draws) }
+        if inside(s.grid, cell) is .Some((x, y)) { edit(mut s, x, y, stroke.draws) }
     }
     s.stroke = .Some(Stroke { last: to, ..stroke })
 }
@@ -184,4 +193,8 @@ priv fn moved(s: Model, direction: Direction) -> (u64, u64) {
     }
 }
 
-priv fn toggle(mut g: petri.grid.Grid, x: u64, y: u64) { g.set(x, y, !g.get(x, y)) }
+/// Cambia una celda a mano, con lo que deja de ser una muerte de la última generación.
+priv fn edit(mut s: Model, x: u64, y: u64, alive: bool) {
+    s.grid.set(x, y, alive)
+    s.stains.set(x, y, false)
+}

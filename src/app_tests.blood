@@ -329,3 +329,38 @@ test "a stroke outside the grid on any side paints nothing" {
         assert s.grid == before
     }
 }
+
+/// Un parpadeador que acaba de avanzar: dos vivas nuevas y dos manchas, en `(1, 2)` y `(3, 2)`.
+priv fn stained() -> Model {
+    let s = Model.new(5, 5, false)
+    s.grid = petri.testing.parse([".....", ".....", ".###.", ".....", "....."])
+    let _ = send(mut s, .Step)
+    s
+}
+
+test "each generation leaves stains only where cells have just died" {
+    let s = stained()
+    assert s.stains == petri.testing.parse([".....", ".....", ".#.#.", ".....", "....."])
+    let _ = send(mut s, .Step)
+    assert s.stains == petri.testing.parse([".....", "..#..", ".....", "..#..", "....."])
+}
+
+test "a new model, clear and random have no stains" {
+    assert petri.testing.living(Model.new(5, 5, false).stains) == 0
+    for msg in [Msg.Clear, Msg.Randomize] {
+        let s = stained()
+        let _ = send(mut s, msg)
+        assert petri.testing.living(s.stains) == 0
+    }
+}
+
+test "painting, erasing or toggling a cell removes its stain and no other" {
+    let s = stained()
+    let _ = send(mut s, .StrokeStart(petri.stroke.Cell { x: 1, y: 2 }))
+    let _ = send(mut s, .StrokeEnd(petri.stroke.Cell { x: 1, y: 2 }))
+    assert s.stains == petri.testing.parse([".....", ".....", "...#.", ".....", "....."])
+    s.cursor = (3, 2)
+    let _ = send(mut s, .ToggleCursor)
+    let _ = send(mut s, .ToggleCursor)
+    assert !s.grid.get(3, 2) && petri.testing.living(s.stains) == 0
+}

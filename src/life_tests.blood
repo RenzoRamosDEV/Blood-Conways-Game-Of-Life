@@ -86,3 +86,10 @@ test "a step is repeatable and leaves its input untouched" {
     assert step(input) == step(input)
     assert input == before
 }
+
+test "only cells that were alive and no longer are have died" {
+    let before = petri.testing.parse(["##.", "...", "..."])
+    let after = petri.testing.parse(["#..", "#..", "..."])
+    assert died(before, after) == petri.testing.parse([".#.", "...", "..."])
+    assert died(before, before) == petri.testing.parse(["...", "...", "..."])
+}

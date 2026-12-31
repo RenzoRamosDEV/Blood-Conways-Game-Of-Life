@@ -25,3 +25,12 @@ priv fn neighbours(g: petri.grid.Grid, x: u64, y: u64) -> u64 {
     }
     if g.get(x, y) { n - 1 } else { n }
 }
+
+/// Malla con las celdas vivas en `before` que ya no lo están en `after`, del mismo tamaño.
+pub fn died(before: petri.grid.Grid, after: petri.grid.Grid) -> petri.grid.Grid {
+    let g = petri.grid.Grid.new(before.w, before.h)
+    for y in 0..g.h {
+        for x in 0..g.w { g.set(x, y, before.get(x, y) && !after.get(x, y)) }
+    }
+    g
+}
