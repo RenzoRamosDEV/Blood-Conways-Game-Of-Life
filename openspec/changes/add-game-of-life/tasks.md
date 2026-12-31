@@ -1,0 +1,47 @@
+# Tasks
+
+Reglas para las tres fases:
+
+- Escribir el test, verlo fallar, implementar y refactorizar.
+- Las fases van en orden. No se empieza una sin superar la puerta de la anterior: `blood test`, `blood check` y `blood lint` sin errores ni avisos.
+- Commits atómicos con Conventional Commits, uno por tarea o grupo coherente.
+- Antes de cada commit, `git diff --cached --name-only` no debe listar archivos `.js`, `.ts`, `.mjs`, `.rs`, `.go`, `.c`, `.h`, `.wgsl`, `.sh`, `.ps1`, `package.json`, `dist/` ni `build/`, ni archivos ajenos a la tarea.
+
+## 1. Fase 1: núcleo puro
+
+- [ ] 1.1 Crear `package.blood` (Blood 0.0.28 fijado con `blood toolchain use`, dependencias y exports de D1), `package.lock` e ignorar `dist/`, `build/` y `.blood/`. Verificar con un export y un `main` mínimos que ambos conviven en el paquete: `blood check`, el build a WebAssembly y `blood run` terminan bien. Si no conviven, aplicar la alternativa de D2 y actualizar `design.md`
+- [ ] 1.2 Implementar `grid` (`Dim`, creación, lectura, escritura) a partir de tests que fallan: dimensiones 0, 1 y rectangulares. Verificar que pasan
+- [ ] 1.3 Implementar `life.step` a partir de tests que fallan: recuentos de 0 a 8, bloque, blinker, glider, envoltura en bordes y esquinas, 1x1, una fila y pureza. Verificar que pasan
+- [ ] 1.4 Implementar `stroke` a partir de tests que fallan: un punto, horizontal, vertical, diagonal, pendientes en los ocho octantes y extremos fuera de la malla. Verificar que cada camino es contiguo e incluye ambos extremos
+- [ ] 1.5 Implementar `random.randomize` con `std.rand.seeded` y la densidad con nombre, a partir de tests que fallan: misma semilla, semillas distintas y tolerancia de densidad. Verificar que pasan
+- [ ] 1.6 Aplicar mutaciones manuales a los cuatro módulos (umbrales 2 y 3, módulo del borde, comparaciones, signo de los incrementos). Verificar que algún test falla con cada una, o justificar las que sobrevivan
+- [ ] 1.7 Puerta de la fase 1: `blood test`, `blood check` y `blood lint` limpios, y ningún módulo del núcleo depende de `ui`
+
+## 2. Fase 2: aplicación web
+
+- [ ] 2.1 Implementar en `app` el estado inicial, reproducir/pausar, `Tick` con época, paso y velocidades, a partir de tests que fallan. Verificar que tras pausar y reanudar, o cambiar de velocidad, solo un `Tick` tiene efecto, y que con movimiento reducido se empieza en 2
+- [ ] 2.2 Añadir limpiar, aleatorio y contador a partir de tests que fallan. Verificar los escenarios en marcha y en pausa, con semilla fija
+- [ ] 2.3 Añadir trazos (`Start`, `Move`, `End`, `Cancel`) y cursor de celda a partir de tests que fallan. Verificar modo fijado por la primera celda, ausencia de huecos, salida y reentrada, cancelación y contador intacto
+- [ ] 2.4 Implementar `layout` a partir de tests que fallan: 1280x800, 320x568, 568x320, tamaños extremos y redimensión. Verificar que las dimensiones respetan los límites, la malla cabe y las celdas son cuadradas
+- [ ] 2.5 Implementar `theme` y el dibujo de la malla en `view`. Verificar con `ui.Window.headless` que un ajedrez de 96x64 no descarta trazos y que el cursor se dibuja con doble contorno
+- [ ] 2.6 Añadir controles, contador, atajos y nombres accesibles, en las dos composiciones de D8. Verificar con tests sin ventana el orden de foco, los nombres, la velocidad seleccionada, el alto mínimo de 44 px y los atajos en minúscula y mayúscula
+- [ ] 2.7 Conectar puntero y activación de la malla. Verificar con tests sin ventana que una pulsación conmuta una sola vez y que Enter y Espacio conmutan la celda del cursor
+- [ ] 2.8 Implementar los exports de `surface`, con dimensiones iniciales y semilla desde `now_ns`. Verificar que el build a WebAssembly termina y el módulo tiene todos los exports de `ui.web` y ningún import
+- [ ] 2.9 Crear `index.html` con el contenedor, el aviso de error y el pie. Verificar textos y destinos exactos, rutas relativas y ausencia de JavaScript en línea
+- [ ] 2.10 Probar en un navegador real con una carpeta temporal fuera del repositorio: arranque, pintado, atajos y 30 generaciones/s con la malla máxima. Verificar que el contador sube entre 27 y 30 por segundo en escritorio; si no, bajar los máximos de D5
+- [ ] 2.11 Aplicar mutaciones manuales a `app` y `layout` (época, contador, modo del trazo, límites). Verificar que algún test falla con cada una, o justificar las que sobrevivan
+- [ ] 2.12 Puerta de la fase 2: `blood test`, `blood check` y `blood lint` limpios
+
+## 3. Fase 3: distribución y entrega
+
+- [ ] 3.1 Implementar `dist` a partir de tests con `std.sys.MemFs` que fallan: generación completa, archivo que falta, `BLOOD_PKG_CACHE`, lockfile sin `ui` y restos de una ejecución anterior. Verificar que los errores nombran el archivo y no tocan el `dist/` previo
+- [ ] 3.2 Añadir `THIRD-PARTY-NOTICES.md` con la licencia MIT de los archivos del host. Verificar que los comandos de D9 generan un `dist/` real que lo incluye junto a todos los archivos previstos
+- [ ] 3.3 Crear el workflow de Pages según D10. Verificar que el YAML es válido, que `deploy` depende de `build` y que los permisos son los mínimos
+- [ ] 3.4 Escribir el README: qué es, requisitos, compilar, probar, servir en local, desplegar (con el prerrequisito de Pages), atajos y versión del compilador. Verificar ejecutando sus comandos en una copia limpia
+- [ ] 3.5 Puerta de la fase 3: `blood test`, `blood check` y `blood lint` limpios. Verificar con `git ls-files` que la aplicación no versiona código en otros lenguajes ni `dist/`
+- [ ] 3.6 Verificar `dist/` en un navegador real, servido bajo `/Blood-Conways-Game-Of-Life/` y sin errores de consola ni de red: todos los controles, pintado con ratón y táctil, recorrido completo con teclado, foco visible, movimiento reducido, redimensión, 1280x800, 320x568 y 568x320 sin desplazamiento horizontal, y aviso de error si falta el módulo
+
+## Workflow follow-up
+
+- El propietario habilita Pages (origen "GitHub Actions") y hace público el repositorio o usa un plan compatible.
+- Tras integrar en `master`, comprobar la URL publicada.
