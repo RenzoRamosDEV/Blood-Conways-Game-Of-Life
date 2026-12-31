@@ -1,0 +1,44 @@
+namespace petri.grid
+
+priv fn living(g: Grid) -> u64 {
+    let n: u64 = 0
+    for y in 0..g.h {
+        for x in 0..g.w { if g.get(x, y) { n += 1 } }
+    }
+    n
+}
+
+test "a zero dimension is rejected and one is the smallest accepted" {
+    assert Dim.check(0) is .None
+    assert Dim.check(1) is .Some(_)
+}
+
+test "a 1x1 grid has a single dead cell" {
+    let g = Grid.new(1, 1)
+    assert g.w == 1 && g.h == 1
+    assert !g.get(0, 0)
+}
+
+test "a rectangular grid keeps both dimensions and starts empty" {
+    let g = Grid.new(7, 3)
+    assert g.w == 7 && g.h == 3
+    assert living(g) == 0
+}
+
+test "every cell of a rectangular grid is written independently" {
+    for y in 0..3u64 {
+        for x in 0..7u64 {
+            let g = Grid.new(7, 3)
+            g.set(x, y, true)
+            assert g.get(x, y)
+            assert living(g) == 1
+            g.set(x, y, false)
+            assert living(g) == 0
+        }
+    }
+}
+
+test "grids with the same cells and different shapes are not equal" {
+    assert Grid.new(2, 3) == Grid.new(2, 3)
+    assert Grid.new(2, 3) != Grid.new(3, 2)
+}

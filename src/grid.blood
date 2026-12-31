@@ -1,0 +1,30 @@
+/// Malla rectangular de celdas vivas o muertas.
+namespace petri.grid
+
+/// Ancho o alto de una malla: una dimensión vacía no se puede representar.
+pub type Dim = u64 where self >= 1
+
+@derive(Eq)
+pub struct Grid {
+    pub w: Dim
+    pub h: Dim
+    /// Celdas por filas: la de `(x, y)` está en `y * w + x`.
+    priv cells: Vec<bool>
+}
+
+/// Malla de `w` por `h` con todas las celdas muertas.
+pub fn Grid.new(w: Dim, h: Dim) -> Grid {
+    Grid { w, h, cells: Vec.filled(w * h, false) }
+}
+
+pub fn Grid.get(g: Grid, x: u64, y: u64) -> bool
+    requires x < g.w && y < g.h
+{
+    g.cells[y * g.w + x]
+}
+
+pub fn Grid.set(mut g: Grid, x: u64, y: u64, alive: bool)
+    requires x < g.w && y < g.h
+{
+    g.cells[y * g.w + x] = alive
+}
