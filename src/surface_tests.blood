@@ -120,7 +120,10 @@ priv fn characters(bytes: [u8]) -> u64 {
 }
 
 test "every text uses the shipped letter, has room for it and stays inside the surface" {
-    for (width, height) in [(1280.0f32, 740.0f32), (980.0, 640.0), (979.0, 700.0), (540.0, 600.0), (540.0, 245.0), (320.0, 420.0)] {
+    for (width, height) in [
+        (1280.0f32, 740.0f32), (980.0, 640.0), (979.0, 700.0), (600.0, 600.0), (540.0, 600.0), (540.0, 245.0), (320.0, 420.0)
+        (360.0, 667.0), (430.0, 859.0), (844.0, 345.0), (768.0, 940.0), (1024.0, 723.0), (1920.0, 1018.0), (2560.0, 1358.0)
+    ] {
         for screen in [petri.app.Screen.Game, .Intro { reopened: false }, .Intro { reopened: true }, .Gallery] {
             for page in petri.app.PAGES {
                 let handle = open_surface(width, height, false)

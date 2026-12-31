@@ -7,7 +7,7 @@ Define cómo se presenta Petri en el navegador: adaptación a la pantalla, acces
 ## ADDED Requirements
 
 ### Requirement: Malla según el espacio
-La malla SHALL llenar el espacio disponible con celdas cuadradas del lado elegido, entre 8 celdas por lado y 250 columnas por 160 filas. Al abrir, el lado MUST ser de unos 16 px. Al cambiar el espacio, la malla SHALL adaptarse con la medida elegida, sin detener la marcha.
+La malla SHALL llenar el espacio disponible con celdas cuadradas del lado elegido, entre 8 celdas por lado y 200 columnas por 128 filas. Al abrir, el lado MUST ser de unos 16 px. Al cambiar el espacio, la malla SHALL adaptarse con la medida elegida, sin detener la marcha.
 
 #### Scenario: Pantallas distintas
 - **WHEN** se abre en una ventana de 1280x800 y en otra de 320x568
@@ -30,7 +30,11 @@ El juego SHALL tener un control con el tamaño actual y dos botones, menos y má
 
 #### Scenario: Malla más grande
 - **WHEN** se elige la medida con más celdas y se rellena al azar
-- **THEN** la simulación sostiene 30 generaciones por segundo en un ordenador de escritorio
+- **THEN** la simulación sostiene 30 generaciones por segundo en un ordenador de escritorio a 1920x1080
+
+#### Scenario: Límite con el teclado
+- **WHEN** se llega al límite pulsando un botón con el teclado
+- **THEN** el botón queda desactivado y el foco pasa al contrario
 
 ### Requirement: Celdas pequeñas sin adornos
 Con celdas de menos de 14 px en pantalla, la malla SHALL dibujar solo las células vivas, sin retícula, manchas ni separación entre ellas, dentro de un borde fino. El cursor y el foco MUST seguir viéndose con claridad.
@@ -39,8 +43,8 @@ Con celdas de menos de 14 px en pantalla, la malla SHALL dibujar solo las célul
 - **WHEN** se pasa de la medida de 16 px a la siguiente
 - **THEN** desaparecen retícula y manchas, y aparece el borde
 
-### Requirement: Adaptación a móvil
-La interfaz SHALL poder usarse desde 320 px de ancho sin desplazamiento horizontal. Los controles táctiles MUST medir al menos 44 px de alto.
+### Requirement: Adaptación a cualquier ventana
+La presentación, el juego, la galería y el pie SHALL poder usarse desde 320 px de ancho hasta monitores de 2560x1440, tumbados o de pie, sin desplazamiento horizontal ni texto cortado o solapado. Los controles MUST medir al menos 44 px de ancho y de alto.
 
 #### Scenario: Ancho mínimo
 - **WHEN** se abre con 320 px de ancho
@@ -48,7 +52,15 @@ La interfaz SHALL poder usarse desde 320 px de ancho sin desplazamiento horizont
 
 #### Scenario: Altura táctil
 - **WHEN** se mide cualquier botón, opción de velocidad o enlace del pie
-- **THEN** su zona pulsable mide al menos 44 px de alto
+- **THEN** su zona pulsable mide al menos 44 px por lado
+
+#### Scenario: Pantalla grande
+- **WHEN** se abre en 2560x1440
+- **THEN** textos, controles y logotipo crecen en proporción, hasta el doble, y la malla gana celdas
+
+#### Scenario: Ampliación del navegador
+- **WHEN** se amplía al 200% en 1280x800
+- **THEN** todos los controles siguen a la vista
 
 #### Scenario: Pintar con el dedo
 - **WHEN** se arrastra un dedo en vertical sobre la malla

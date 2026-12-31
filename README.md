@@ -12,7 +12,7 @@ Al abrir, una presentación explica qué es, las reglas y cómo se juega. Se vue
 
 Dibuja o borra celdas con el ratón o el dedo y pulsa Reproducir. La malla se cierra sobre sí misma: lo que sale por un borde entra por el opuesto.
 
-Con − y + eliges cuántas celdas hay, desde 8 por lado hasta 250 columnas por 160 filas; la malla siempre llena el hueco. El dibujo se queda en el centro y sigue en marcha si lo estaba. Al redimensionar la ventana o girar el móvil pasa lo mismo: solo se pierde lo que ya no cabe. Con celdas muy pequeñas se dibujan solo las vivas, sin retícula ni manchas.
+Con − y + eliges cuántas celdas hay, desde 8 por lado hasta 200 columnas por 128 filas; la malla siempre llena el hueco. El dibujo se queda en el centro y sigue en marcha si lo estaba. La interfaz se adapta a cualquier pantalla, del móvil al monitor grande. Al redimensionar la ventana o girar el móvil pasa lo mismo: solo se pierde lo que ya no cabe. Con celdas muy pequeñas se dibujan solo las vivas, sin retícula ni manchas.
 
 | Tecla | Acción |
 |---|---|

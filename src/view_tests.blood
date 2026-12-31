@@ -54,10 +54,10 @@ priv fn cell_strokes(s: Stage) -> u64 {
 priv fn near(a: f32, b: f32) -> bool { std.f32.abs(a - b) < 0.001 }
 
 test "a chessboard with the most cells, the worst case, drops no strokes with or without lines" {
-    for (width, height, lines) in [(4272.0f32, 2592.0f32, 251u64 + 161), (1772.0, 992.0, 0)] {
-        let s = open(width, height, chessboard(250, 160))
+    for (width, height, lines) in [(3592.0f32, 1984.0f32, 201u64 + 129), (1772.0, 992.0, 0)] {
+        let s = open(width, height, chessboard(200, 128))
         for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
-        assert cell_strokes(s) == 250 * 160 / 2
+        assert cell_strokes(s) == 200 * 128 / 2
         assert strokes_of(s, petri.theme.grid_line()) == lines
     }
 }
@@ -84,8 +84,11 @@ test "the cursor has an outer outline in text colour and an inner one in backgro
     assert strokes_of(s, petri.theme.ground()) >= 4
 }
 
-priv const SCREENS: [(f32, f32); 6] = [
-    (1280.0, 740.0), (540.0, 600.0), (540.0, 245.0), (539.0, 700.0), (320.0, 420.0), (390.0, 760.0),
+/// Superficies de las pantallas más comunes, y las que quedan a cada lado de un cambio de composición.
+priv const SCREENS: [(f32, f32); 21] = [
+    (1280.0, 740.0), (600.0, 600.0), (600.0, 599.0), (600.0, 601.0), (540.0, 245.0), (540.0, 540.0), (540.0, 541.0)
+    (539.0, 700.0), (320.0, 420.0), (320.0, 495.0), (360.0, 667.0), (390.0, 760.0), (430.0, 859.0), (844.0, 329.0)
+    (844.0, 330.0), (768.0, 940.0), (1024.0, 723.0), (1920.0, 1018.0), (2560.0, 1358.0), (2160.0, 3700.0), (5120.0, 2800.0)
 ]
 
 /// Control accionable tal como lo recibe un lector de pantalla.
@@ -193,6 +196,33 @@ test "a size or speed button is disabled where it has nothing left to change" {
     }
 }
 
+test "a size or speed button that reaches its limit hands the focus to its opposite" {
+    let names = ["Más celdas", "Menos celdas", "Más rápido", "Más lento"]
+    for (from, to) in [(0u64, 1u64), (1, 0), (2, 3), (3, 2)] {
+        let s = stage(390.0, 760.0)
+        s.model.focused = true
+        press(mut s, .Tab, .{})
+        while !focus_is(s, names[from]) { press(mut s, .Tab, .{}) }
+        for _ in 0..6u64 { if focus_is(s, names[from]) { press(mut s, .Enter, .{}) } }
+        assert focus_is(s, names[to])
+    }
+}
+
+/// Si el control con el foco se llama `name`, sin contar lo que cambia.
+priv fn focus_is(s: Stage, name: str) -> bool {
+    let id = s.scene.focused()
+    !id.is_none() && s.scene.a11y.node(id) is .Some(_) && control(s, id).name.starts_with(name)
+}
+
+test "a shortcut that reaches the limit leaves the focus where it was" {
+    let s = stage(390.0, 760.0)
+    s.model.focused = true
+    press(mut s, .Tab, .{})
+    let before = s.scene.focused()
+    for _ in 0..6u64 { press_letter(mut s, 'b') }
+    assert s.scene.focused() == before
+}
+
 /// Una malla ajedrezada de `step`, con manchas en las celdas muertas.
 priv fn stained_stage(step: u64) -> Stage {
     let model = petri.app.Model.open(1280.0, 740.0, false)
@@ -215,13 +245,13 @@ test "with small cells only the live ones are drawn, inside a border" {
     assert strokes_of(bare, petri.theme.text()) == 4
 }
 
-test "every control is at least 44 high and inside the surface, without overlaps" {
+test "every control is at least 44 on each side and inside the surface, without overlaps" {
     for (width, height) in SCREENS {
         let s = stage(width, height)
         let order = tab_order(mut s)
         for i in 0..order.len() {
             let r = order[i].at
-            assert r.h >= 44.0
+            assert r.h >= 44.0 && r.w >= 44.0
             assert r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
             for j in 0..i { assert !overlaps(r, order[j].at) }
         }
@@ -401,7 +431,10 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
 }
 
 test "names and keys stay inside their button, clear of its torn edge" {
-    for (width, height, group) in [(540.0f32, 245.0f32, "panel"), (320.0, 420.0, "pila")] {
+    for (width, height, group) in [
+        (540.0f32, 245.0f32, "panel"), (600.0, 600.0, "panel"), (1920.0, 1018.0, "panel"), (2560.0, 1358.0, "panel")
+        (320.0, 420.0, "pila"), (768.0, 940.0, "pila")
+    ] {
         let s = stage(width, height)
         let rows = ui.key("petri").child(group)
         for (row, key) in [("marcha", "reproducir"), ("marcha", "paso"), ("relleno", "limpiar"), ("relleno", "aleatorio")] {
@@ -417,11 +450,11 @@ test "names and keys stay inside their button, clear of its torn edge" {
 }
 
 /// El ancho mínimo de la galería baja, a dos columnas, es el del panel: por debajo la página da más alto.
-priv const GALLERY_SCREENS: [(f32, f32); 6] = [
-    (1280.0, 740.0), (980.0, 640.0), (979.0, 700.0), (540.0, 245.0), (320.0, 420.0), (390.0, 760.0),
+priv const GALLERY_SCREENS: [(f32, f32); 10] = [
+    (768.0, 940.0), (1920.0, 1018.0), (2560.0, 1358.0), (844.0, 345.0), (1280.0, 740.0), (980.0, 640.0), (979.0, 700.0), (540.0, 245.0), (320.0, 420.0), (390.0, 760.0),
 ]
-priv const INTRO_SCREENS: [(f32, f32); 7] = [
-    (1280.0, 740.0), (980.0, 640.0), (979.0, 700.0), (540.0, 245.0), (320.0, 420.0), (390.0, 760.0), (320.0, 399.0),
+priv const INTRO_SCREENS: [(f32, f32); 11] = [
+    (768.0, 940.0), (1920.0, 1018.0), (2560.0, 1358.0), (844.0, 345.0), (1280.0, 740.0), (980.0, 640.0), (979.0, 700.0), (540.0, 245.0), (320.0, 420.0), (390.0, 760.0), (540.0, 407.0),
 ]
 
 priv fn intro_stage(width: f32, height: f32) -> Stage {
@@ -453,7 +486,7 @@ test "in small surfaces the intro is split into tabs and never shows game contro
     for i in 0..4u64 { assert order[i] == tabs[i] }
 }
 
-test "every intro control is at least 44 high and inside the surface, on every page" {
+test "every intro control is at least 44 on each side and inside the surface, on every page" {
     for (width, height) in INTRO_SCREENS {
         for page in petri.app.PAGES {
             let s = intro_stage(width, height)
@@ -462,7 +495,7 @@ test "every intro control is at least 44 high and inside the surface, on every p
             render(mut s)
             for control in tab_order(mut s) {
                 let r = control.at
-                assert r.h >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
+                assert r.h >= 44.0 && r.w >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
             }
             for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
         }
@@ -567,14 +600,14 @@ test "a pattern that does not fit with any size is disabled and says what it nee
     for name in names_in_tab_order(mut s) { assert !name.contains("no cabe") }
 }
 
-test "every gallery control is at least 44 high and inside the surface, without overlaps" {
+test "every gallery control is at least 44 on each side and inside the surface, without overlaps" {
     for (width, height) in GALLERY_SCREENS {
         let s = gallery_stage(width, height)
         let controls = all_controls(s)
         assert controls.len() == 8
         for i in 0..8u64 {
             let r = controls[i].at
-            assert r.h >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
+            assert r.h >= 44.0 && r.w >= 44.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= width && r.y + r.h <= height
             for j in 0..i { assert !overlaps(r, controls[j].at) }
         }
         for canvas in s.scene.slab.v.decl.canvases { assert canvas.dropped == 0 }
@@ -660,8 +693,11 @@ priv fn fits(s: Stage, parent: ui.Id, keys: [str]) -> bool {
 }
 
 test "the logo heads the game and the intro, legible and without crowding what is next to it" {
-    let panel = stage(540.0, 600.0)
+    let panel = stage(600.0, 600.0)
     assert fits(panel, ui.key("petri").child("panel"), ["título", "contadores", "marcha", "tamaño", "patrones", "ayuda del ritmo", "ayuda"])
+    let side = ui.key("petri").child("panel")
+    assert fits(stage(844.0, 330.0), side, ["título", "cabecera", "marcha", "ajustes", "relleno"])
+    assert !fits(stage(844.0, 329.0), side, ["título"])
     let header = ui.key("petri").child("pila").child("cabecera")
     let stacked = stage(320.0, 420.0)
     assert fits(stacked, header, ["título", "ayuda", "contadores"])
@@ -674,5 +710,17 @@ test "the logo heads the game and the intro, legible and without crowding what i
         tall.scene.invalidate()
         render(mut tall)
         assert fits(tall, ui.key("presentación").child("contenido"), ["título", "pestañas", "empezar"])
+    }
+}
+
+priv fn panel_height(s: Stage, key: str) -> f32 {
+    (s.scene.rect_of(ui.key("petri").child("panel").child(key)) ?? ui.Rect.zero()).h
+}
+
+test "text, controls and logo grow with a large screen" {
+    let (small, large) = (stage(1280.0, 740.0), stage(2560.0, 1480.0))
+    for key in ["título", "contadores", "marcha", "ritmo"] {
+        let growth = panel_height(large, key) / panel_height(small, key)
+        assert growth > 1.9 && growth < 2.1
     }
 }

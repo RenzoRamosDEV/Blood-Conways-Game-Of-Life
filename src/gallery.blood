@@ -69,22 +69,23 @@ priv fn tile(s: petri.app.Model, i: u64, focus: ui.Id) -> Tile {
 
 /// `enter` es el mensaje que vuelve al juego y `focus`, el control que recibe allí el foco.
 pub fn draw(s: petri.app.Model, enter: petri.app.Msg, focus: ui.Id, mut v: ui.View<petri.app.Msg>) {
-    let room = v.width() - 2.0 * petri.layout.STACK_MARGIN
-    let box = petri.widgets.full_box(petri.layout.STACK_MARGIN, mut v)
+    let k = petri.widgets.scale(mut v)
+    let room = v.width() - 2.0 * petri.layout.STACK_MARGIN * k
+    let box = petri.widgets.full_box(mut v)
     match petri.layout.page_arrangement(v.width(), v.height()) {
-        .Wide => v.col(ROOT, ui.Box { gap: CARD_GAP, align: .Center, justify: .Center, ..box }) { mut v =>
-            let w = std.num.min(room, MAX_WIDTH)
+        .Wide => v.col(ROOT, ui.Box { gap: CARD_GAP * k, align: .Center, justify: .Center, ..box }) { mut v =>
+            let w = std.num.min(room, MAX_WIDTH * k)
             header(enter, w, mut v)
-            tiles(ALL_PATTERNS, CARD_COLUMNS, CARD_GAP, w, mut v) { i, w, mut v => card(tile(s, i, focus), w, mut v) }
+            tiles(ALL_PATTERNS, CARD_COLUMNS, CARD_GAP * k, w, mut v) { i, w, mut v => card(tile(s, i, focus), w, mut v) }
         }
-        .Tall => v.col(ROOT, ui.Box { gap: HEADER_GAP, align: .Center, ..box }) { mut v =>
-            let w = std.num.min(room, MAX_LIST_WIDTH)
+        .Tall => v.col(ROOT, ui.Box { gap: HEADER_GAP * k, align: .Center, ..box }) { mut v =>
+            let w = std.num.min(room, MAX_LIST_WIDTH * k)
             header(enter, w, mut v)
-            tiles(ALL_PATTERNS, LIST_COLUMNS, ROW_GAP, w, mut v) { i, w, mut v => row(tile(s, i, focus), w, mut v) }
+            tiles(ALL_PATTERNS, LIST_COLUMNS, ROW_GAP * k, w, mut v) { i, w, mut v => row(tile(s, i, focus), w, mut v) }
         }
         // La cabecera ocupa el hueco que dejan siete patrones en dos columnas.
-        .Short => v.col(ROOT, ui.Box { gap: ROW_GAP, justify: .Center, ..box }) { mut v =>
-            tiles(ALL_PATTERNS + 1, SHORT_COLUMNS, ROW_GAP, room, mut v) { i, w, mut v =>
+        .Short => v.col(ROOT, ui.Box { gap: ROW_GAP * k, justify: .Center, ..box }) { mut v =>
+            tiles(ALL_PATTERNS + 1, SHORT_COLUMNS, ROW_GAP * k, room, mut v) { i, w, mut v =>
                 if i == 0 { header(enter, w, mut v) } else { row(tile(s, i - 1, focus), w, mut v) }
             }
         }
@@ -94,10 +95,10 @@ pub fn draw(s: petri.app.Model, enter: petri.app.Msg, focus: ui.Id, mut v: ui.Vi
 }
 
 priv fn header(enter: petri.app.Msg, w: f32, mut v: ui.View<petri.app.Msg>) {
-    v.row(HEADER, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: petri.layout.CONTROL_HEIGHT }, align: .Center }) { mut v =>
+    v.row(HEADER, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: petri.widgets.control_height(mut v) }, align: .Center }) { mut v =>
         petri.widgets.words("título", "PATRONES", TITLE_SIZE, petri.theme.text(), mut v)
         v.space()
-        petri.widgets.raised_button(CLOSE, petri.widgets.ButtonLabel { shown: "Cerrar", hint: "G", name: "Cerrar patrones (tecla G)" }, CLOSE_WIDTH, enter, mut v)
+        petri.widgets.raised_button(CLOSE, petri.widgets.ButtonLabel { shown: "Cerrar", hint: "G", name: "Cerrar patrones (tecla G)" }, CLOSE_WIDTH * petri.widgets.scale(mut v), enter, mut v)
     }
 }
 
@@ -115,21 +116,23 @@ priv fn tiles(
 }
 
 priv fn card(t: Tile, w: f32, mut v: ui.View<petri.app.Msg>) {
-    let inner = w - 2.0 * CARD_PAD
-    let box = ui.Box { w: .Fixed { pt: w }, gap: TEXT_GAP, pad: ui.Insets.all(CARD_PAD) }
+    let k = petri.widgets.scale(mut v)
+    let inner = w - 2.0 * CARD_PAD * k
+    let box = ui.Box { w: .Fixed { pt: w }, gap: TEXT_GAP * k, pad: ui.Insets.all(CARD_PAD * k) }
     v.col(petri.patterns.ALL[t.choice].name, tile_box(t, box, mut v)) { mut v =>
         activate(t, mut v)
-        preview(t, ui.Size.new(inner, CARD_PREVIEW_HEIGHT), CARD_CELL, mut v)
+        preview(t, ui.Size.new(inner, CARD_PREVIEW_HEIGHT * k), CARD_CELL * k, mut v)
         texts(t, mut v)
     }
 }
 
 priv fn row(t: Tile, w: f32, mut v: ui.View<petri.app.Msg>) {
-    let pad = ui.Insets.xy(ROW_PAD, 0.0)
-    let box = ui.Box { gap: TEXT_GAP, align: .Center, pad, ..ui.Box.fixed(w, petri.layout.CONTROL_HEIGHT) }
+    let k = petri.widgets.scale(mut v)
+    let pad = ui.Insets.xy(ROW_PAD * k, 0.0)
+    let box = ui.Box { gap: TEXT_GAP * k, align: .Center, pad, ..ui.Box.fixed(w, petri.widgets.control_height(mut v)) }
     v.row(petri.patterns.ALL[t.choice].name, tile_box(t, box, mut v)) { mut v =>
         activate(t, mut v)
-        preview(t, ui.Size.new(ROW_PREVIEW_WIDTH, ROW_PREVIEW_HEIGHT), ROW_CELL, mut v)
+        preview(t, ui.Size.new(ROW_PREVIEW_WIDTH * k, ROW_PREVIEW_HEIGHT * k), ROW_CELL * k, mut v)
         v.col("textos", ui.Box { w: .Hug }) { mut v => texts(t, mut v) }
     }
 }

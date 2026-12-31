@@ -1,7 +1,10 @@
 /// Reparto de la superficie y tamaño de la malla.
+///
+/// Las medidas son puntos a escala 1; `scale` dice cuánto crecen en una pantalla grande. La malla no crece
+/// con ellas: aprovecha el sitio con más celdas.
 namespace petri.layout
 
-pub const PANEL_WIDTH: f32 = 240.0
+pub const PANEL_WIDTH: f32 = 264.0
 /// Alto mínimo cómodo para tocar un control.
 pub const CONTROL_HEIGHT: f32 = 44.0
 pub const HEADER_HEIGHT: f32 = 44.0
@@ -20,6 +23,16 @@ priv const FULL_PANEL_MIN_HEIGHT: f32 = 600.0
 priv const WIDE_PAGE_MIN_WIDTH: f32 = 980.0
 priv const WIDE_PAGE_MIN_HEIGHT: f32 = 640.0
 pub const TALL_PAGE_MIN_HEIGHT: f32 = 408.0
+/// Alto desde el que el panel bajo tiene sitio para el logotipo.
+pub const SHORT_LOGO_MIN_HEIGHT: f32 = 330.0
+/// Superficies que llena la interfaz a escala 1, tumbada y de pie.
+priv const LANDSCAPE_WIDTH: f32 = 1280.0
+priv const LANDSCAPE_HEIGHT: f32 = 740.0
+priv const PORTRAIT_WIDTH: f32 = 560.0
+priv const PORTRAIT_HEIGHT: f32 = 760.0
+priv const MAX_SCALE: f32 = 2.0
+/// `ui` guarda el cuerpo de letra en 1/64 de punto: con otra escala lo redondearía y el texto no cabría en su caja.
+priv const SCALE_STEPS: f32 = 64.0
 priv const STACKED_CONTROL_ROWS: f32 = 3.0
 
 /// Lados de celda que se pueden elegir, de menos a más celdas.
@@ -29,10 +42,10 @@ pub type Step = u64 where self <= 5
 pub const DEFAULT_STEP: Step = 2
 
 priv const MIN_CELLS: u64 = 8
-/// Lo más que se ha comprobado a 30 generaciones por segundo. Además, un canvas admite 256 trazos y cada
-/// columna puede pedir uno.
-priv const MAX_COLUMNS: u64 = 250
-priv const MAX_ROWS: u64 = 160
+/// Lo más que se ha comprobado que sostiene 30 generaciones por segundo. Un canvas admite 256 trazos y cada
+/// columna puede pedir uno, así que tampoco cabrían muchas más.
+priv const MAX_COLUMNS: u64 = 200
+priv const MAX_ROWS: u64 = 128
 /// Evita que un redondeo a la baja quite una celda que cabe justa.
 priv const ROUNDING: f32 = 0.001
 
@@ -59,7 +72,19 @@ pub enum PageArrangement {
     Short
 }
 
+/// Cuánto crecen textos, controles y márgenes en una superficie más grande de lo que necesitan.
+pub fn scale(width: f32, height: f32) -> f32 {
+    let (w, h) = if height > width { (PORTRAIT_WIDTH, PORTRAIT_HEIGHT) } else { (LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT) }
+    let spare = std.num.clamp(std.num.min(width / w, height / h), 1.0, MAX_SCALE)
+    std.f32.floor(spare * SCALE_STEPS) / SCALE_STEPS
+}
+
 pub fn page_arrangement(width: f32, height: f32) -> PageArrangement {
+    let k = scale(width, height)
+    page_at_rest(width / k, height / k)
+}
+
+priv fn page_at_rest(width: f32, height: f32) -> PageArrangement {
     if height < TALL_PAGE_MIN_HEIGHT { return .Short }
     if width < WIDE_PAGE_MIN_WIDTH || height < WIDE_PAGE_MIN_HEIGHT { .Tall } else { .Wide }
 }
@@ -69,17 +94,18 @@ pub fn page_arrangement(width: f32, height: f32) -> PageArrangement {
 pub struct Area { pub w: f32, pub h: f32 }
 
 pub fn arrangement(width: f32, height: f32) -> Arrangement {
-    if width < PANEL_MIN_WIDTH { return .Stacked }
+    if width < PANEL_MIN_WIDTH || height > width { return .Stacked }
     if height < FULL_PANEL_MIN_HEIGHT { .ShortPanel } else { .Panel }
 }
 
 pub fn grid_area(width: f32, height: f32) -> Area {
-    let (w, h) = match arrangement(width, height) {
-        .Stacked => (width - 2.0 * STACK_MARGIN, height - stacked_chrome())
-        .Panel => (width - PANEL_WIDTH - 2.0 * PANEL_MARGIN, height - 2.0 * PANEL_MARGIN)
-        .ShortPanel => (width - SHORT_PANEL_WIDTH - 2.0 * SHORT_PANEL_MARGIN, height - 2.0 * SHORT_PANEL_MARGIN)
+    let (beside, around) = match arrangement(width, height) {
+        .Stacked => (2.0 * STACK_MARGIN, stacked_chrome())
+        .Panel => (PANEL_WIDTH + 2.0 * PANEL_MARGIN, 2.0 * PANEL_MARGIN)
+        .ShortPanel => (SHORT_PANEL_WIDTH + 2.0 * SHORT_PANEL_MARGIN, 2.0 * SHORT_PANEL_MARGIN)
     }
-    Area { w: std.num.max(w, 0.0), h: std.num.max(h, 0.0) }
+    let k = scale(width, height)
+    Area { w: std.num.max(width - beside * k, 0.0), h: std.num.max(height - around * k, 0.0) }
 }
 
 /// Alto que ocupa todo menos la malla en la composición apilada.

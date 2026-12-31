@@ -86,16 +86,16 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 
 ### D5. Tamaño y dibujo de la malla
 
-- **Medidas**: celdas de 32, 24, 16, 12, 8 o 6 px; se abre con 16. `columnas = zona / lado`, entre 8 y 250, y `filas`, entre 8 y 160. Si un límite no deja usar ese lado se usa el más cercano que lo respeta, para que la malla llene siempre la zona. Los botones saltan las medidas que darían la misma malla.
-- **Máximo, medido** en Chrome con WebGPU (AMD RDNA 2), con relleno aleatorio y población: de 29,8 a 30 generaciones/s con 168x120, 238x160 y 250x148, con entre 4 y 9 ms de trabajo por generación. Con 288x203, retícula y manchas, una de tres medidas bajó a 15.
+- **Medidas**: celdas de 32, 24, 16, 12, 8 o 6 px; se abre con 16. `columnas = zona / lado`, entre 8 y 200, y `filas`, entre 8 y 128. Si un límite no deja usar ese lado se usa el más cercano que lo respeta, para que la malla llene siempre la zona. Los botones saltan las medidas que darían la misma malla.
+- **Máximo, medido** en Chrome con WebGPU (AMD RDNA 2), con relleno aleatorio y población. A 1920x1080, con 198x128: de 29,8 a 30 generaciones/s en cinco de cinco medidas, con entre 6 y 11 ms de trabajo por generación; con 248x160, alguna bajó a 27. A 2560x1440 oscila entre 25 y 30 con cualquier malla, también con 63x40: ahí limita pintar tantos píxeles, no el número de celdas.
 - **Cambio de medida o de ventana**: cada celda conserva su posición respecto al centro, `n / 2`. Así, crecer en varios pasos y volver no pierde nada; con márgenes repartidos a medias, el redondeo desplazaría el dibujo. Lo que queda fuera se pierde. La marcha no se detiene y el trazo en curso se corta.
 - `surface` aplica el nuevo tamaño al modelo cuando recibe `EV_RESIZE`, antes de dibujar.
 - Al dibujar: `celda = min(ancho_zona / columnas, alto_zona / filas)`; la malla se centra.
 - **Celdas de menos de 14 px**: ni retícula ni manchas, que a ese lado pesan más que las células; un borde fino marca la malla. Cada célula monta medio punto sobre las vecinas para que el suavizado no deje rayas, y el cursor no baja de 12 px. Con 12 px la retícula aún se distinguía, pero recargaba.
 - Un canvas para las líneas de columna y otro para las de fila: juntas pueden pasar de 256 trazos.
 - Un canvas por fila para las células, con un trazo por mancha y otro por tramo contiguo de vivas: como mucho uno por columna.
-- **Alternativas**: un nodo por celda (hasta 40000) o un solo canvas (supera los 256 trazos).
-- Un test comprueba que `Rec.dropped` es 0 en el peor caso, un tablero de ajedrez de 250x160, con y sin retícula.
+- **Alternativas**: un nodo por celda (hasta 25600) o un solo canvas (supera los 256 trazos).
+- Un test comprueba que `Rec.dropped` es 0 en el peor caso, un tablero de ajedrez de 200x128, con y sin retícula.
 - Patrón inicial: R-pentominó centrado. Cabe en la malla mínima y evoluciona durante muchas generaciones.
 
 ### D6. Puntero y teclado
@@ -147,20 +147,22 @@ Los tests comprueban los pares de texto en reposo, con el puntero encima y al pu
 - El cursor usa doble contorno, texto por fuera y fondo por dentro, para distinguirse sobre células vivas y muertas.
 - La mancha ocupa el 60 % de su celda para no confundirse con una viva ni sin color. En los ejemplos, la protagonista lleva contorno.
 - La velocidad elegida lleva subrayado grueso, además del estado accesible de opción seleccionada.
-- **Logotipo**: `logo` guarda como datos el contorno de `brand/logo-dark.svg`, simplificado. El host solo dibuja trazos y rectángulos (recibe triángulos e imágenes, pero no los pinta) y solo suaviza los lados de los trazos: cada forma es un contorno de pluma redonda sobre un relleno que queda oculto bajo él. Cabe en un canvas. El panel bajo no tiene sitio para él.
+- **Logotipo**: `logo` guarda como datos el contorno de `brand/logo-dark.svg`, simplificado. El host solo dibuja trazos y rectángulos (recibe triángulos e imágenes, pero no los pinta) y solo suaviza los lados de los trazos: cada forma es un contorno de pluma redonda sobre un relleno que queda oculto bajo él. Cabe en un canvas. El panel bajo solo tiene sitio para él desde 330 de alto.
 - **Bordes rasgados**: trazos del color del fondo que muerden el bloque rojo, con una tabla fija de irregularidades. Con azar temblarían.
-- **Letra**: OpenMono 400, a 13, 14, 18 y 20 px. Sin radios, sombras ni degradados.
+- **Letra**: OpenMono 400, a 13, 14, 18 y 20 px a escala 1. Sin radios, sombras ni degradados.
 - **Medida del texto**: Blood supone 0,54 em por carácter y OpenMono mide 0,6; el host recorta lo que no cabe. Cada texto lleva su ancho y `prose` parte los párrafos. Un test recorre todas las pantallas y comprueba que nada se recorta.
 
-Composiciones del juego, según el ancho y el alto de la superficie:
+**Escala**: textos, controles, márgenes y logotipo crecen juntos, `min(ancho / 1280, alto / 740)` tumbada y `min(ancho / 560, alto / 760)` de pie, entre 1 y 2. La malla no: gana celdas. `ui.web` no tiene escala de interfaz y el zoom de CSS emborronaría el canvas, así que la calcula `layout` y la aplican las piezas. Va en 1/64 porque `ui` guarda así el cuerpo de letra y, si lo redondeara, el texto no cabría en su caja. El pie sigue la misma proporción con CSS.
+
+Composiciones del juego, según la superficie:
 
 | Composición | Cuándo | Reparto |
 |---|---|---|
-| Panel | ≥ 540 x 600 | Panel de 240 px con todo, a la izquierda de la malla |
-| Panel bajo | ≥ 540 de ancho, < 600 de alto | Panel de 250 px con filas compartidas, contadores abreviados y ritmo plegado en menos y más |
-| Apilada | < 540 de ancho | Cabecera, malla y controles; ritmo y tamaño comparten fila, plegados en menos y más |
+| Panel | Tumbada, ≥ 540 x 600 | Panel de 264 px con todo, a la izquierda de la malla |
+| Panel bajo | Tumbada, ≥ 540 de ancho, < 600 de alto | Panel de 250 px con filas compartidas, contadores abreviados y ritmo plegado en menos y más |
+| Apilada | < 540 de ancho, o de pie | Cabecera, malla y controles; ritmo y tamaño comparten fila, plegados en menos y más |
 
-La presentación y la galería:
+La presentación y la galería, con las medidas divididas por la escala:
 
 | Composición | Cuándo | Presentación | Galería |
 |---|---|---|---|
@@ -217,7 +219,7 @@ blood run petri.dist.main
 ## Risks / Trade-offs
 
 - [Blood y `ui` son pre-alpha y pueden cambiar] → Versión fijada y `package.lock` versionado.
-- [La malla mayor puede ir lenta en equipos modestos o con Canvas 2D] → Un móvil no llega a tantas celdas, y siempre se puede elegir una medida mayor.
+- [La malla mayor puede ir lenta en equipos modestos, con Canvas 2D o en monitores muy grandes] → Un móvil no llega a tantas celdas, y siempre se puede bajar el ritmo o el número de celdas.
 - [`touch-action: none` impide desplazar la página desde `#surface`] → El pie queda siempre visible en parte y permite desplazarla; comprobar en 568x320.
 - [Sin autorrepetición, el cursor avanza una celda por pulsación] → Límite del host; se acepta.
 - [Los atajos de una letra pueden chocar con lectores de pantalla o dictado (WCAG 2.1.4)] → Todo es accesible también con Tab y Enter/Espacio; no se añade un ajuste para desactivarlos.

@@ -29,7 +29,8 @@
   @font-face { font-family: "ui-monospace"; src: url("fonts/openmono-kinky-400.woff2") format("woff2") }
   @font-face { font-family: "SFMono-Regular"; src: url("fonts/openmono-kinky-400.woff2") format("woff2") }
   * { box-sizing: border-box }
-  :root { color-scheme: dark; background: #0A0A0A; color: #A2A2A2; font: 13px/1.5 "ui-monospace", Menlo, Consolas, monospace }
+  :root { color-scheme: dark; background: #0A0A0A; color: #A2A2A2; font: clamp(13px, min(1.02vw, 1.62vh), 26px)/1.5 "ui-monospace", Menlo, Consolas, monospace }
+  @media (orientation: portrait) { :root { font-size: clamp(13px, min(2.32vw, 1.6vh), 26px) } }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid-template: 1fr auto / minmax(0, 1fr) }
   .leido { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%) }
   main { display: grid; container-type: inline-size }
@@ -44,12 +45,12 @@
   /* Un canvas no se repinta cuando llega su letra, pero el host sí lo hace si cambia el alto de
      #surface. Esto mide unos píxeles mientras falta OpenMono, cuyo ancho es 0.6em, y nada cuando ya está. */
   footer::before { content: ""; flex-basis: 100%; font-family: "ui-monospace", serif; height: calc((.6em - 1ch) * 4) }
-  footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: #FF4258; text-decoration: none }
+  footer a { display: inline-flex; align-items: center; min-height: max(44px, 3.4em); padding: 0 8px; color: #FF4258; text-decoration: none }
   footer a:hover { text-decoration: underline; text-underline-offset: 4px }
   footer a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: -4px }
   footer p { margin: 0 }
   footer a:last-child { margin-left: auto }
-  @media (max-width: 719px) {
+  @media (max-width: 719px), (orientation: portrait) {
     footer { padding: 0 4px }
     footer p { order: 1; flex-basis: 100%; padding: 0 8px 8px }
   }

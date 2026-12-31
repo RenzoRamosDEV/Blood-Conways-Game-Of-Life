@@ -44,12 +44,13 @@ pub enum Msg {
     /// Avance programado; solo vale mientras su época sea la del modelo.
     Tick(u64)
     SetGear(Gear)
-    Slower
-    Faster
+    /// Como los tres siguientes, si llega a su límite da el foco a ese control: el que lo tenía queda desactivado.
+    Slower(Option<ui.Id>)
+    Faster(Option<ui.Id>)
     /// Celdas más pequeñas, para que quepan más.
-    MoreCells
+    MoreCells(Option<ui.Id>)
     /// Celdas más grandes, y por tanto menos.
-    FewerCells
+    FewerCells(Option<ui.Id>)
     Clear
     Randomize
     StrokeStart(petri.stroke.Cell)
@@ -159,10 +160,22 @@ pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         }
         .Tick(epoch) => tick(mut s, epoch, mut cmds)
         .SetGear(gear) => set_gear(mut s, gear, mut cmds)
-        .Slower => if s.gear > 0 { set_gear(mut s, Gear(s.gear - 1), mut cmds) }
-        .Faster => if s.gear + 1 < SPEEDS.len() { set_gear(mut s, Gear(s.gear + 1), mut cmds) }
-        .MoreCells => if s.area.more_cells(s.step) is .Some(step) { refit(mut s, step) }
-        .FewerCells => if s.area.fewer_cells(s.step) is .Some(step) { refit(mut s, step) }
+        .Slower(heir) => {
+            if s.gear > 0 { set_gear(mut s, Gear(s.gear - 1), mut cmds) }
+            if s.gear == 0 { bequeath_focus(s, heir, mut cmds) }
+        }
+        .Faster(heir) => {
+            if s.gear + 1 < SPEEDS.len() { set_gear(mut s, Gear(s.gear + 1), mut cmds) }
+            if s.gear + 1 == SPEEDS.len() { bequeath_focus(s, heir, mut cmds) }
+        }
+        .MoreCells(heir) => {
+            if s.area.more_cells(s.step) is .Some(step) { refit(mut s, step) }
+            if s.area.more_cells(s.step) is .None { bequeath_focus(s, heir, mut cmds) }
+        }
+        .FewerCells(heir) => {
+            if s.area.fewer_cells(s.step) is .Some(step) { refit(mut s, step) }
+            if s.area.fewer_cells(s.step) is .None { bequeath_focus(s, heir, mut cmds) }
+        }
         .Clear => {
             pause(mut s)
             restart(mut s, petri.grid.Grid.new(s.grid.w, s.grid.h))
@@ -202,6 +215,11 @@ priv fn nearest(from: petri.grid.Dim, to: petri.grid.Dim, at: u64) -> u64 {
 
 /// Sin foco previo no lo da: el host dibujaría el anillo pero no le mandaría las teclas.
 priv fn move_focus(s: Model, to: ui.Id, mut cmds: ui.Cmds<Msg>) { if s.focused { cmds.focus(to) } }
+
+/// Un control desactivado pierde el foco, y el siguiente Tab volvería a empezar por el principio.
+priv fn bequeath_focus(s: Model, heir: Option<ui.Id>, mut cmds: ui.Cmds<Msg>) {
+    if heir is .Some(to) { move_focus(s, to, mut cmds) }
+}
 
 priv fn leave_game(mut s: Model, to: Screen) {
     pause(mut s)
