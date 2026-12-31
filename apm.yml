@@ -1,0 +1,6 @@
+﻿name: Blood-Conways-Game-Of-Life
+version: 1.0.0
+targets: [claude]
+dependencies:
+  apm: [../APM/ai-apm]
+includes: auto
