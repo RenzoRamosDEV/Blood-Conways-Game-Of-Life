@@ -62,7 +62,7 @@ El texto normal SHALL tener un contraste mínimo de 4,5:1, también con el punte
 - **THEN** parte de su contorno contrasta al menos 3:1 con el color adyacente
 
 ### Requirement: Identidad visual
-La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: fondo casi negro, una sola letra monoespaciada (OpenMono, servida por el propio sitio) y rojo para células, sellos y enlaces. El título SHALL ser un dibujo propio hecho con celdas, y los iconos y la imagen para compartir SHALL ser ilustraciones propias del proyecto. MUST NOT copiar el logotipo, los iconos, las ilustraciones ni los textos de blood-lang.org.
+La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: fondo casi negro, una sola letra monoespaciada (OpenMono, servida por el propio sitio) y rojo para células, sellos y enlaces. MUST NOT copiar el logotipo, los iconos, las ilustraciones ni los textos de blood-lang.org.
 
 #### Scenario: Presentación
 - **WHEN** se abre la aplicación
@@ -71,6 +71,13 @@ La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: 
 #### Scenario: Letra que llega tarde
 - **WHEN** la letra termina de cargar después del primer dibujo, con el juego en pausa
 - **THEN** el texto se vuelve a dibujar con ella sin que la persona haga nada
+
+### Requirement: Logotipo
+El título de la presentación y del juego SHALL ser el logotipo propio del proyecto, una placa con un planeador junto al nombre, con su encabezado accesible. Donde no quepa legible, el juego MAY omitirlo. Los iconos y la imagen para compartir SHALL ser también propios.
+
+#### Scenario: Logotipo en pantalla
+- **WHEN** se abre la presentación, o el juego con sitio para él
+- **THEN** se ve el logotipo en rojo, sin tapar ni apretar los controles, y un lector de pantalla anuncia el encabezado "Petri"
 
 #### Scenario: Compartir el enlace
 - **WHEN** una red social lee la página publicada

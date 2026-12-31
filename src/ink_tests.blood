@@ -35,10 +35,3 @@ test "the ragged underline spans its whole tab in one canvas" {
         assert c.len() == strokes && c.dropped() == 0
     }
 }
-
-test "the lettering has one stroke per cell of the word" {
-    let size = lettering_size(8.0)
-    assert size.w == 17.0 * 8.0 && size.h == 5.0 * 8.0
-    let c = painted(size.w, size.h) { mut c => lettering(8.0, petri.theme.blood(), mut c) }
-    assert c.len() == 10 + 10 + 7 + 10 + 5
-}

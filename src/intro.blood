@@ -14,7 +14,7 @@ priv const LEADING: f32 = 1.55
 /// Lo que sobresale un sello del texto que contiene, para que el rasgado no lo toque.
 priv const STAMP_BLEED: f32 = 4.0
 
-priv const WIDE_TITLE_CELL: f32 = 14.0
+priv const WIDE_LOGO_WIDTH: f32 = 330.0
 priv const WIDE_START_WIDTH: f32 = 240.0
 priv const WIDE_TEXT_WIDTH: f32 = 440.0
 priv const WIDE_RULES_WIDTH: f32 = 460.0
@@ -22,10 +22,13 @@ priv const COLUMN_GAP: f32 = 56.0
 priv const SECTION_GAP: f32 = 22.0
 priv const HEADING_GAP: f32 = 6.0
 
-priv const TALL_TITLE_CELL: f32 = 8.0
+/// Ancho del logotipo en la página alta más baja, y lo que gana por cada punto de alto que sobra.
+priv const TALL_LOGO_MIN_WIDTH: f32 = 150.0
+priv const TALL_LOGO_MAX_WIDTH: f32 = 300.0
+priv const TALL_LOGO_GROWTH: f32 = 0.5
 priv const TALL_MAX_WIDTH: f32 = 560.0
 priv const TALL_GAP: f32 = 12.0
-priv const SHORT_TITLE_CELL: f32 = 5.0
+priv const SHORT_LOGO_WIDTH: f32 = 100.0
 priv const SHORT_START_WIDTH: f32 = 128.0
 priv const TAB_GAP: f32 = 8.0
 
@@ -192,7 +195,7 @@ priv fn wide(start: Start, mut v: ui.View<petri.app.Msg>) {
     let box = petri.widgets.full_box(petri.layout.STACK_MARGIN, mut v)
     v.row(ROOT, ui.Box { gap: COLUMN_GAP, align: .Center, justify: .Center, ..box }) { mut v =>
         v.col(COVER, ui.Box { w: .Fixed { pt: WIDE_TEXT_WIDTH }, gap: SECTION_GAP }) { mut v =>
-            petri.widgets.title(WIDE_TITLE_CELL, mut v)
+            petri.widgets.title(WIDE_LOGO_WIDTH, mut v)
             paragraph("entrada", lead(), WIDE_TEXT_WIDTH, LEAD_SIZE, mut v)
             section("QUÉ ES", about(), WIDE_TEXT_WIDTH, mut v)
             section("CÓMO SE JUEGA", play(), WIDE_TEXT_WIDTH, mut v)
@@ -213,12 +216,17 @@ priv fn section(name: str, runs: [petri.prose.Run], w: f32, mut v: ui.View<petri
     }
 }
 
+priv fn tall_logo_width(height: f32) -> f32 {
+    let spare = height - petri.layout.TALL_PAGE_MIN_HEIGHT
+    std.num.clamp(TALL_LOGO_MIN_WIDTH + spare * TALL_LOGO_GROWTH, TALL_LOGO_MIN_WIDTH, TALL_LOGO_MAX_WIDTH)
+}
+
 priv fn tall(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) {
     let w = std.num.min(v.width() - 2.0 * petri.layout.STACK_MARGIN, TALL_MAX_WIDTH)
     let box = petri.widgets.full_box(petri.layout.STACK_MARGIN, mut v)
     v.row(ROOT, ui.Box { justify: .Center, ..box }) { mut v =>
         v.col(CONTENT, ui.Box { w: .Fixed { pt: w }, h: .Fill, gap: TALL_GAP }) { mut v =>
-            petri.widgets.title(TALL_TITLE_CELL, mut v)
+            petri.widgets.title(std.num.min(tall_logo_width(v.height()), w), mut v)
             tabs(page, w, mut v)
             body(page, start.tip, w, mut v)
             v.space()
@@ -232,8 +240,8 @@ priv fn short(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>)
     let box = petri.widgets.full_box(petri.layout.STACK_MARGIN, mut v)
     v.col(ROOT, ui.Box { gap: petri.layout.STACK_GAP, ..box }) { mut v =>
         v.row(HEADER, ui.Box { h: .Fixed { pt: petri.layout.HEADER_HEIGHT }, gap: TALL_GAP, align: .Center }) { mut v =>
-            petri.widgets.title(SHORT_TITLE_CELL, mut v)
-            let taken = petri.ink.lettering_size(SHORT_TITLE_CELL).w + SHORT_START_WIDTH + 2.0 * TALL_GAP
+            petri.widgets.title(SHORT_LOGO_WIDTH, mut v)
+            let taken = SHORT_LOGO_WIDTH + SHORT_START_WIDTH + 2.0 * TALL_GAP
             tabs(page, w - taken, mut v)
             start_button(start, SHORT_START_WIDTH, mut v)
         }

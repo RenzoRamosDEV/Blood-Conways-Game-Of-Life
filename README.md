@@ -4,7 +4,7 @@ El [Juego de la Vida](https://es.wikipedia.org/wiki/Juego_de_la_vida) de Conway 
 
 Todo el código propio es Blood. La página solo añade un `index.html` sin lógica y el código que Blood ofrece para dibujar en el navegador. Es un proyecto no oficial, sin afiliación con Anomaly.
 
-![Petri en marcha: a la izquierda el panel con los controles, a la derecha la malla con celdas rojas](docs/petri.png)
+![Petri en marcha: a la izquierda el panel con el logotipo y los controles, a la derecha la malla con celdas rojas](docs/petri.png)
 
 ## Uso
 

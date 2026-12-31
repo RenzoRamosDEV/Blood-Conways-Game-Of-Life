@@ -4,11 +4,9 @@ namespace petri.widgets
 /// Separación entre el nombre de un botón y su tecla.
 priv const HINT_GAP: f32 = 6.0
 
-/// "PETRI" en celdas de lado `cell`.
-pub fn title(cell: f32, mut v: ui.View<petri.app.Msg>) {
-    v.canvas("título", petri.ink.lettering_size(cell)) { mut c, _ =>
-        petri.ink.lettering(cell, petri.theme.blood(), mut c)
-    }
+/// Logotipo de `width` de ancho, que hace de título de la pantalla.
+pub fn title(width: f32, mut v: ui.View<petri.app.Msg>) {
+    v.canvas("título", petri.logo.size(width)) { mut c, _ => petri.logo.draw(petri.theme.blood(), mut c) }
     v.describe_label("Petri")
     v.describe_heading()
 }

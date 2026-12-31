@@ -578,3 +578,34 @@ test "the population shown follows every change of the grid" {
 priv fn shows(s: Stage, text: str) -> bool {
     std.text.from_utf8_lossy(s.scene.slab.v.decl.bytes.view_of()).contains(text)
 }
+
+/// Lo que hay en la columna o fila `parent`, y si cabe en la superficie sin solaparse.
+priv fn fits(s: Stage, parent: ui.Id, keys: [str]) -> bool {
+    let vp = s.scene.vp()
+    let seen: Vec<ui.Rect> = []
+    for key in keys {
+        let r = s.scene.rect_of(parent.child(key)) ?? ui.Rect.zero()
+        if r.w <= 0.0 || r.x < 0.0 || r.y < 0.0 || r.x + r.w > vp.w || r.y + r.h > vp.h { return false }
+        for other in seen { if overlaps(r, other) { return false } }
+        seen.push(r)
+    }
+    true
+}
+
+test "the logo heads the game and the intro, legible and without crowding what is next to it" {
+    let panel = stage(540.0, 590.0)
+    assert fits(panel, ui.key("petri").child("panel"), ["título", "contadores", "reproducir", "patrones", "ayuda del ritmo", "ayuda"])
+    let header = ui.key("petri").child("pila").child("cabecera")
+    let stacked = stage(320.0, 420.0)
+    assert fits(stacked, header, ["título", "ayuda", "contadores"])
+    assert (stacked.scene.rect_of(header.child("título")) ?? ui.Rect.zero()).h >= 24.0
+    let wide = ui.key("presentación").child("portada")
+    assert fits(intro_stage(980.0, 640.0), wide, ["título", "entrada", "QUÉ ES", "CÓMO SE JUEGA", "CÓMO ESTÁ HECHO", "empezar"])
+    for page in petri.app.PAGES {
+        let tall = intro_stage(320.0, 408.0)
+        tall.model.page = page
+        tall.scene.invalidate()
+        render(mut tall)
+        assert fits(tall, ui.key("presentación").child("contenido"), ["título", "pestañas", "empezar"])
+    }
+}

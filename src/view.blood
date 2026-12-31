@@ -14,9 +14,8 @@ priv const PLAY_SHARE: f32 = 0.6
 priv const CLEAR_SHARE: f32 = 0.46
 priv const SHORT_PATTERNS_WIDTH: f32 = 84.0
 priv const COUNTER_DIGITS: u64 = 4
-/// Lado de las celdas del título en el panel completo y en la cabecera.
-priv const TITLE_CELL: f32 = 8.0
-priv const HEADER_CELL: f32 = 5.0
+/// Ancho del logotipo en la cabecera de la composición apilada.
+priv const HEADER_LOGO_WIDTH: f32 = 100.0
 
 /// Texto del acceso a la presentación, según el sitio que haya.
 priv const HELP: str = "¿qué es esto? i"
@@ -68,7 +67,7 @@ priv fn stacked(s: petri.app.Model, area: petri.layout.Area, w: f32, mut v: ui.V
     let margin = ui.Insets.all(petri.layout.STACK_MARGIN)
     v.col("pila", ui.Box { h: .Fill, gap: petri.layout.STACK_GAP, pad: margin }) { mut v =>
         header(mut v) { mut v =>
-            petri.widgets.title(HEADER_CELL, mut v)
+            petri.widgets.title(HEADER_LOGO_WIDTH, mut v)
             v.space()
             help_button(SHORT_HELP, mut v)
             small_counters(s, "generación", "población ", mut v)
@@ -90,7 +89,7 @@ priv fn side_panel(mut v: ui.View<petri.app.Msg>, body: |f32, mut ui.View<petri.
 }
 
 priv fn full_panel(s: petri.app.Model, w: f32, mut v: ui.View<petri.app.Msg>) {
-    petri.widgets.title(TITLE_CELL, mut v)
+    petri.widgets.title(w, mut v)
     v.col("contadores", ui.Box {}) { mut v =>
         counter("generación", s.generation, mut v)
         counter("población", s.grid.population(), mut v)

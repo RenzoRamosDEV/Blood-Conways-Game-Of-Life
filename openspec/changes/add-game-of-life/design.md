@@ -42,11 +42,12 @@ src/  grid     Dim, Grid, lectura y escritura de celdas    puro
       stroke   línea de celdas entre dos puntos            puro
       random   randomize(ancho, alto, semilla), densidad   puro
       patterns patrones, tamaño que piden, sugerencia     puro
+      logo     logotipo en trazos                          ui
       prose    texto con tramos destacados, en líneas      puro
       app      Model, Msg, on                              ui.Cmds
       layout   dimensiones de malla y tamaño de celda      puro
       theme    paleta, letra y estilos                     ui
-      ink      rótulo, bordes rasgados y subrayado         ui
+      ink      bordes rasgados y subrayado                 ui
       cells    celdas, manchas y retícula en un canvas     ui
       widgets  botones, pestañas y textos comunes          ui
       intro    presentación                                ui
@@ -56,7 +57,7 @@ src/  grid     Dim, Grid, lectura y escritura de celdas    puro
       dist     main que genera dist/                       std.sys.Fs
 ```
 
-Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widgets` y `gallery` se prueba desde `view` y `surface`. Dependencias: `surface -> view -> {intro, gallery} -> widgets -> {theme, ink}`; todos usan `app -> {life, stroke, random, patterns} -> grid`, y `layout` y `cells` donde hacen falta. `dist` es independiente.
+Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widgets` y `gallery` se prueba desde `view` y `surface`. Dependencias: `surface -> view -> {intro, gallery} -> widgets -> {theme, ink, logo}`; todos usan `app -> {life, stroke, random, patterns} -> grid`, y `layout` y `cells` donde hacen falta. `dist` es independiente.
 
 - **Por qué un solo paquete**: es la forma ya comprobada y evita un workspace. Los efectos de `dist` quedan visibles en sus firmas (`needs`).
 - **Alternativa**: miembro `dist` separado con capacidades propias. Solo se adopta si `main` y los exports no pueden convivir en un paquete; la tarea 1.1 lo comprueba.
@@ -142,6 +143,7 @@ Los tests comprueban los pares de texto en reposo, con el puntero encima y al pu
 - El cursor usa doble contorno, texto por fuera y fondo por dentro, para distinguirse sobre células vivas y muertas.
 - La mancha ocupa el 60 % de su celda para no confundirse con una viva ni sin color. En los ejemplos, la protagonista lleva contorno.
 - La velocidad elegida lleva subrayado grueso, además del estado accesible de opción seleccionada.
+- **Logotipo**: `logo` guarda como datos el contorno de `brand/logo-dark.svg`, simplificado. El host solo dibuja trazos y rectángulos (recibe triángulos e imágenes, pero no los pinta) y solo suaviza los lados de los trazos: cada forma es un contorno de pluma redonda sobre un relleno que queda oculto bajo él. Cabe en un canvas. El panel bajo no tiene sitio para él.
 - **Bordes rasgados**: trazos del color del fondo que muerden el bloque rojo, con una tabla fija de irregularidades. Con azar temblarían.
 - **Letra**: OpenMono 400, a 13, 14, 18 y 20 px. Sin radios, sombras ni degradados.
 - **Medida del texto**: Blood supone 0,54 em por carácter y OpenMono mide 0,6; el host recorta lo que no cabe. Cada texto lleva su ancho y `prose` parte los párrafos. Un test recorre todas las pantallas y comprueba que nada se recorta.

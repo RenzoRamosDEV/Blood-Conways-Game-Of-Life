@@ -1,0 +1,57 @@
+namespace petri.logo
+
+/// Trazos del logotipo, con `width` de ancho, medidos desde su esquina.
+priv fn strokes(width: f32) -> Vec<ui.engine.StrokeInst> {
+    let scene = ui.Scene.open<petri.app.Msg>(4, width, width)
+    let window = ui.Window.headless(.Dark)
+    let model = petri.app.Model.new(8, 8, false)
+    let _ = scene.step_with(model, mut window, ui.OutlineText {}) { _, mut v =>
+        v.canvas("logotipo", size(v.width())) { mut c, _ => draw(petri.theme.blood(), mut c) }
+    }
+    assert scene.slab.v.decl.canvases[0].dropped == 0
+    scene.slab.v.decl.strokes.clone()
+}
+
+/// Si algún trazo recto cubre el punto `(x, y)`.
+priv fn inked(strokes: [ui.engine.StrokeInst], x: f32, y: f32) -> bool {
+    for each in strokes {
+        if std.simd.u32x4.to_array(each.meta)[3] == ui.engine.STROKE_ARC { continue }
+        let from = std.simd.f32x4.to_array(each.ctrl)
+        let to = std.simd.f32x4.to_array(each.end_w)
+        let (dx, dy) = (to[0] - from[0], to[1] - from[1])
+        let t = std.num.clamp(((x - from[0]) * dx + (y - from[1]) * dy) / (dx * dx + dy * dy), 0.0, 1.0)
+        if std.f32.hypot(x - from[0] - t * dx, y - from[1] - t * dy) <= to[2] { return true }
+    }
+    false
+}
+
+test "the logo fits in one canvas and keeps its proportions at every size" {
+    for width in [85.0f32, 208.0, 360.0, 1066.0] {
+        assert strokes(width).len() > 0
+        assert std.f32.abs(size(width).w / size(width).h - 1066.0 / 367.0) < 0.001
+    }
+}
+
+test "the plate holds exactly the five cells of a glider" {
+    let drawn = strokes(WIDTH)
+    let rows = [".#.", "..#", "###"]
+    for y in 0..3u64 {
+        for x in 0..3u64 {
+            let (cx, cy) = (111.0 + 71.0 * x.to_f32(), 112.0 + 71.0 * y.to_f32())
+            assert inked(drawn, cx, cy) == (rows[y].byte(x) == '#')
+        }
+    }
+}
+
+test "each letter is solid inside and open where it should be" {
+    let drawn = strokes(WIDTH)
+    let solid: [(f32, f32); 13] = [
+        (450.0, 180.0), (535.0, 100.0), (524.0, 74.0), (524.0, 186.0), (600.0, 180.0), (660.0, 180.0), (772.0, 200.0), (720.0, 66.0)
+        (880.0, 180.0), (964.0, 130.0), (953.0, 82.0), (966.0, 290.0), (1038.0, 180.0),
+    ]
+    let open: [(f32, f32); 8] = [
+        (495.0, 130.0), (520.0, 270.0), (655.0, 120.0), (655.0, 240.0), (720.0, 200.0), (820.0, 200.0), (920.0, 130.0), (922.0, 270.0),
+    ]
+    for (x, y) in solid { assert inked(drawn, x, y) }
+    for (x, y) in open { assert !inked(drawn, x, y) }
+}
