@@ -52,17 +52,17 @@ pub fn words(key: str, text: str, size: f32, ink: ui.Color, mut v: ui.View<petri
     v.text_box(key, text, .Fixed { pt: width }, .Hug, v.style(petri.theme.label(size * scale(mut v), ink, .Left)))
 }
 
-/// Título con su texto debajo.
-pub fn section(name: str, runs: [petri.prose.Run], w: f32, mut v: ui.View<petri.app.Msg>) {
+/// Título con su texto debajo, los dos de cuerpo `size`.
+pub fn section(name: str, runs: [petri.prose.Run], w: f32, size: f32, mut v: ui.View<petri.app.Msg>) {
     v.col(name, ui.Box { gap: SECTION_GAP * scale(mut v) }) { mut v =>
-        words("título", name, BODY_SIZE, petri.theme.text(), mut v)
-        paragraph("texto", runs, w, BODY_SIZE, mut v)
+        words("título", name, size, petri.theme.text(), mut v)
+        paragraph("texto", runs, w, size, mut v)
     }
 }
 
 /// Alto en pantalla de lo que dibuja `section`.
-pub fn section_height(runs: [petri.prose.Run], w: f32, mut v: ui.View<petri.app.Msg>) -> f32 {
-    paragraph_height(runs, w, BODY_SIZE, mut v) + (BODY_SIZE * LEADING + SECTION_GAP) * scale(mut v)
+pub fn section_height(runs: [petri.prose.Run], w: f32, size: f32, mut v: ui.View<petri.app.Msg>) -> f32 {
+    paragraph_height(runs, w, size, mut v) + (size * LEADING + SECTION_GAP) * scale(mut v)
 }
 
 /// Texto corrido de `w` de ancho.

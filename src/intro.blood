@@ -14,8 +14,9 @@ priv const LEAD_SIZE: f32 = 18.0
 priv const WIDE_LOGO_WIDTH: f32 = 330.0
 priv const SECTION_GAP: f32 = 22.0
 
-/// Ancho del logotipo en la página alta más baja, y lo que gana por cada punto de alto que sobra.
-priv const TALL_LOGO_MIN_WIDTH: f32 = 150.0
+/// Ancho del logotipo en la página alta más baja, el alto de esta, y lo que gana por cada punto de alto que sobra.
+priv const TALL_LOGO_MIN_WIDTH: f32 = 130.0
+priv const LOWEST_TALL_PAGE: f32 = 440.0
 priv const TALL_LOGO_MAX_WIDTH: f32 = 300.0
 priv const TALL_LOGO_GROWTH: f32 = 0.5
 priv const TALL_GAP: f32 = 12.0
@@ -34,15 +35,35 @@ priv const EXAMPLE_SIDE: u64 = 3
 priv const EXAMPLE_MARGIN: u64 = 1
 priv const FOCUS_WIDTH: f32 = 1.5
 
-/// Medidas del recuadro de reglas, a escala 1.
+/// Medidas del recuadro de reglas, a escala 1. Sin los encabezados de sus dos grupos, cada regla dice el suyo.
 @derive(Copy)
-priv struct RulesLook { titled: bool, pad: f32, gap: f32, cell: f32, arrow_gap: f32 }
+priv struct RulesLook { titled: bool, grouped: bool, pad: f32, gap: f32, cell: f32, arrow_gap: f32, size: f32 }
 
-priv const ROOMY: RulesLook = RulesLook { titled: true, pad: 20.0, gap: 14.0, cell: 15.0, arrow_gap: 12.0 }
-priv const TIGHT: RulesLook = RulesLook { titled: false, pad: 6.0, gap: 3.0, cell: 8.0, arrow_gap: 6.0 }
+priv const ROOMY: RulesLook = RulesLook { titled: true, grouped: true, pad: 20.0, gap: 14.0, cell: 15.0, arrow_gap: 12.0, size: petri.widgets.BODY_SIZE }
+/// Del más holgado al más apretado: se usa el primero que cabe.
+priv const RULES_LOOKS: [RulesLook; 6] = [
+    ROOMY
+    RulesLook { titled: true, grouped: true, pad: 16.0, gap: 10.0, cell: 13.0, arrow_gap: 10.0, size: petri.widgets.BODY_SIZE }
+    RulesLook { titled: false, grouped: true, pad: 12.0, gap: 8.0, cell: 12.0, arrow_gap: 10.0, size: petri.widgets.BODY_SIZE }
+    RulesLook { titled: false, grouped: true, pad: 6.0, gap: 3.0, cell: 8.0, arrow_gap: 6.0, size: petri.widgets.BODY_SIZE }
+    RulesLook { titled: false, grouped: true, pad: 3.0, gap: 2.0, cell: 6.0, arrow_gap: 2.0, size: SMALL_SIZE }
+    RulesLook { titled: false, grouped: false, pad: 4.0, gap: 3.0, cell: 7.0, arrow_gap: 4.0, size: SMALL_SIZE }
+]
+
+/// Letra de los textos de una pestaña, separación entre ellos y si llevan título. También del más holgado al más apretado.
+@derive(Copy)
+priv struct TextLook { size: f32, gap: f32, titled: bool }
+
+priv const TEXT_LOOKS: [TextLook; 4] = [
+    TextLook { size: petri.widgets.BODY_SIZE, gap: 12.0, titled: true }, TextLook { size: SMALL_SIZE, gap: 6.0, titled: true }
+    TextLook { size: SMALL_SIZE, gap: 6.0, titled: false }, TextLook { size: SMALL_SIZE, gap: 2.0, titled: false }
+]
+/// Cuerpo de los textos donde no cabe el normal.
+priv const SMALL_SIZE: f32 = 13.0
 
 priv struct Rule { before: [str; 3], runs: Vec<petri.prose.Run> }
-priv struct Group { heading: str, rules: Vec<Rule> }
+/// Reglas de las celdas que están como dice `state`.
+priv struct Group { state: str, rules: Vec<Rule> }
 
 /// Un caso y su siguiente generación. La celda central es la protagonista.
 priv struct Example { before: petri.grid.Grid, after: petri.grid.Grid, died: petri.grid.Grid }
@@ -145,7 +166,7 @@ priv fn tab_names(page: petri.app.Page) -> (str, str) {
 priv fn groups() -> Vec<Group> {
     [
         Group {
-            heading: "si la celda está viva:"
+            state: "viva:"
             rules: [
                 Rule {
                     before: ["...", "##.", "..."]
@@ -162,7 +183,7 @@ priv fn groups() -> Vec<Group> {
             ]
         }
         Group {
-            heading: "si la celda está vacía:"
+            state: "vacía:"
             rules: [
                 Rule {
                     before: ["...", "..#", ".##"]
@@ -202,21 +223,21 @@ priv fn wide(start: Start, mut v: ui.View<petri.app.Msg>) {
         v.col(COVER, ui.Box { w: .Fixed { pt: text }, gap: SECTION_GAP * k }) { mut v =>
             petri.widgets.title(WIDE_LOGO_WIDTH * k, mut v)
             petri.widgets.paragraph("entrada", lead(), text, LEAD_SIZE, mut v)
-            petri.widgets.section("QUÉ ES", about(), text, mut v)
-            petri.widgets.section("CÓMO SE JUEGA", play(), text, mut v)
-            petri.widgets.section("CÓMO ESTÁ HECHO", made(), text, mut v)
+            petri.widgets.section("QUÉ ES", about(), text, petri.widgets.BODY_SIZE, mut v)
+            petri.widgets.section("CÓMO SE JUEGA", play(), text, petri.widgets.BODY_SIZE, mut v)
+            petri.widgets.section("CÓMO ESTÁ HECHO", made(), text, petri.widgets.BODY_SIZE, mut v)
             actions(start, petri.layout.WIDE_START_WIDTH * k, true, mut v)
         }
         v.col("derecha", ui.Box { w: .Fixed { pt: rules }, gap: SECTION_GAP * k }) { mut v =>
             rules_box(rules, ROOMY, mut v)
-            petri.widgets.section("PRUEBA ESTO", tip(start.tip), rules, mut v)
-            petri.widgets.section("TECLAS", keys(), rules, mut v)
+            petri.widgets.section("PRUEBA ESTO", tip(start.tip), rules, petri.widgets.BODY_SIZE, mut v)
+            petri.widgets.section("TECLAS", keys(), rules, petri.widgets.BODY_SIZE, mut v)
         }
     }
 }
 
 priv fn tall_logo_width(height: f32) -> f32 {
-    let spare = height - petri.layout.TALL_PAGE_MIN_HEIGHT
+    let spare = height - LOWEST_TALL_PAGE
     std.num.clamp(TALL_LOGO_MIN_WIDTH + spare * TALL_LOGO_GROWTH, TALL_LOGO_MIN_WIDTH, TALL_LOGO_MAX_WIDTH)
 }
 
@@ -268,47 +289,113 @@ priv fn tabs(page: petri.app.Page, w: f32, mut v: ui.View<petri.app.Msg>) {
 
 /// Contenido de la pestaña `page`, en `room`.
 priv fn body(page: petri.app.Page, choice: petri.patterns.Choice, room: ui.Size, mut v: ui.View<petri.app.Msg>) {
-    let gap = TALL_GAP * petri.widgets.scale(mut v)
+    let k = petri.widgets.scale(mut v)
     match page {
-        .About => v.col("qué es", ui.Box { gap }) { mut v =>
-            petri.widgets.paragraph("entrada", lead(), room.w, petri.widgets.BODY_SIZE, mut v)
-            petri.widgets.paragraph("texto", about(), room.w, petri.widgets.BODY_SIZE, mut v)
+        .About => {
+            let look = about_look(room, mut v)
+            v.col("qué es", ui.Box { gap: look.gap * k }) { mut v =>
+                petri.widgets.paragraph("entrada", lead(), room.w, look.size, mut v)
+                petri.widgets.paragraph("texto", about(), room.w, look.size, mut v)
+            }
         }
-        .Rules => rules_box(room.w, TIGHT, mut v)
-        .Play => v.col("jugar", ui.Box { gap }) { mut v =>
-            petri.widgets.paragraph("texto", play(), room.w, petri.widgets.BODY_SIZE, mut v)
-            petri.widgets.section("PRUEBA ESTO", tip(choice), room.w, mut v)
+        .Rules => rules_box(room.w, rules_look(room, mut v), mut v)
+        .Play => {
+            let look = play_look(choice, room, mut v)
+            v.col("jugar", ui.Box { gap: look.gap * k }) { mut v =>
+                petri.widgets.paragraph("texto", play(), room.w, look.size, mut v)
+                if look.titled { petri.widgets.section("PRUEBA ESTO", tip(choice), room.w, look.size, mut v) } else {
+                    petri.widgets.paragraph("prueba", tip(choice), room.w, look.size, mut v)
+                }
+            }
         }
         .Made => petri.widgets.paragraph("texto", made(), room.w, petri.widgets.BODY_SIZE, mut v)
     }
 }
 
+priv fn about_look(room: ui.Size, mut v: ui.View<petri.app.Msg>) -> TextLook {
+    for look in TEXT_LOOKS {
+        let h = petri.widgets.paragraph_height(lead(), room.w, look.size, mut v) + petri.widgets.paragraph_height(about(), room.w, look.size, mut v)
+        if h + look.gap * petri.widgets.scale(mut v) <= room.h { return look }
+    }
+    TEXT_LOOKS[TEXT_LOOKS.len() - 1]
+}
+
+priv fn play_look(choice: petri.patterns.Choice, room: ui.Size, mut v: ui.View<petri.app.Msg>) -> TextLook {
+    for look in TEXT_LOOKS {
+        let tip_height = if look.titled { petri.widgets.section_height(tip(choice), room.w, look.size, mut v) } else {
+            petri.widgets.paragraph_height(tip(choice), room.w, look.size, mut v)
+        }
+        let h = petri.widgets.paragraph_height(play(), room.w, look.size, mut v) + tip_height
+        if h + look.gap * petri.widgets.scale(mut v) <= room.h { return look }
+    }
+    TEXT_LOOKS[TEXT_LOOKS.len() - 1]
+}
+
+priv fn rules_look(room: ui.Size, mut v: ui.View<petri.app.Msg>) -> RulesLook {
+    for look in RULES_LOOKS { if rules_height(room.w, look, mut v) <= room.h { return look } }
+    RULES_LOOKS[RULES_LOOKS.len() - 1]
+}
+
+/// Alto en pantalla de lo que dibuja `rules_box`.
+priv fn rules_height(w: f32, look: RulesLook, mut v: ui.View<petri.app.Msg>) -> f32 {
+    let k = petri.widgets.scale(mut v)
+    let gap = look.gap * k
+    let h = 2.0 * look.pad * k - gap
+    if look.titled { h += LEAD_SIZE * petri.widgets.LEADING * k + gap }
+    for group in groups() {
+        if look.grouped { h += look.size * petri.widgets.LEADING * k + gap }
+        for rule in group.rules {
+            let text = petri.widgets.paragraph_height(told(rule, group.state, look), rule_text_width(w, look, k), look.size, mut v)
+            h += std.num.max(text, EXAMPLE_SIDE.to_f32() * look.cell * k) + gap
+        }
+    }
+    h
+}
+
+/// Ancho en pantalla del ejemplo de una regla, y de su texto en un recuadro de `w`.
+priv fn example_width(look: RulesLook, k: f32) -> f32 { (2.0 * (EXAMPLE_SIDE.to_f32() * look.cell + look.arrow_gap) + ARROW_WIDTH) * k }
+
+priv fn rule_text_width(w: f32, look: RulesLook, k: f32) -> f32 { w - (2.0 * look.pad + RULE_GAP) * k - example_width(look, k) }
+
+/// Texto de `rule`, que empieza por el estado de la celda si su grupo no lleva encabezado.
+priv fn told(rule: Rule, state: str, look: RulesLook) -> Vec<petri.prose.Run> {
+    if look.grouped { return rule.runs.clone() }
+    let out: Vec<petri.prose.Run> = [petri.prose.strong("${state} ")]
+    for run in rule.runs { out.push(run.clone()) }
+    out
+}
+
 priv fn rules_box(w: f32, look: RulesLook, mut v: ui.View<petri.app.Msg>) {
     let k = petri.widgets.scale(mut v)
-    let inner = w - 2.0 * look.pad * k
     let box = ui.Box { w: .Fixed { pt: w }, gap: look.gap * k, pad: ui.Insets.all(look.pad * k), style: v.style(petri.theme.framed(ui.Style {})) }
     v.col("reglas", box) { mut v =>
         if look.titled { petri.widgets.words("título", "REGLAS", LEAD_SIZE, petri.theme.text(), mut v) }
         let list = groups()
         for i in 0..list.len() {
-            v.row("grupo ${i}", ui.Box { h: .Fixed { pt: petri.widgets.BODY_SIZE * petri.widgets.LEADING * k }, align: .Center }) { mut v =>
-                petri.widgets.words("condición", list[i].heading, petri.widgets.BODY_SIZE, petri.theme.text(), mut v)
-                v.space()
-                if i == 0 { petri.widgets.words("ejemplos", "ejemplos", petri.widgets.BODY_SIZE, petri.theme.muted(), mut v) }
+            if look.grouped { heading("grupo ${i}", list[i].state, i == 0, look.size, mut v) }
+            for j in 0..list[i].rules.len() {
+                let rule = list[i].rules[j].clone()
+                rule_row("regla ${i}.${j}", told(rule, list[i].state, look), play_out(rule.before), rule_text_width(w, look, k), look, mut v)
             }
-            for j in 0..list[i].rules.len() { rule_row("regla ${i}.${j}", list[i].rules[j], inner, look, mut v) }
         }
     }
 }
 
-/// Texto de una regla a la izquierda y su ejemplo a la derecha.
-priv fn rule_row(key: str, rule: Rule, w: f32, look: RulesLook, mut v: ui.View<petri.app.Msg>) {
+/// Encabezado de un grupo de reglas. El primero dice además qué son los dibujos.
+priv fn heading(key: str, state: str, first: bool, size: f32, mut v: ui.View<petri.app.Msg>) {
+    v.row(key, ui.Box { h: .Fixed { pt: size * petri.widgets.LEADING * petri.widgets.scale(mut v) }, align: .Center }) { mut v =>
+        petri.widgets.words("condición", "si la celda está ${state}", size, petri.theme.text(), mut v)
+        v.space()
+        if first { petri.widgets.words("ejemplos", "ejemplos", size, petri.theme.muted(), mut v) }
+    }
+}
+
+/// Texto de una regla, de `w` de ancho, y a su derecha su ejemplo.
+priv fn rule_row(key: str, runs: [petri.prose.Run], move example: Example, w: f32, look: RulesLook, mut v: ui.View<petri.app.Msg>) {
     let k = petri.widgets.scale(mut v)
-    let example = play_out(rule.before)
-    let drawing = (2.0 * (EXAMPLE_SIDE.to_f32() * look.cell + look.arrow_gap) + ARROW_WIDTH) * k
     v.row(key, ui.Box { gap: RULE_GAP * k, align: .Center }) { mut v =>
-        petri.widgets.paragraph("texto", rule.runs, w - drawing - RULE_GAP * k, petri.widgets.BODY_SIZE, mut v)
-        v.row("ejemplo", ui.Box { w: .Fixed { pt: drawing }, gap: look.arrow_gap * k, align: .Center }) { mut v =>
+        petri.widgets.paragraph("texto", runs, w, look.size, mut v)
+        v.row("ejemplo", ui.Box { w: .Fixed { pt: example_width(look, k) }, gap: look.arrow_gap * k, align: .Center }) { mut v =>
             diagram("antes", example.before, .None, look.cell * k, mut v)
             v.canvas("flecha", ui.Size.new(ARROW_WIDTH * k, (2.0 * ARROW_HEAD + ARROW_STROKE) * k)) { mut c, _ => arrow(k, mut c) }
             diagram("después", example.after, .Some(example.died), look.cell * k, mut v)

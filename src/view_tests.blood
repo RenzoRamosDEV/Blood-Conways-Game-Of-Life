@@ -1100,6 +1100,50 @@ test "only the wide pages show the shortcut letters and the list of keys, but th
     }
 }
 
+/// Ventanas donde la presentación va en pestañas, desde las más pequeñas que se admiten.
+priv const TABBED_SCREENS: [(f32, f32); 13] = [
+    (320.0, 440.0), (320.0, 454.0), (320.0, 480.0), (360.0, 612.0), (375.0, 553.0), (390.0, 664.0), (560.0, 232.0), (568.0, 232.0)
+    (667.0, 325.0), (750.0, 342.0), (559.0, 480.0), (979.0, 700.0), (1280.0, 459.0),
+]
+
+/// Lo que dibuja la pestaña `page`.
+priv fn body_of(s: Stage, page: petri.app.Page) -> ui.Rect {
+    let root = ui.key("presentación")
+    let parent = if petri.layout.page_arrangement(s.scene.vp().w, s.scene.vp().h) == .Short { root } else { root.child("contenido") }
+    let key = match page { .About => "qué es", .Rules => "reglas", .Play => "jugar", .Made => "texto" }
+    s.scene.rect_of(parent.child(key)) ?? ui.Rect.zero()
+}
+
+test "every tab fits whole between the header and the buttons, or the links where the buttons go above" {
+    let wrong = ""
+    for (width, height) in TABBED_SCREENS {
+        let k = petri.layout.scale(width, height)
+        let short = petri.layout.page_arrangement(width, height) == .Short
+        let foot = if short { petri.layout.page_links(width, height).credit.y - 8.0 * k } else { petri.layout.video_link(width, height).y - 12.0 * k }
+        for page in petri.app.PAGES {
+            let s = intro_stage(width, height)
+            s.model.page = page
+            s.scene.invalidate()
+            render(mut s)
+            let body = body_of(s, page)
+            if body.h <= 0.0 || body.bottom() > foot + 0.01 { wrong.push("${width}x${height} ${page} ${body.bottom()} > ${foot}, ") }
+        }
+    }
+    assert wrong == ""
+}
+
+test "the rules keep their group headings where they fit, and otherwise each says which group it is in" {
+    for (width, height, grouped) in [(320.0f32, 440.0f32, true), (390.0, 664.0, true), (667.0, 325.0, true), (560.0, 232.0, false), (568.0, 232.0, false)] {
+        let s = intro_stage(width, height)
+        s.model.page = .Rules
+        s.scene.invalidate()
+        render(mut s)
+        assert shows(s, "si la celda está") == grouped
+        let text = std.text.from_utf8_lossy(s.scene.slab.v.decl.bytes.view_of())
+        assert text.split("viva:").len() - 1 == (if grouped { 1 } else { 3 }) && text.split("vacía:").len() == 2
+    }
+}
+
 test "text, controls and logo grow with a large screen" {
     let (small, large) = (stage(1280.0, 800.0), stage(2560.0, 1600.0))
     for key in ["marca", "contadores", "marcha", "iconos"] { assert box_of(large, key).h == 2.0 * box_of(small, key).h }

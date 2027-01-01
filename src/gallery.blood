@@ -314,7 +314,7 @@ priv fn notes_height(notes: [Note], w: f32, size: f32, gap: f32, mut v: ui.View<
     let h: f32 = 0.0
     for note in notes {
         h += gap + if note.title.is_empty() { petri.widgets.paragraph_height(note.runs, w, size, mut v) } else {
-            petri.widgets.section_height(note.runs, w, mut v)
+            petri.widgets.section_height(note.runs, w, size, mut v)
         }
     }
     h
@@ -323,7 +323,7 @@ priv fn notes_height(notes: [Note], w: f32, size: f32, gap: f32, mut v: ui.View<
 priv fn draw_notes(notes: [Note], w: f32, size: f32, mut v: ui.View<petri.app.Msg>) {
     for i in 0..notes.len() {
         if notes[i].title.is_empty() { petri.widgets.paragraph("dato ${i}", notes[i].runs, w, size, mut v) } else {
-            petri.widgets.section(notes[i].title, notes[i].runs, w, mut v)
+            petri.widgets.section(notes[i].title, notes[i].runs, w, size, mut v)
         }
     }
 }

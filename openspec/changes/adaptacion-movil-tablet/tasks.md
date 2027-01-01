@@ -27,7 +27,7 @@ Cada tarea de código empieza por sus tests en rojo y acaba con `blood test`, `c
 ## 5. Presentación
 
 - [x] 5.1 Ocultar letras de atajo y TECLAS fuera de la ancha (D1). Verificar que los atajos funcionan en todas, que los nombres accesibles no cambian y que la ancha sigue igual
-- [ ] 5.2 Elegir el aspecto de reglas y textos según el sitio (D4). Verificar en cada pestaña, a 320x440, 320x454, 320x480, 360x612, 375x553, 390x664, 560x232, 568x232, 667x325 y 750x342, que nada se recorta ni se sale, y que "viva:" y "vacía:" solo salen sin encabezados
+- [x] 5.2 Elegir el aspecto de reglas y textos según el sitio (D4). Verificar en cada pestaña, a 320x440, 320x454, 320x480, 360x612, 375x553, 390x664, 560x232, 568x232, 667x325 y 750x342, que nada se recorta ni se sale, y que "viva:" y "vacía:" solo salen sin encabezados
 - [ ] 5.3 Componer la entera (D3). Verificar a 620x900 y en las tres tabletas que se ven todas las secciones, no hay pestañas, nada se recorta y el botón del vídeo coincide con `video_link`
 
 ## 6. Galería
