@@ -96,11 +96,11 @@ El texto normal SHALL tener un contraste mínimo de 4,5:1, también con el punte
 - **THEN** parte de su contorno contrasta al menos 3:1 con el color adyacente
 
 ### Requirement: Identidad visual
-La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: fondo casi negro, una sola letra monoespaciada (OpenMono, servida por el propio sitio) y rojo para células, sellos y enlaces. MUST NOT copiar el logotipo, los iconos, las ilustraciones ni los textos de blood-lang.org.
+La aplicación SHALL titularse "Petri" y seguir la estética de blood-lang.org: fondo casi negro, una sola letra monoespaciada (OpenMono, servida por el propio sitio; en el canvas, Safari puede poner la suya, y MUST NOT recortarse ningún texto) y rojo para células, sellos y enlaces. MUST NOT copiar el logotipo, los iconos, las ilustraciones ni los textos de blood-lang.org.
 
 #### Scenario: Presentación
 - **WHEN** se abre la aplicación
-- **THEN** la pestaña y el encabezado dicen "Petri", todo el texto usa OpenMono y la acción principal es un sello rojo
+- **THEN** la pestaña y el encabezado dicen "Petri", el texto usa OpenMono y la acción principal es un sello rojo
 
 #### Scenario: Letra que llega tarde
 - **WHEN** la letra termina de cargar después del primer dibujo, con el juego en pausa

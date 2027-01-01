@@ -134,6 +134,9 @@ priv fn everything() -> Vec<Shown> {
     out
 }
 
+/// Ancho por carácter de la letra más ancha con la que se dibuja: la del sistema en un iPhone.
+priv const WIDEST_LETTER: f32 = 1266.0 / 2048.0
+
 /// Si todos los textos de `s` usan la letra que se envía, caben en su caja, y no se salen ni pisan otros textos o
 /// los enlaces.
 priv fn texts_fit(s: State, width: f32, height: f32) -> bool {
@@ -145,7 +148,7 @@ priv fn texts_fit(s: State, width: f32, height: f32) -> bool {
     for run in s.surface.runs {
         let r = std.simd.f32x4.to_array(run.rect)
         let at = run.byte_off.to_u64()
-        let needed = characters(bytes[at..at + run.byte_len.to_u64()]).to_f32() * run.size_pt() * 0.6
+        let needed = characters(bytes[at..at + run.byte_len.to_u64()]).to_f32() * run.size_pt() * WIDEST_LETTER
         if run.face != ui.FACE_MONO || r[2] + 0.01 < needed { return false }
         for at in [links.credit, links.repo, links.profile] { if collide(r, [at.x, at.y, at.w, at.h]) { return false } }
         let own = std.bytes.eq(bytes[at..at + run.byte_len.to_u64()], std.bytes.of_str("VER VÍDEO"))
@@ -192,6 +195,34 @@ test "every text uses the shipped letter, has room for it and stays inside the s
         }
     }
     assert wrong == ""
+}
+
+/// A qué lado de su caja va `text`: 0 a la izquierda, 1 en el centro y 2 a la derecha.
+priv fn side_of(s: State, text: str) -> Option<u8> {
+    let bytes: Vec<u8> = Vec.filled(MAX_TEXT, 0)
+    let _ = s.surface.copy_text(mut bytes)
+    for run in s.surface.runs {
+        let at = run.byte_off.to_u64()
+        if std.bytes.eq(bytes[at..at + run.byte_len.to_u64()], std.bytes.of_str(text)) { return .Some(run.align & 3) }
+    }
+    .None
+}
+
+test "what the letter leaves free in its box goes to both sides in a button and to the left of a figure" {
+    for (screen, text, side) in [
+        (petri.app.Screen.Game, "REPRODUCIR", 1u8), (.Game, "patrones", 1), (.Game, "0000", 2), (.Intro { reopened: false }, "VER VÍDEO", 1)
+    ] {
+        let handle = open_surface(390.0, 664.0, false)
+        let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
+        s.model.screen = screen
+        std.hot.box_put<State>(handle, move s)
+        let header: [u32; 32] = [0; 32]
+        assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
+        let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
+        assert side_of(s, text) == .Some(side)
+        std.hot.box_put<State>(handle, move s)
+        assert close_surface(handle)
+    }
 }
 
 test "reaching a control with Tab shows its label in that same step, and pointing elsewhere hides it" {

@@ -931,7 +931,7 @@ test "a pattern that does not fit the grid is drawn in a red that stands out, an
     assert seen == 2
 }
 
-test "every name of a list is whole inside its tile, at 11 or more and in two lines at most" {
+test "every name of a list is whole inside its tile, at 10.5 or more and in two lines at most" {
     let wrong = ""
     for (width, height) in TIGHT_GALLERIES {
         for category in petri.patterns.CATEGORIES {
@@ -939,7 +939,7 @@ test "every name of a list is whole inside its tile, at 11 or more and in two li
             for control in all_controls(s) {
                 let name = control.name.split(":")[0].clone()
                 if control.name.split(":").len() != 2 { continue }
-                let w = petri.theme.text_width(longest_word(name), 11.0)
+                let w = petri.theme.text_width(longest_word(name), 10.5)
                 if control.at.w < w || !name_fits(s, control, name) { wrong.push("${width}x${height} ${name}, ") }
             }
         }
@@ -1058,9 +1058,9 @@ test "the population shown follows every change of the grid" {
     assert shows(s, digits)
 }
 
-/// Si `text` aparece entre los textos declarados.
+/// Si se dibuja `text`. No cuentan los espacios: en un texto corrido separan cajas y no están en ninguna.
 priv fn shows(s: Stage, text: str) -> bool {
-    std.text.from_utf8_lossy(s.scene.slab.v.decl.bytes.view_of()).contains(text)
+    std.text.from_utf8_lossy(s.scene.slab.v.decl.bytes.view_of()).replace(" ", "").contains(text.replace(" ", ""))
 }
 
 /// Lo que hay en la columna o fila `parent`, y si cabe en la superficie sin solaparse.
@@ -1256,7 +1256,7 @@ test "text, controls and logo grow with a large screen" {
     for key in ["marca", "contadores", "marcha", "iconos"] { assert box_of(large, key).h == 2.0 * box_of(small, key).h }
 }
 
-test "a frame on a phone takes few strokes, since without WebGPU each one costs the host a lot" {
+test "a frame on a phone takes few strokes, since each one costs the host a lot" {
     let s = empty_stage(390.0, 664.0)
     assert s.scene.slab.v.decl.strokes.len() <= 380
     s.model.grid = petri.random.randomize(s.model.grid.w, s.model.grid.h, 7)

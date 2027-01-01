@@ -26,9 +26,9 @@ pub const LOGO_WIDTH: f32 = 120.0
 pub const TOOL_NAMES: [str; 6] = ["patrones", "aleatorio", "limpiar", "tamaño", "velocidad", "ayuda"]
 priv const ICON_LINKS: u64 = 2
 pub const ICONS: u64 = TOOL_NAMES.len() + ICON_LINKS
-/// Cuerpos de los nombres bajo los iconos, del mayor al menor, y lo que separa dos nombres vecinos.
+/// Cuerpos de los nombres bajo los iconos, del mayor al menor, y lo que separa dos nombres vecinos con la letra más ancha.
 priv const NAME_SIZES: [f32; 3] = [11.0, 10.0, 9.0]
-priv const NAME_GAP: f32 = 3.0
+priv const NAME_GAP: f32 = 1.6
 
 /// Donde no caben las esquinas: fila de arriba, y margen de los controles de abajo a los lados, al pie y entre ellos.
 priv const TOP_ROW_HEIGHT: f32 = 58.0

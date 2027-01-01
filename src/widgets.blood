@@ -42,14 +42,17 @@ pub fn reading(key: str, label: str, value: str, size: f32, mut v: ui.View<petri
     v.row(key, ui.Box { align: .Center }) { mut v =>
         words("rótulo", label, petri.theme.CAPTION_SIZE, petri.theme.muted(), mut v)
         v.space()
-        words("cifra", value, size, petri.theme.text(), mut v)
+        aligned("cifra", value, size, petri.theme.text(), .Right, mut v)
     }
 }
 
 /// Texto con la caja que de verdad necesita su letra.
-pub fn words(key: str, text: str, size: f32, ink: ui.Color, mut v: ui.View<petri.app.Msg>) {
+pub fn words(key: str, text: str, size: f32, ink: ui.Color, mut v: ui.View<petri.app.Msg>) { aligned(key, text, size, ink, .Left, mut v) }
+
+/// Como `words`, repartiendo como dice `align` lo que la letra no llene de su caja.
+pub fn aligned(key: str, text: str, size: f32, ink: ui.Color, align: ui.TextAlign, mut v: ui.View<petri.app.Msg>) {
     let width = shown_width(text, size, mut v)
-    v.text_box(key, text, .Fixed { pt: width }, .Hug, v.style(petri.theme.label(size * scale(mut v), ink, .Left)))
+    v.text_box(key, text, .Fixed { pt: width }, .Hug, v.style(petri.theme.label(size * scale(mut v), ink, align)))
 }
 
 /// Título con su texto debajo, los dos de cuerpo `size`.
@@ -192,7 +195,7 @@ pub fn link_face(key: str, icon: petri.icons.Icon, name: str, w: f32, mut v: ui.
     let box = ui.Box { style, gap: HINT_GAP * scale(mut v), align: .Center, justify: .Center, ..ui.Box.fixed(w, control_height(mut v)) }
     v.row(key, box) { mut v =>
         drawn_icon(icon, SMALL_ICON_SIDE, petri.theme.blood(), mut v)
-        if !name.is_empty() { words("nombre", name, petri.theme.CONTROL_SIZE, petri.theme.name_ink(.Raised), mut v) }
+        if !name.is_empty() { aligned("nombre", name, petri.theme.CONTROL_SIZE, petri.theme.name_ink(.Raised), .Center, mut v) }
     }
     v.decorative()
 }
@@ -215,8 +218,8 @@ pub fn stepper(key: str, s: Stepper, w: f32, button: f32, mut v: ui.View<petri.a
     v.row(key, ui.Box { w: .Fixed { pt: w }, align: .Center }) { mut v =>
         raised_button(LESS, s.less.clone(), button, s.less_msg, mut v)
         v.col("valor", ui.Box { w: .Fill, align: .Center }) { mut v =>
-            words("rótulo", s.title, petri.theme.CAPTION_SIZE, petri.theme.muted(), mut v)
-            words("cifra", s.value, petri.theme.CAPTION_SIZE, petri.theme.text(), mut v)
+            aligned("rótulo", s.title, petri.theme.CAPTION_SIZE, petri.theme.muted(), .Center, mut v)
+            aligned("cifra", s.value, petri.theme.CAPTION_SIZE, petri.theme.text(), .Center, mut v)
         }
         raised_button(MORE, s.more.clone(), button, s.more_msg, mut v)
     }
@@ -235,7 +238,7 @@ pub fn icon_button(
         v.describe_label(name)
         if open ?? false { v.describe(ui.EXPANDED, "") }
         drawn_icon(icon, ICON_SIDE, petri.theme.text(), mut v)
-        if name_size is .Some(size) { words("nombre", key, size, petri.theme.muted(), mut v) }
+        if name_size is .Some(size) { aligned("nombre", key, size, petri.theme.muted(), .Center, mut v) }
     }
 }
 
@@ -258,7 +261,7 @@ priv fn button_text(
     let lettered = !letter.is_empty() && petri.layout.page_arrangement(v.width(), v.height()) == .Wide
     v.row("texto", box) { mut v =>
         if icon is .Some(drawn) { drawn_icon(drawn, SMALL_ICON_SIDE, ink, mut v) }
-        words("nombre", name, petri.theme.CONTROL_SIZE, ink, mut v)
+        aligned("nombre", name, petri.theme.CONTROL_SIZE, ink, .Center, mut v)
         if lettered { words("tecla", letter, petri.theme.CONTROL_SIZE, hint_ink, mut v) }
     }
 }

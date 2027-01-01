@@ -26,6 +26,7 @@ priv const LOGO_TOP: f32 = 9.0
 priv const COUNTERS_GAP: f32 = 4.0
 /// Separación entre reproducir y paso, y ancho de este, también donde su caja se estrecha.
 priv const RUN_GAP: f32 = 6.0
+priv const NARROW_RUN_GAP: f32 = 3.0
 priv const STEP_WIDTH: f32 = 56.0
 priv const NARROW_STEP_WIDTH: f32 = 44.0
 /// Lo mismo donde los dos se reparten la fila entera.
@@ -120,9 +121,9 @@ priv fn run_look(mut v: ui.View<petri.app.Msg>) -> Run {
     let k = petri.widgets.scale(mut v)
     let at = petri.layout.boxes(v.width(), v.height()).run
     let corners = petri.layout.arrangement(v.width()) == .Corners
-    let (pad, gap) = (if corners { petri.layout.BOX_PAD * k } else { 0.0 }, RUN_GAP * k)
-    let inner = at.w - 2.0 * pad - gap
     let shrinks = petri.layout.run_shrinks(v.width(), v.height())
+    let (pad, gap) = (if corners { petri.layout.BOX_PAD * k } else { 0.0 }, if shrinks { NARROW_RUN_GAP } else { RUN_GAP } * k)
+    let inner = at.w - 2.0 * pad - gap
     let step = if shrinks { NARROW_STEP_WIDTH * k } else if corners { STEP_WIDTH * k } else { inner * ROW_STEP_SHARE }
     Run { at, pad, gap, play: inner - step, step, shrinks }
 }
@@ -260,7 +261,7 @@ priv fn tip(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
     placed(TIP, petri.layout.Spot { x, y: floor - SETTING_GAP * k - h, w, h }, mut v) { mut v =>
         let style = v.style(petri.theme.framed(petri.theme.floating(false)))
         v.col(BOX, ui.Box { style, align: .Center, justify: .Center, ..ui.Box.fixed(w, h) }) { mut v =>
-            petri.widgets.words("texto", text, petri.theme.CAPTION_SIZE, petri.theme.text(), mut v)
+            petri.widgets.aligned("texto", text, petri.theme.CAPTION_SIZE, petri.theme.text(), .Center, mut v)
         }
         v.decorative()
     }

@@ -41,9 +41,19 @@ test "one of the two cursor outlines reaches 3 to 1 over any cell" {
     }
 }
 
-test "text boxes hold the real width of the letter" {
-    assert text_width("REPRODUCIR", 14.0) == 84.0
-    assert text_width("más", 10.0) == 18.0
+/// Ancho por carácter de la letra que se envía y de la del sistema en un iPhone, en veces el cuerpo.
+priv const OPEN_MONO: f32 = 0.6
+priv const SF_MONO: f32 = 1266.0 / 2048.0
+
+test "text boxes hold the shipped letter and the wider one of an iPhone, with little to spare" {
+    assert text_width("", 14.0) == 0.0
+    for (text, characters) in [("x", 1.0f32), ("más", 3.0), ("REPRODUCIR", 10.0), ("¿qué es esto? · i", 17.0)] {
+        for size in [9.0f32, 14.0, 40.0] {
+            let w = text_width(text, size)
+            assert w > characters * size * OPEN_MONO && w >= characters * size * SF_MONO
+            assert w < characters * size * SF_MONO * 1.01
+        }
+    }
 }
 
 test "the neighbours of an example read as alive over the ground" {

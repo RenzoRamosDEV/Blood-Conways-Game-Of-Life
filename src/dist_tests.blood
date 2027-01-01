@@ -221,3 +221,17 @@ test "a link that has just moved under the finger ignores the click of the tap t
         "@keyframes asentar-visor { from, to { pointer-events: none } }", "main:has(+ .visor[open]) .enlaces :is(a, button) { animation-name: asentar-visor }"
     ] { assert html.contains(rule) }
 }
+
+test "the page writes with a name of its own for the shipped letter, and lends it to the names the host asks for" {
+    let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
+    for name in ["OpenMono", "ui-monospace", "SFMono-Regular"] {
+        assert html.contains("@font-face { font-family: \"${name}\"; src: url(\"fonts/openmono-kinky-400.woff2\") format(\"woff2\") }")
+    }
+    assert between(html, ":root {", "}")?.contains("font: 13px/1.5 \"OpenMono\", ")
+    assert html.split("font-family:").len() == 5 && html.contains("main::before { content: \"\"; font-family: \"ui-monospace\", serif;")
+}
+
+test "the link to Blood never breaks into two lines" {
+    let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
+    assert between(html, "\n  .blood {", "}")?.contains("white-space: nowrap")
+}

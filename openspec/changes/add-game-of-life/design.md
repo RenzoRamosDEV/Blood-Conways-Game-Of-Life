@@ -131,7 +131,7 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 - **CSS en línea breve**: el host se monta sobre ese DOM y necesita tamaño, posición y estilos de foco antes de que arranque Blood. Un archivo aparte no aporta nada. No contiene reglas de los controles de Blood.
 - `data-height="auto"` toma el alto de CSS. `main` ocupa `100dvh` y `#surface`, todo `main`. Alto mínimo: 480 px, o 300 px desde 560 de ancho. Son consultas a la ventana y no a `main`, porque la barra de desplazamiento la estrecharía y la página se quedaría atrapada entre los dos mínimos.
 
-- **Letra**: el host fija las familias del canvas, así que `index.html` declara OpenMono con los nombres `ui-monospace` y `SFMono-Regular`. Safari puede resolver `ui-monospace` por su cuenta y usar la del sistema: se acepta.
+- **Letra**: el host fija las familias del canvas, así que `index.html` declara OpenMono con los nombres `ui-monospace` y `SFMono-Regular`. Safari puede resolver `ui-monospace` por su cuenta y usar la del sistema, SF Mono: se acepta en el canvas, que le deja sitio (D8). El HTML usa un tercer nombre, `OpenMono`, que ningún navegador reserva.
 - **Primer dibujo**: un canvas no se repinta cuando llega su letra. La letra se precarga y, si aun así tarda, un pseudoelemento de `main` cuyo alto es `(0.6em - 1ch) * 4` pasa a medir 0, `#surface` cambia de alto y el host repinta. Es CSS, sin lógica propia.
 - **Texto para lectores de pantalla**: el host solo expone los controles. La página repite la presentación en HTML oculto a la vista; si cambia una, hay que cambiar la otra.
 
@@ -158,8 +158,8 @@ Los tests comprueban los pares de texto en reposo, con el puntero encima y al pu
 - La velocidad elegida lleva subrayado grueso, además del estado accesible de opción seleccionada.
 - **Logotipo**: `logo` guarda como datos el contorno de `brand/logo-dark.svg`, simplificado. El host solo dibuja trazos y rectángulos (recibe triángulos e imágenes, pero no los pinta) y solo suaviza los lados de los trazos: cada forma es un contorno de pluma redonda sobre un relleno que queda oculto bajo él. Cabe en un canvas. Los iconos se dibujan igual, solo con trazos.
 - **Bordes rasgados**: trazos del color del fondo que muerden el bloque rojo, con una tabla fija de irregularidades. Con azar temblarían.
-- **Letra**: OpenMono 400, a 13, 14, 18 y 20 px a escala 1. Sin radios, sombras ni degradados.
-- **Medida del texto**: Blood supone 0,54 em por carácter y OpenMono mide 0,6; el host recorta lo que no cabe. Cada texto lleva su ancho y `prose` parte los párrafos. Un test recorre todas las pantallas y comprueba que nada se recorta.
+- **Letra**: OpenMono 400, a 13, 14, 17, 18 y 20 px a escala 1. Sin radios, sombras ni degradados.
+- **Medida del texto**: Blood supone 0,54 em por carácter y OpenMono mide 0,6; el host recorta lo que no cabe. SF Mono ronda 0,618 (1266/2048; dato sin fuente publicada, por comprobar en un iPhone), así que se reservan 0,62. Cada texto lleva su ancho y `prose` parte los párrafos y coloca cada palabra por separado, con su puntuación. Un test recorre todas las pantallas y comprueba que nada se recorta.
 
 **Escala**: textos, controles, márgenes y logotipo crecen juntos, `min(ancho / 1280, alto / 800)` tumbada y `min(ancho / 560, alto / 760)` de pie, entre 1 y 2. La malla no: gana celdas. `ui.web` no tiene escala de interfaz y el zoom de CSS emborronaría el canvas, así que la calcula `layout` y la aplican las piezas. Va en 1/64 porque `ui` guarda así el cuerpo de letra y, si lo redondeara, el texto no cabría en su caja.
 

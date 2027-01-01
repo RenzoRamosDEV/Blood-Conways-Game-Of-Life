@@ -16,63 +16,43 @@ pub fn plain(move text: str) -> Run { Run { text: move text } }
 pub fn strong(move text: str) -> Run { Run { text: move text, tone: .Key } }
 pub fn stamp(move text: str) -> Run { Run { text: move text, tone: .Stamp } }
 
-/// Tramo de una línea que empieza en la columna `column`.
+/// Palabra de una línea, que empieza en la columna `column`.
 pub struct Span { pub column: u64, pub text: str, pub tone: Tone }
 
 /// Líneas de `runs`, de `columns` caracteres como mucho salvo que una sola palabra ya no quepa.
-/// Blood mide esta letra más estrecha de lo que es, así que no puede partirla él.
+/// Blood mide esta letra más estrecha de lo que es, así que no puede partirla él. Cada palabra va aparte: lo que la letra
+/// mida de menos se queda en el espacio que la sigue, en vez de acumularse al final de la línea.
 pub fn wrap(runs: [Run], columns: u64) -> Vec<Vec<Span>> {
     let lines: Vec<Vec<Span>> = []
     let used: u64 = 0
     for word in words(runs) {
-        let width = width_of(word)
+        let width = std.text.char_count(word.text)
         if lines.is_empty() || used + 1 + width > columns {
             lines.push([])
             used = 0
         }
+        let column = if used == 0 { 0 } else { used + 1 }
         let last = lines.len() - 1
-        place(mut lines[last], word, if used == 0 { 0 } else { used + 1 })
-        used = if used == 0 { width } else { used + 1 + width }
+        lines[last].push(Span { column, text: word.text.clone(), tone: word.tone })
+        used = column + width
     }
     lines
 }
 
-/// Palabras de `runs`, cada una con los trozos que van pegados, como la coma que sigue a un tramo destacado.
-priv fn words(runs: [Run]) -> Vec<Vec<Run>> {
-    let out: Vec<Vec<Run>> = []
-    let word: Vec<Run> = []
+/// Palabras de `runs`. Lo que va pegado a una, como la coma que sigue a un tramo destacado, toma su tono: en una caja
+/// aparte, quedaría suelto con una letra estrecha.
+priv fn words(runs: [Run]) -> Vec<Run> {
+    let out: Vec<Run> = []
+    let glued = false
     for run in runs {
         let pieces: Vec<str> = if run.tone == .Stamp { [run.text.clone()] } else { run.text.split(" ") }
         for i in 0..pieces.len() {
-            if i > 0 && !word.is_empty() {
-                out.push(move word)
-                word = []
-            }
-            if !pieces[i].is_empty() { word.push(Run { text: pieces[i].clone(), tone: run.tone }) }
+            if i > 0 { glued = false }
+            if pieces[i].is_empty() { continue }
+            let last = out.len()
+            if glued { out[last - 1].text.push(pieces[i]) } else { out.push(Run { text: pieces[i].clone(), tone: run.tone }) }
+            glued = true
         }
     }
-    if !word.is_empty() { out.push(move word) }
     out
-}
-
-priv fn width_of(word: [Run]) -> u64 {
-    let n: u64 = 0
-    for piece in word { n += std.text.char_count(piece.text) }
-    n
-}
-
-/// Añade `word` a `line` desde `column`, alargando el último tramo si es del mismo tono.
-priv fn place(mut line: Vec<Span>, word: [Run], column: u64) {
-    let at = column
-    for piece in word {
-        let last = line.len()
-        if last > 0 && line[last - 1].tone == piece.tone {
-            let end = line[last - 1].column + std.text.char_count(line[last - 1].text)
-            if at > end { line[last - 1].text.push(" ") }
-            line[last - 1].text.push(piece.text)
-        } else {
-            line.push(Span { column: at, text: piece.text.clone(), tone: piece.tone })
-        }
-        at += std.text.char_count(piece.text)
-    }
 }

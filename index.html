@@ -25,11 +25,13 @@
 <meta name="twitter:image:alt" content="Petri, en letras rojas, junto a un planeador del Juego de la Vida dentro de un círculo, sobre fondo negro.">
 <link rel="preload" href="fonts/openmono-kinky-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  /* El host dibuja el texto con estas dos familias y no deja elegir otra: aquí ambas son OpenMono. */
+  /* El host dibuja el texto con las dos últimas familias y no deja elegir otra: aquí también son OpenMono. Safari puede usar
+     la suya para `ui-monospace`, que es más ancha: por eso la página usa la primera, y Blood deja sitio de más. */
+  @font-face { font-family: "OpenMono"; src: url("fonts/openmono-kinky-400.woff2") format("woff2") }
   @font-face { font-family: "ui-monospace"; src: url("fonts/openmono-kinky-400.woff2") format("woff2") }
   @font-face { font-family: "SFMono-Regular"; src: url("fonts/openmono-kinky-400.woff2") format("woff2") }
   * { box-sizing: border-box }
-  :root { color-scheme: dark; background: #0A0A0A; color: #A2A2A2; font: 13px/1.5 "ui-monospace", Menlo, Consolas, monospace }
+  :root { color-scheme: dark; background: #0A0A0A; color: #A2A2A2; font: 13px/1.5 "OpenMono", Menlo, Consolas, monospace }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid }
   .leido { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%) }
   main { position: relative; display: grid; grid-template-rows: auto 1fr; min-height: 440px; container: mesa / size }
@@ -48,7 +50,8 @@
   @media (max-height: 300px) { .fallo { align-self: start; padding-top: 12px } .fallo p { margin-bottom: 4px } }
   .fallo:has(#error[hidden]), .fallo:not(:has(#error[hidden])) + #surface { display: none }
   /* Un canvas no se repinta cuando llega su letra, pero el host sí lo hace si cambia el alto de
-     #surface. Esto mide unos píxeles mientras falta OpenMono, cuyo ancho es 0.6em, y nada cuando ya está. */
+     #surface. Esto mide unos píxeles mientras falta OpenMono, cuyo ancho es 0.6em, y nada cuando ya está. Con la letra
+     del sistema, que no hay que esperar, también mide nada. */
   main::before { content: ""; font-family: "ui-monospace", serif; height: calc((.6em - 1ch) * 4) }
   /* Van sobre los sitios que dejan libres `game_links` y `page_links` de `petri.layout`: mismas medidas, corte y escala,
      donde --u es un punto, con una pizca de más para que el redondeo no le quite un paso a una escala justa. La página
@@ -63,7 +66,7 @@
   @keyframes asentar-visor { from, to { pointer-events: none } }
   main:has(button[aria-label^="Malla"]) .enlaces :is(a, button) { animation-name: asentar-juego }
   main:has(+ .visor[open]) .enlaces :is(a, button) { animation-name: asentar-visor }
-  .blood { left: calc(12 * var(--u)); width: calc(156 * var(--u)) }
+  .blood { left: calc(12 * var(--u)); width: calc(156 * var(--u)); white-space: nowrap }
   .icono { width: calc(var(--lado) * var(--u)); justify-content: center }
   .repo { right: calc(56 * var(--u)) }
   .perfil { right: calc(12 * var(--u)) }

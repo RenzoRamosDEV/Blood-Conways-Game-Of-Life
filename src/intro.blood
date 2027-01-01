@@ -23,8 +23,9 @@ priv const TALL_GAP: f32 = 12.0
 priv const SHORT_LOGO_WIDTH: f32 = 100.0
 priv const SHORT_START_WIDTH: f32 = 128.0
 priv const TAB_GAP: f32 = 8.0
-/// Logotipo de la página entera, separación entre sus piezas y entre sus dos columnas.
+/// Logotipo de la página entera, cuerpo con el que su entrada cabe en una línea, separación entre sus piezas y entre sus dos columnas.
 priv const FULL_LOGO_WIDTH: f32 = 180.0
+priv const FULL_LEAD_SIZE: f32 = 17.0
 priv const FULL_GAP: f32 = 16.0
 priv const FULL_COLUMN_GAP: f32 = 24.0
 
@@ -249,7 +250,7 @@ priv fn full(start: Start, mut v: ui.View<petri.app.Msg>) {
     v.row(ROOT, ui.Box { justify: .Center, ..box }) { mut v =>
         v.col(CONTENT, ui.Box { w: .Fixed { pt: w }, h: .Fill, gap: FULL_GAP * k }) { mut v =>
             petri.widgets.title(FULL_LOGO_WIDTH * k, mut v)
-            petri.widgets.paragraph("entrada", lead(), w, LEAD_SIZE, mut v)
+            petri.widgets.paragraph("entrada", lead(), w, FULL_LEAD_SIZE, mut v)
             v.row("qué y cómo", ui.Box { gap: FULL_COLUMN_GAP * k }) { mut v =>
                 petri.widgets.section("QUÉ ES", about(), half, petri.widgets.BODY_SIZE, mut v)
                 petri.widgets.section("CÓMO SE JUEGA", play(), half, petri.widgets.BODY_SIZE, mut v)
@@ -420,7 +421,7 @@ priv fn heading(key: str, state: str, first: bool, size: f32, mut v: ui.View<pet
     v.row(key, ui.Box { h: .Fixed { pt: size * petri.widgets.LEADING * petri.widgets.scale(mut v) }, align: .Center }) { mut v =>
         petri.widgets.words("condición", "si la celda está ${state}", size, petri.theme.text(), mut v)
         v.space()
-        if first { petri.widgets.words("ejemplos", "ejemplos", size, petri.theme.muted(), mut v) }
+        if first { petri.widgets.aligned("ejemplos", "ejemplos", size, petri.theme.muted(), .Right, mut v) }
     }
 }
 

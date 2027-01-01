@@ -59,7 +59,7 @@ priv const SPLIT_LOOKS: [SplitLook; 3] = [
 priv const SPLIT_NOTE_GAP: f32 = 4.0
 
 /// Cuerpos con los que un nombre de la lista se parte en dos líneas, si en una no caben todos.
-priv const SPLIT_NAME_SIZES: [f32; 4] = [14.0, 13.0, 12.0, 11.0]
+priv const SPLIT_NAME_SIZES: [f32; 5] = [14.0, 13.0, 12.0, 11.0, 10.5]
 priv const MAX_NAME_LINES: f32 = 2.0
 /// Por debajo, la retícula taparía las celdas.
 priv const MIN_RULED_CELL: f32 = 4.5

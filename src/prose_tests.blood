@@ -33,10 +33,17 @@ test "width counts characters, not bytes" {
     assert shown([Run { text: "más años" }], 8) == ["más años"]
 }
 
-test "punctuation stays glued to a highlighted word" {
+test "punctuation stays glued to a highlighted word, in its same tone" {
     let runs = [Run { text: "con " }, Run { text: "2 o 3", tone: .Key }, Run { text: ", vale" }]
-    assert shown(runs, 20) == ["con *2 o 3*, vale"]
-    assert shown(runs, 9) == ["con *2 o*", "*3*, vale"]
+    assert shown(runs, 20) == ["con *2* *o* *3,* vale"]
+    assert shown(runs, 9) == ["con *2* *o*", "*3,* vale"]
+}
+
+test "each word goes apart, so a narrower letter only widens the space after it" {
+    let line = wrap([Run { text: "con " }, Run { text: "2 o 3", tone: .Key }, Run { text: ", vale" }], 20)[0].clone()
+    let wanted: [(str, u64); 5] = [("con", 0), ("2", 4), ("o", 6), ("3,", 8), ("vale", 11)]
+    assert line.len() == wanted.len()
+    for i in 0..line.len() { assert line[i].text == wanted[i].0 && line[i].column == wanted[i].1 }
 }
 
 test "a stamp never breaks inside" {

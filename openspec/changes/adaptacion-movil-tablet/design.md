@@ -3,7 +3,7 @@
 ## Context
 
 - `petri.layout` decide la geometría e `index.html` la repite en CSS, donde `--u` es un punto a la escala actual. Los tests fijan ambas. Cada medida de aquí va en los dos sitios.
-- Medidas en puntos a escala 1. OpenMono ocupa 0,6 em por carácter y la línea, 1,55.
+- Medidas en puntos a escala 1. Se reservan 0,62 em por carácter, aunque OpenMono ocupa 0,6, y 1,55 por línea.
 - "Baja", "alta" y "ancha" son las composiciones de página actuales; este cambio añade "entera".
 - Causas comprobadas en Chrome:
   - **Restos del toque**: no es el puntero, que el host ya retira. Al bajar el dedo se enfoca el control; al levantarlo, Petri mueve el foco por programa y `ui` siempre muestra el foco puesto así.
@@ -52,7 +52,7 @@ Alternativa descartada: recordar el último puntero; la interfaz cambiaría bajo
 Una columna centrada de `min(ancho − 24, 640)`, con 16 entre piezas:
 
 1. Logotipo de 180 de ancho.
-2. Entradilla a 18.
+2. Entradilla a 17, para que quepa en una línea.
 3. QUÉ ES y CÓMO SE JUEGA, en dos columnas iguales separadas 24.
 4. Recuadro de reglas con el aspecto "medio" de D4.
 5. PRUEBA ESTO y CÓMO ESTÁ HECHO, también en dos columnas.
@@ -89,7 +89,7 @@ Patrones, aleatorio, limpiar, tamaño, velocidad, ayuda, GitHub y LinkedIn. Sin 
 
 **Enlaces**, los dos últimos: 44 de ancho, o 38 con menos de 364 de ventana.
 
-**Nombres**: un tamaño `s` cabe si los seis iconos Blood disponen de la suma de `max(44; 0,6 · s · letras + 3)`: 281,4 a 9; 298 a 10; 317,8 a 11. Se usa el mayor que quepa. El sitio que sobra se reparte por igual entre los seis. Celda de 44 de alto: icono de 20, 3 de separación y nombre, centrados y en el color apagado.
+**Nombres**: un tamaño `s` cabe si los seis iconos Blood disponen de la suma de `max(44; 0,62 · s · letras + 1,6)`: 281,9 a 9; 299 a 10; 319,5 a 11. Se usa el mayor que quepa. El sitio que sobra se reparte por igual entre los seis. Celda de 44 de alto: icono de 20, 3 de separación y nombre, centrados y en el color apagado.
 
 | Composición | Caja | Iconos Blood |
 |---|---|---|
@@ -135,7 +135,7 @@ Consecuencia: tras un toque el foco no salta al control equivalente de la pantal
 ### D8. Galería
 
 - **Color**: los patrones que no caben se dibujan con el rojo de vecina, #BA1830 (3,07:1), en vez del de mancha.
-- **Nombres de la lista**: en una línea a 14 si caben todos los de la categoría; si no, en dos, partidos por palabras, con el mayor cuerpo entre 14, 13, 12 y 11 en el que quepan todos. Peor caso, osciladores: 11 a 560x232 y 12 a 320x440.
+- **Nombres de la lista**: en una línea a 14 si caben todos los de la categoría; si no, en dos, partidos por palabras, con el mayor cuerpo entre 14, 13, 12, 11 y 10,5 en el que quepan todos. Peor caso, osciladores: 10,5 a 560x232 y 12 a 320x440.
 - **Detalle bajo**: dibujo de 196, separación 24 y letra 13 si el texto cabe. Si no, dibujo de 120, separación 16 y letra 12 o, si tampoco, 11. A 560x232 sobran 6,8 con la historia más larga. El botón sigue bajo el dibujo.
 - **Detalle alto**: sin cambios; a 320x440 quedan 26,8 para el dibujo, por encima del mínimo de 24.
 

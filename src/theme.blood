@@ -23,6 +23,10 @@ pub const COUNTER_SIZE: f32 = 20.0
 pub const CONTROL_SIZE: f32 = 14.0
 pub const CAPTION_SIZE: f32 = 13.0
 
+/// Ancho que se reserva por carácter, en veces el cuerpo. OpenMono mide 0,6, pero el host pide `ui-monospace`, y Safari
+/// puede darle la letra del sistema, SF Mono, que ronda 0,618. El host recorta lo que no cabe en la caja.
+priv const LETTER_WIDTH: f32 = 0.62
+
 /// Cuánto se acerca el fondo de un botón al texto claro bajo el puntero y al pulsarlo.
 priv const HOVER_MIX: f32 = 0.07
 priv const PRESSED_MIX: f32 = 0.12
@@ -90,13 +94,12 @@ pub fn block(tone: Tone) -> ui.Style { ui.Style { bg: .Some(fill(tone)) } }
 /// `look` con un marco fino.
 pub fn framed(look: ui.Style) -> ui.Style { ui.Style { border_w: 1.0, border: .Some(hairline()), ..look } }
 
-/// Texto de `size` puntos. Toda la interfaz usa la misma letra, la única que la página puede elegir.
+/// Texto de `size` puntos. Toda la interfaz usa la misma letra, la única a la que la página puede poner la suya.
 pub fn label(size: f32, ink: ui.Color, align: ui.TextAlign) -> ui.Style {
     ui.Style { font: ui.Font.aligned(size, ui.FACE_MONO, align), color: .Some(ink) }
 }
 
-/// Ancho de `text` en OpenMono, cuyos caracteres miden 3/5 del cuerpo. Blood supone una letra más
-/// estrecha, y el host recorta lo que no cabe en la caja.
+/// Ancho que necesita `text`. Blood supone una letra más estrecha.
 pub fn text_width(text: str, size: f32) -> f32 {
-    std.text.char_count(text).to_f32() * size * 3.0 / 5.0
+    std.text.char_count(text).to_f32() * size * LETTER_WIDTH
 }

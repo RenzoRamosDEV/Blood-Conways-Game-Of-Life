@@ -191,17 +191,17 @@ test "the icons fill their box side by side, 44 or more on each side, or 38 wide
 test "the names under the icons are as large as all six fit, from 9 to 11, and never go with the wide page" {
     for (width, height, size) in [
         (320.0f32, 480.0f32, Option<f32>.None), (359.0, 612.0, .None), (360.0, 612.0, .Some(9.0)), (363.0, 612.0, .Some(9.0))
-        (364.0, 612.0, .None), (371.0, 612.0, .None), (372.0, 612.0, .Some(9.0)), (387.0, 612.0, .Some(9.0)), (389.0, 612.0, .Some(10.0))
-        (407.0, 612.0, .Some(10.0)), (408.0, 612.0, .Some(11.0)), (560.0, 300.0, .Some(9.0)), (625.0, 300.0, .Some(9.0))
-        (627.0, 300.0, .Some(10.0)), (645.0, 300.0, .Some(10.0)), (647.0, 300.0, .Some(11.0)), (1280.0, 459.0, .Some(11.0)), (1280.0, 800.0, .None)
+        (364.0, 612.0, .None), (371.0, 612.0, .None), (372.0, 612.0, .Some(9.0)), (388.0, 612.0, .Some(9.0)), (390.0, 612.0, .Some(10.0))
+        (409.0, 612.0, .Some(10.0)), (410.0, 612.0, .Some(11.0)), (560.0, 300.0, .Some(9.0)), (626.0, 300.0, .Some(9.0))
+        (628.0, 300.0, .Some(10.0)), (647.0, 300.0, .Some(10.0)), (648.0, 300.0, .Some(11.0)), (1280.0, 459.0, .Some(11.0)), (1280.0, 800.0, .None)
     ] { assert name_size(width, height) == size }
 }
 
-test "each named icon is wide enough for its name and 3 more" {
+test "each named icon is wide enough for its name and 1.6 more" {
     for (width, height) in [(360.0f32, 612.0f32), (390.0, 664.0), (560.0, 300.0), (744.0, 1059.0)] {
         let .Some(size) = name_size(width, height) else { assert false; return }
         for i in 0..TOOL_NAMES.len() {
-            assert icon_spot(width, height, i).w + 0.01 >= (petri.theme.text_width(TOOL_NAMES[i], size) + 3.0) * scale(width, height)
+            assert icon_spot(width, height, i).w + 0.01 >= (petri.theme.text_width(TOOL_NAMES[i], size) + 1.6) * scale(width, height)
         }
     }
 }
