@@ -15,7 +15,7 @@ Petri se pensó con ratón y teclado. En un móvil pequeño los controles de aba
 - Menos trazos por fotograma, para acercar Canvas 2D a 30 fotogramas por segundo en un móvil modesto.
 - Icono de LinkedIn junto al de GitHub en todas las pantallas, y los enlaces del proyecto en otra pestaña, para no perder el dibujo.
 
-Fuera de alcance: contenidos y patrones nuevos, aplicación instalable, JavaScript propio y cambios en el host oficial.
+Fuera de alcance: contenidos y patrones nuevos, aplicación instalable, JavaScript propio, salvo la línea que calla el vídeo al cerrarlo, y cambios en el host oficial.
 
 ## Capabilities
 

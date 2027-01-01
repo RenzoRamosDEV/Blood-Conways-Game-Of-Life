@@ -7,7 +7,7 @@ Define qué código contiene el proyecto y cómo se genera, comprueba, publica y
 ## ADDED Requirements
 
 ### Requirement: Código propio en Blood
-Todo el código propio SHALL ser Blood 0.0.28, con la versión fijada en el proyecto, y depender solo de `std` y paquetes oficiales de Blood. Las únicas excepciones versionadas MUST ser un `index.html` sin lógica y el YAML del workflow.
+Todo el código propio SHALL ser Blood 0.0.28, con la versión fijada en el proyecto, y depender solo de `std` y paquetes oficiales de Blood. Las únicas excepciones versionadas MUST ser un `index.html` sin más lógica que la línea que calla el vídeo al cerrarlo y el YAML del workflow.
 
 #### Scenario: Revisión de archivos versionados
 - **WHEN** se listan los archivos versionados de la aplicación
@@ -15,7 +15,7 @@ Todo el código propio SHALL ser Blood 0.0.28, con la versión fijada en el proy
 
 #### Scenario: Página sin lógica
 - **WHEN** se revisa `index.html`
-- **THEN** no contiene JavaScript en línea ni manejadores de eventos, y solo carga el host oficial
+- **THEN** su único JavaScript en línea es la línea que para y rebobina el vídeo al cerrar su modal, no hay atributos de eventos y solo carga el host oficial
 
 ### Requirement: Generación de dist
 Un programa Blood SHALL generar `dist/` con `index.html`, la letra, los iconos, la imagen social, el vídeo, el módulo WebAssembly, los archivos del host oficial y los avisos de licencia. Los archivos del host MUST salir de los paquetes fijados en el lockfile. `dist/` MUST NOT versionarse.

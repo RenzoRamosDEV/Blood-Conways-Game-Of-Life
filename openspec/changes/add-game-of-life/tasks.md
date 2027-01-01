@@ -59,6 +59,7 @@ Reglas para las tres fases:
 - [x] 4.14 Ampliar la galería a 27 patrones con categorías, detalle, autor e historia, a partir de tests que fallan. Verificar el comportamiento de cada uno en su malla mínima y que lista y detalle caben en todas las pantallas
 - [x] 4.15 Sustituir el panel por cuatro cajas en las esquinas, con iconos, etiquetas y ajustes desplegables, a partir de tests que fallan. Verificar con ratón, dedo y teclado que nada se solapa a cada lado del corte, que el cursor no se pierde bajo una caja y que la velocidad no baja
 - [x] 4.16 Poner "Ver vídeo" junto al botón de empezar e incluir el vídeo en `dist/`, a partir de tests que fallan. Verificar que el enlace coincide con el botón dibujado a cada lado de cada corte, que no está en el juego ni en la galería, y que el vídeo se abre y se reproduce
+- [x] 4.17 Abrir el vídeo en un modal sobre la página, con una sola línea de JavaScript propio que lo calla al cerrarlo. Verificar en Chrome, Firefox y WebKit que calla y vuelve al principio con Cerrar, Escape y al tocar fuera, que no se descarga antes de abrirlo, que teclas y toques no llegan a Petri y que cabe entero a 320x454, 390x664, 750x342, 820x1106 y 1280x800
 
 ## Workflow follow-up
 

@@ -15,7 +15,7 @@ Al levantar el dedo de un control, la interfaz SHALL quedar sin etiquetas flotan
 
 #### Scenario: Un enlace bajo el dedo
 - **WHEN** se toca Ayuda a 390x664 y "Ver vídeo" aparece en ese mismo sitio, o se toca Cargar donde en el juego va el icono de GitHub
-- **THEN** solo cambia la pantalla y no se abre ningún enlace
+- **THEN** solo cambia la pantalla y no se abre ningún enlace ni el vídeo
 
 #### Scenario: Teclado tras un toque
 - **WHEN** después de un toque se pulsa Tab
@@ -126,19 +126,23 @@ Toda pantalla SHALL mostrar "Hecho 100% con Blood", enlazado a https://blood-lan
 - **THEN** aparece "linkedin de renzo ramos", entera dentro de la ventana
 
 ### Requirement: Vídeo explicativo
-La presentación, también al volver a ella, SHALL ofrecer "Ver vídeo" a la derecha del botón que lleva al juego, con su mismo alto y menos peso visual. MUST ser un enlace que abre el vídeo del propio sitio en otra pestaña, para no perder el dibujo, con nombre accesible y foco visible. Si no hay sitio para el texto, SHALL quedar solo el icono. MUST NOT estar en el juego ni en la galería.
+La presentación, también al volver a ella, SHALL ofrecer "Ver vídeo" a la derecha del botón que lleva al juego, con su mismo alto y menos peso visual. MUST ser un botón que abre el vídeo del propio sitio en un modal sobre la página, para no perder el dibujo, con nombre accesible y foco visible. El modal SHALL cerrarse con Cerrar, con Escape y al tocar fuera, y al cerrarse el vídeo MUST callar y volver al principio. Con él abierto, las teclas y los toques MUST NOT llegar a Petri. El vídeo MUST NOT descargarse ni sonar antes de abrirlo. Si no hay sitio para el texto, SHALL quedar solo el icono. MUST NOT estar en el juego ni en la galería.
 
 #### Scenario: Abrir el vídeo
 - **WHEN** se activa "Ver vídeo" con ratón, dedo o teclado
-- **THEN** el vídeo se abre en otra pestaña y Petri sigue como estaba
+- **THEN** el vídeo se abre sobre la página, entero y con sus mandos, y Petri sigue como estaba
+
+#### Scenario: Cerrar el vídeo
+- **WHEN** el vídeo suena y se pulsa Cerrar o Escape, o se toca fuera
+- **THEN** deja de sonar, no se abre nada de lo que haya detrás y al volver a abrirlo está al principio
 
 #### Scenario: Cualquier pantalla
 - **WHEN** se abre la presentación entre los mínimos admitidos y 2560x1440
-- **THEN** el enlace coincide con el botón dibujado, mide al menos 44 por lado y no tapa nada
+- **THEN** coincide con el botón dibujado, mide al menos 44 por lado y no tapa nada
 
 #### Scenario: Fuera de la presentación
 - **WHEN** se ve el juego o la galería
-- **THEN** el enlace no se ve ni recibe el foco
+- **THEN** el botón no se ve ni recibe el foco
 
 ### Requirement: Fallo de carga visible
 Si la aplicación no puede arrancar, o se para porque el navegador pierde los gráficos, la página SHALL mostrar en lugar de la aplicación un aviso en español que diga que Petri se ha parado, con un enlace "Volver a cargar" de al menos 44 px de alto. MUST NOT necesitar JavaScript propio.

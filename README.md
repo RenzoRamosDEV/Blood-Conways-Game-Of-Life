@@ -2,13 +2,13 @@
 
 El [Juego de la Vida](https://es.wikipedia.org/wiki/Juego_de_la_vida) de Conway para el navegador, escrito en [Blood](https://blood-lang.org/) y compilado a WebAssembly.
 
-Todo el código propio es Blood. La página solo añade un `index.html` sin lógica y el código que Blood ofrece para dibujar en el navegador. Es un proyecto no oficial, sin afiliación con Anomaly.
+El juego es Blood al 100%: lógica, dibujo, controles y tests. La página añade un `index.html` y el código que Blood ofrece para dibujar en el navegador. Hay una sola excepción: una línea de JavaScript en `index.html` que para y rebobina el vídeo al cerrar su ventana, porque sin ella seguiría sonando. Es un proyecto no oficial, sin afiliación con Anomaly.
 
 ![Petri en marcha: la malla de celdas rojas llena la ventana, con el logotipo, los contadores y los controles en las cuatro esquinas](docs/petri.png)
 
 ## Uso
 
-Al abrir, una presentación explica qué es, las reglas y cómo se juega. Se vuelve a ella con "¿qué es esto?". "Ver vídeo" abre en otra pestaña un vídeo de 43 segundos con las cuatro reglas: `video/petri.mp4`, un archivo ya exportado que se publica tal cual.
+Al abrir, una presentación explica qué es, las reglas y cómo se juega. Se vuelve a ella con "¿qué es esto?". "Ver vídeo" abre sobre la página un vídeo de 43 segundos con las cuatro reglas: `video/petri.mp4`, un archivo ya exportado que se publica tal cual y no se descarga hasta entonces. Se cierra con Cerrar, con Escape o tocando fuera. Necesita un navegador reciente; en uno antiguo ese botón no hace nada, pero el juego funciona igual.
 
 Dibuja o borra celdas con el ratón o el dedo y pulsa Reproducir. La malla se cierra sobre sí misma: lo que sale por un borde entra por el opuesto.
 

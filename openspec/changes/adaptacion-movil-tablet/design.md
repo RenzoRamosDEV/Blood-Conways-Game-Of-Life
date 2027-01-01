@@ -120,7 +120,7 @@ SVG en línea, dibujado para el proyecto, en una caja de 16 con `fill: currentCo
 M2 0h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Zm.6 6v7.4h2.3V6ZM3.75 2.3a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7ZM6.6 6v7.4h2.3V9.5c0-1 .4-1.7 1.3-1.7s1.1.6 1.1 1.6v4h2.3V8.9c0-1.9-.6-3.1-2.5-3.1-1.1 0-1.9.5-2.3 1.2V6Z
 ```
 
-Necesita `fill-rule="evenodd"`. Comparte reglas y etiqueta con `.repo`, y va después en el documento. Los tres enlaces del proyecto abren en otra pestaña, como el del vídeo: salir de la página pierde el dibujo.
+Necesita `fill-rule="evenodd"`. Comparte reglas y etiqueta con `.repo`, y va después en el documento. Los tres enlaces del proyecto abren en otra pestaña: salir de la página pierde el dibujo.
 
 ### D7. El toque no cuenta como foco
 
@@ -128,7 +128,7 @@ En `step_surface`, una pulsación que empieza (`EV_DOWN`) sin ningún control ba
 
 En CSS, las reglas `:hover` de los enlaces van dentro de `@media (hover: hover)`; las de `:focus-visible` quedan fuera.
 
-**Clic tras el cambio de pantalla**: Petri cambia de pantalla al levantar el dedo y, justo después, el navegador manda el clic a lo que haya en ese punto, que puede ser un enlace recién llegado. Por eso cada enlace pasa 0,4 segundos sin recibir pulsaciones al cambiar entre página y juego, con una animación CSS de `pointer-events` que no se ve. Se comprobó en Chrome que antes se abría el vídeo al tocar Ayuda, y GitHub al tocar Cargar por la derecha.
+**Clic tras el cambio de pantalla**: Petri cambia de pantalla al levantar el dedo y, justo después, el navegador manda el clic a lo que haya en ese punto, que puede ser un enlace recién llegado. Por eso cada enlace, y el botón del vídeo, pasa 0,4 segundos sin recibir pulsaciones al cambiar entre página y juego, con una animación CSS de `pointer-events` que no se ve. Se comprobó en Chrome que antes se abría el vídeo al tocar Ayuda, y GitHub al tocar Cargar por la derecha. Al tocar fuera del modal del vídeo pasa lo mismo en Firefox y WebKit, y se evita igual.
 
 Consecuencia: tras un toque el foco no salta al control equivalente de la pantalla nueva. Tab empieza donde lo deje el navegador.
 

@@ -162,19 +162,23 @@ Toda pantalla SHALL mostrar "Hecho 100% con Blood", enlazado a https://blood-lan
 - **THEN** los enlaces ocupan el sitio que Blood les reserva y no tapan controles ni textos
 
 ### Requirement: Vídeo explicativo
-La presentación, también al volver a ella, SHALL ofrecer "Ver vídeo" a la derecha del botón que lleva al juego, con su mismo alto y menos peso visual. MUST ser un enlace que abre el vídeo del propio sitio en otra pestaña, para no perder el dibujo, con nombre accesible y foco visible. Si no hay sitio para el texto, SHALL quedar solo el icono. MUST NOT estar en el juego ni en la galería.
+La presentación, también al volver a ella, SHALL ofrecer "Ver vídeo" a la derecha del botón que lleva al juego, con su mismo alto y menos peso visual. MUST ser un botón que abre el vídeo del propio sitio en un modal sobre la página, para no perder el dibujo, con nombre accesible y foco visible. El modal SHALL cerrarse con Cerrar, con Escape y al tocar fuera, y al cerrarse el vídeo MUST callar y volver al principio. Con él abierto, las teclas y los toques MUST NOT llegar a Petri. El vídeo MUST NOT descargarse ni sonar antes de abrirlo. Si no hay sitio para el texto, SHALL quedar solo el icono. MUST NOT estar en el juego ni en la galería.
 
 #### Scenario: Abrir el vídeo
 - **WHEN** se activa "Ver vídeo" con ratón, dedo o teclado
-- **THEN** el vídeo se abre en otra pestaña y Petri sigue como estaba
+- **THEN** el vídeo se abre sobre la página, entero y con sus mandos, y Petri sigue como estaba
+
+#### Scenario: Cerrar el vídeo
+- **WHEN** el vídeo suena y se pulsa Cerrar o Escape, o se toca fuera
+- **THEN** deja de sonar, no se abre nada de lo que haya detrás y al volver a abrirlo está al principio
 
 #### Scenario: Cualquier pantalla
 - **WHEN** se abre la presentación entre 320x480 y 2560x1440
-- **THEN** el enlace coincide con el botón dibujado, mide al menos 44 por lado y no tapa nada
+- **THEN** coincide con el botón dibujado, mide al menos 44 por lado y no tapa nada
 
 #### Scenario: Fuera de la presentación
 - **WHEN** se ve el juego o la galería
-- **THEN** el enlace no se ve ni recibe el foco
+- **THEN** el botón no se ve ni recibe el foco
 
 ### Requirement: Cuatro esquinas
 En el juego, la malla SHALL llenar la ventana bajo cuatro cajas: logotipo, contadores, marcha e iconos. Si las de abajo chocarían, MUST pasar a filas encima y debajo de la malla. Pulsar en una caja MUST NOT pintar, y el cursor MUST verse también sobre ellas.
