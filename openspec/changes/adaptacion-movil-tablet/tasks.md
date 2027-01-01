@@ -11,18 +11,18 @@ Cada tarea de código empieza por sus tests en rojo y acaba con `blood test`, `c
 
 - [ ] 2.1 Cambiar mínimos, corte de la baja y referencia de escala (D2) en `layout` y CSS, y actualizar los tests que fijan 760, 480 y 300. Verificar escala y composición a cada lado de 439/440, 459/460, 559/560 y 231/232, y en las 13 ventanas de la especificación
 - [ ] 2.2 Añadir la composición `Full` a `page_arrangement`, `tall_width` y `video_link`, con su CSS (D3). Verificar 744x1059, 800x1208 y 820x1106, los cortes 619/620 y 899/900, y que 1280x800 sigue ancha
-- [ ] 2.3 Repartir ocho sitios en `icon_spot` y la caja de iconos, y encoger la de marcha (D5). Verificar en 320, 359, 360, 363, 364, 371, 372, 559, 560, 568, 609 y 610 que los sitios no se pisan, llenan su caja y respetan 44, o 38 por debajo de 364
-- [ ] 2.4 Añadir `profile` a los enlaces del juego y de las páginas. Verificar que no toca a los demás en ninguna ventana de la especificación
+- [x] 2.3 Repartir ocho sitios en `icon_spot` y la caja de iconos, y encoger la de marcha (D5). Verificar en 320, 359, 360, 363, 364, 371, 372, 559, 560, 568, 609 y 610 que los sitios no se pisan, llenan su caja y respetan 44, o 38 por debajo de 364
+- [x] 2.4 Añadir `profile` a los enlaces del juego y de las páginas. Verificar que no toca a los demás en ninguna ventana de la especificación
 
 ## 3. LinkedIn y aviso
 
-- [ ] 3.1 Poner el enlace de LinkedIn con su icono, etiqueta y foco (D5, D6). Verificar en `dist_tests` destino, nombre, otra pestaña, orden, medidas iguales a las de `layout` y ausencia de descargas
+- [x] 3.1 Poner el enlace de LinkedIn con su icono, etiqueta y foco (D5, D6). Verificar en `dist_tests` destino, nombre, otra pestaña, orden, medidas iguales a las de `layout` y ausencia de descargas
 - [ ] 3.2 Cambiar el aviso de fallo y añadir "Volver a cargar" (D10). Verificar en `dist_tests` el texto, el enlace, su mínimo de 44 y que no hay JavaScript propio
 
 ## 4. Juego
 
-- [ ] 4.1 Dibujar los nombres bajo los iconos y renombrar la ayuda (D5). Verificar en `view_tests` los seis nombres a 360, 375, 390, 430 y 568, ninguno a 320, 368 y 1280, que no se recortan y que cada nombre accesible contiene el visible
-- [ ] 4.2 Quitar el icono de Reproducir/Pausar y estrechar Paso cuando la marcha encoge. Verificar ambos textos enteros a 560 y 568, en marcha y en pausa, y sin cambios a 610
+- [x] 4.1 Dibujar los nombres bajo los iconos y renombrar la ayuda (D5). Verificar en `view_tests` los seis nombres a 360, 375, 390, 430 y 568, ninguno a 320, 368 y 1280, que no se recortan y que cada nombre accesible contiene el visible
+- [x] 4.2 Quitar el icono de Reproducir/Pausar y estrechar Paso cuando la marcha encoge. Verificar ambos textos enteros a 560 y 568, en marcha y en pausa, y sin cambios a 610
 
 ## 5. Presentación
 

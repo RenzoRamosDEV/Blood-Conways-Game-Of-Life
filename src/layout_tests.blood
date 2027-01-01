@@ -161,27 +161,70 @@ test "in the corners every box is 14 from its two edges" {
     assert b.icons.x + b.icons.w == 1266.0 && b.icons.y + b.icons.h == 786.0
 }
 
-test "each icon has 44 or more on each side, inside its box and clear of its neighbours" {
-    for (width, height) in [(320.0f32, 480.0f32), (559.0, 480.0), (560.0, 300.0), (2560.0, 1440.0)] {
+test "the icons fill their box side by side, 44 or more on each side, or 38 wide under 364" {
+    for (width, height) in [
+        (320.0f32, 480.0f32), (359.0, 612.0), (360.0, 612.0), (363.0, 612.0), (364.0, 612.0), (371.0, 612.0), (372.0, 612.0)
+        (559.0, 480.0), (560.0, 300.0), (568.0, 300.0), (609.0, 300.0), (610.0, 300.0), (744.0, 1059.0), (1280.0, 800.0), (2560.0, 1440.0)
+    ] {
+        let box = boxes(width, height).icons
+        let pad = if arrangement(width) == .Corners { BOX_PAD * scale(width, height) } else { 0.0 }
+        let next = box.x + pad
         for i in 0..ICONS {
             let icon = icon_spot(width, height, i)
-            assert icon.w >= 44.0 && icon.h >= 44.0 && inside(icon, boxes(width, height).icons)
-            if i > 0 { assert !icon.touches(icon_spot(width, height, i - 1)) }
+            assert icon.w >= (if width < 364.0 { 38.0 } else { 44.0 }) && icon.h >= 44.0 && inside(icon, box)
+            assert std.f32.abs(icon.x - next) < 0.01
+            next = icon.x + icon.w
+        }
+        assert std.f32.abs(next + pad - box.x - box.w) < 0.01
+    }
+}
+
+test "the names under the icons are as large as all six fit, from 9 to 11, and never go with the wide page" {
+    for (width, height, size) in [
+        (320.0f32, 480.0f32, Option<f32>.None), (359.0, 612.0, .None), (360.0, 612.0, .Some(9.0)), (363.0, 612.0, .Some(9.0))
+        (364.0, 612.0, .None), (371.0, 612.0, .None), (372.0, 612.0, .Some(9.0)), (387.0, 612.0, .Some(9.0)), (389.0, 612.0, .Some(10.0))
+        (407.0, 612.0, .Some(10.0)), (408.0, 612.0, .Some(11.0)), (560.0, 300.0, .Some(9.0)), (625.0, 300.0, .Some(9.0))
+        (627.0, 300.0, .Some(10.0)), (645.0, 300.0, .Some(10.0)), (647.0, 300.0, .Some(11.0)), (1280.0, 459.0, .Some(11.0)), (1280.0, 800.0, .None)
+    ] { assert name_size(width, height) == size }
+}
+
+test "each named icon is wide enough for its name and 3 more" {
+    for (width, height) in [(360.0f32, 612.0f32), (390.0, 664.0), (560.0, 300.0), (744.0, 1059.0)] {
+        let .Some(size) = name_size(width, height) else { assert false; return }
+        for i in 0..TOOL_NAMES.len() {
+            assert icon_spot(width, height, i).w + 0.01 >= (petri.theme.text_width(TOOL_NAMES[i], size) + 3.0) * scale(width, height)
         }
     }
 }
 
-test "in the game the credit hangs under the logo and the repository takes the last icon" {
-    assert game_links(1280.0, 800.0).credit == Spot { x: 26.0, y: 50.0, w: 156.0, h: 44.0 }
-    assert game_links(1280.0, 800.0).repo == Spot { x: 1219.0, y: 739.0, w: 44.0, h: 44.0 }
-    assert game_links(320.0, 480.0).credit == Spot { x: 12.0, y: 18.0, w: 156.0, h: 44.0 }
-    assert game_links(320.0, 480.0).repo == Spot { x: 270.0, y: 376.0, w: 44.0, h: 44.0 }
+test "the play box only shrinks where the named icons need the room, and stays 8 away from them" {
+    assert run_shrinks(560.0, 300.0) && run_shrinks(609.0, 300.0)
+    assert !run_shrinks(610.0, 300.0) && !run_shrinks(980.0, 692.0) && !run_shrinks(390.0, 664.0)
+    for width in [560.0f32, 568.0, 609.0] {
+        let b = boxes(width, 300.0)
+        assert b.run.w < 198.0 && std.f32.abs(b.icons.x - b.run.x - b.run.w - 8.0) < 0.01
+    }
+    assert boxes(610.0, 300.0).run.w == 198.0
 }
 
-test "in the other screens both links sit at the foot, one on each side" {
+/// Si los dos sitios son el mismo, sin contar el redondeo.
+priv fn same(a: Spot, b: Spot) -> bool { inside(a, b) && inside(b, a) }
+
+test "in the game the credit hangs under the logo and the other two links take the last icons" {
+    assert game_links(1280.0, 800.0).credit == Spot { x: 26.0, y: 50.0, w: 156.0, h: 44.0 }
+    assert same(game_links(1280.0, 800.0).repo, Spot { x: 1175.0, y: 739.0, w: 44.0, h: 44.0 })
+    assert same(game_links(1280.0, 800.0).profile, Spot { x: 1219.0, y: 739.0, w: 44.0, h: 44.0 })
+    assert game_links(320.0, 480.0).credit == Spot { x: 12.0, y: 18.0, w: 156.0, h: 44.0 }
+    assert same(game_links(320.0, 480.0).repo, Spot { x: 243.0, y: 376.0, w: 38.0, h: 44.0 })
+    assert same(game_links(320.0, 480.0).profile, Spot { x: 281.0, y: 376.0, w: 38.0, h: 44.0 })
+    assert same(game_links(364.0, 612.0).profile, Spot { x: 319.0, y: 508.0, w: 44.0, h: 44.0 })
+}
+
+test "in the other screens the links sit at the foot, the credit on one side and the other two on the other" {
     let links = page_links(1920.0, 1200.0)
     assert links.credit == Spot { x: 18.0, y: 1116.0, w: 234.0, h: 66.0 }
-    assert links.repo == Spot { x: 1836.0, y: 1116.0, w: 66.0, h: 66.0 }
+    assert links.repo == Spot { x: 1770.0, y: 1116.0, w: 66.0, h: 66.0 }
+    assert links.profile == Spot { x: 1836.0, y: 1116.0, w: 66.0, h: 66.0 }
 }
 
 test "the video sits right of the start button: under the text, at the foot, or at the end of the header" {

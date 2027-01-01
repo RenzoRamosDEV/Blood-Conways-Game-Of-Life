@@ -17,18 +17,28 @@ priv const CORNER_MARGIN: f32 = 14.0
 pub const BOX_PAD: f32 = 3.0
 priv const TOP_BOX_WIDTH: f32 = 180.0
 priv const TOP_BOX_HEIGHT: f32 = 84.0
+/// Ancho de la caja de reproducir y paso, que se estrecha si los iconos necesitan el sitio, y lo que los separa.
 priv const RUN_BOX_WIDTH: f32 = 198.0
+priv const BOTTOM_BOXES_GAP: f32 = 8.0
 pub const LOGO_WIDTH: f32 = 120.0
-/// Patrones, aleatorio, limpiar, tamaño, velocidad, ayuda y el enlace al repositorio, que lo pone `index.html`.
-pub const ICONS: u64 = 7
-priv const ICON_GAP: f32 = 2.0
+
+/// Los iconos que dibuja Blood, en orden. Detrás van los enlaces a GitHub y a LinkedIn, que pone `index.html`.
+pub const TOOL_NAMES: [str; 6] = ["patrones", "aleatorio", "limpiar", "tamaño", "velocidad", "ayuda"]
+priv const ICON_LINKS: u64 = 2
+pub const ICONS: u64 = TOOL_NAMES.len() + ICON_LINKS
+/// Cuerpos de los nombres bajo los iconos, del mayor al menor, y lo que separa dos nombres vecinos.
+priv const NAME_SIZES: [f32; 3] = [11.0, 10.0, 9.0]
+priv const NAME_GAP: f32 = 3.0
 
 /// Donde no caben las esquinas: fila de arriba, y margen de los controles de abajo a los lados, al pie y entre ellos.
 priv const TOP_ROW_HEIGHT: f32 = 58.0
 priv const TOP_ROW_MARGIN: f32 = 6.0
 pub const ROW_LOGO_WIDTH: f32 = 100.0
 priv const ROW_COUNTERS_WIDTH: f32 = 130.0
-priv const ICON_ROW_MARGIN: f32 = 6.0
+priv const ICON_ROW_MARGIN: f32 = 1.0
+/// Ancho de ventana por debajo del cual los enlaces de la fila de iconos ceden sitio, y lo que miden entonces.
+priv const ROOMY_ROW_WIDTH: f32 = 364.0
+priv const NARROW_LINK_WIDTH: f32 = 38.0
 priv const ROW_BOTTOM: f32 = 10.0
 priv const ROW_GAP: f32 = 6.0
 
@@ -141,7 +151,7 @@ pub struct Boxes {
     pub counters: Spot
     /// Reproducir y paso.
     pub run: Spot
-    /// Iconos y enlace al repositorio.
+    /// Iconos y enlaces al repositorio y al perfil del autor.
     pub icons: Spot
 }
 
@@ -154,13 +164,14 @@ pub fn boxes(width: f32, height: f32) -> Boxes {
 
 priv fn corner_boxes(w: f32, h: f32) -> Boxes {
     let bottom_height = CONTROL_HEIGHT + 2.0 * BOX_PAD
-    let count = ICONS.to_f32()
-    let icons_width = count * CONTROL_HEIGHT + (count - 1.0) * ICON_GAP + 2.0 * BOX_PAD
+    let look = corner_icons(w, h)
+    let icons_width = look.tools + ICON_LINKS.to_f32() * look.link + 2.0 * BOX_PAD
+    let run_width = std.num.min(w - 2.0 * CORNER_MARGIN - BOTTOM_BOXES_GAP - icons_width, RUN_BOX_WIDTH)
     let bottom = h - CORNER_MARGIN - bottom_height
     Boxes {
         brand: Spot { x: CORNER_MARGIN, y: CORNER_MARGIN, w: TOP_BOX_WIDTH, h: TOP_BOX_HEIGHT }
         counters: Spot { x: w - CORNER_MARGIN - TOP_BOX_WIDTH, y: CORNER_MARGIN, w: TOP_BOX_WIDTH, h: TOP_BOX_HEIGHT }
-        run: Spot { x: CORNER_MARGIN, y: bottom, w: RUN_BOX_WIDTH, h: bottom_height }
+        run: Spot { x: CORNER_MARGIN, y: bottom, w: run_width, h: bottom_height }
         icons: Spot { x: w - CORNER_MARGIN - icons_width, y: bottom, w: icons_width, h: bottom_height }
     }
 }
@@ -175,15 +186,74 @@ priv fn row_boxes(w: f32, h: f32) -> Boxes {
     }
 }
 
-/// Sitio del icono número `i`. Se reparten todo el ancho de su caja.
+/// Reparto de la caja de iconos, a escala 1: ancho de los que dibuja Blood, de cada enlace y cuerpo de los nombres.
+@derive(Copy)
+priv struct IconLook { tools: f32, link: f32, name: Option<f32> }
+
+priv fn icon_look(width: f32, height: f32) -> IconLook {
+    let k = scale(width, height)
+    if arrangement(width) == .Corners { corner_icons(width / k, height / k) } else { row_icons(width / k) }
+}
+
+/// En las esquinas mandan los nombres, y los iconos ocupan lo justo para ellos.
+priv fn corner_icons(w: f32, h: f32) -> IconLook {
+    let link = CONTROL_HEIGHT
+    if page_at_rest(w, h) == .Wide { return IconLook { tools: TOOL_NAMES.len().to_f32() * CONTROL_HEIGHT, link, name: .None } }
+    let room = w - 2.0 * CORNER_MARGIN - BOTTOM_BOXES_GAP - RUN_BOX_WIDTH - 2.0 * BOX_PAD - ICON_LINKS.to_f32() * link
+    let size = largest_name(room) ?? NAME_SIZES[NAME_SIZES.len() - 1]
+    IconLook { tools: names_width(size), link, name: .Some(size) }
+}
+
+/// En fila manda el ancho de la ventana, y los nombres salen si caben.
+priv fn row_icons(w: f32) -> IconLook {
+    let link = if w < ROOMY_ROW_WIDTH { NARROW_LINK_WIDTH } else { CONTROL_HEIGHT }
+    let tools = w - 2.0 * ICON_ROW_MARGIN - ICON_LINKS.to_f32() * link
+    IconLook { tools, link, name: largest_name(tools) }
+}
+
+/// Mayor cuerpo con el que los seis nombres caben en `room`.
+priv fn largest_name(room: f32) -> Option<f32> {
+    for size in NAME_SIZES { if names_width(size) <= room { return .Some(size) } }
+    .None
+}
+
+priv fn names_width(size: f32) -> f32 {
+    let w: f32 = 0.0
+    for name in TOOL_NAMES { w += named_width(name, size) }
+    w
+}
+
+/// Lo menos que ocupa un icono con su nombre debajo.
+priv fn named_width(name: str, size: f32) -> f32 { std.num.max(petri.theme.text_width(name, size) + NAME_GAP, CONTROL_HEIGHT) }
+
+/// Cuerpo, a escala 1, de los nombres bajo los iconos, si es que los llevan.
+pub fn name_size(width: f32, height: f32) -> Option<f32> { icon_look(width, height).name }
+
+/// Si la caja de reproducir y paso cede sitio a los iconos.
+pub fn run_shrinks(width: f32, height: f32) -> bool {
+    arrangement(width) == .Corners && boxes(width, height).run.w < RUN_BOX_WIDTH * scale(width, height)
+}
+
+/// Sitio del icono número `i`. Entre todos llenan su caja.
 pub fn icon_spot(width: f32, height: f32, i: u64) -> Spot
     requires i < ICONS
 {
     let k = scale(width, height)
     let box = boxes(width, height).icons
-    let (pad, gap) = if arrangement(width) == .Corners { (BOX_PAD * k, ICON_GAP * k) } else { (0.0f32, 0.0f32) }
-    let pitch = (box.w - 2.0 * pad + gap) / ICONS.to_f32()
-    Spot { x: box.x + pad + i.to_f32() * pitch, y: box.y + pad, w: pitch - gap, h: box.h - 2.0 * pad }
+    let pad = if arrangement(width) == .Corners { BOX_PAD * k } else { 0.0 }
+    let (x, w) = icon_look(width, height).place(i)
+    Spot { x: box.x + pad + x * k, y: box.y + pad, w: w * k, h: box.h - 2.0 * pad }
+}
+
+/// Dónde empieza el icono número `i`, contado desde el primero, y cuánto ocupa. Los de Blood se reparten lo que sobra.
+priv fn IconLook.place(look: IconLook, i: u64) -> (f32, f32) {
+    let count = TOOL_NAMES.len()
+    if i >= count { return (look.tools + (i - count).to_f32() * look.link, look.link) }
+    let .Some(size) = look.name else { return (i.to_f32() * look.tools / count.to_f32(), look.tools / count.to_f32()) }
+    let spare = (look.tools - names_width(size)) / count.to_f32()
+    let x: f32 = 0.0
+    for j in 0..i { x += named_width(TOOL_NAMES[j], size) + spare }
+    (x, named_width(TOOL_NAMES[i], size) + spare)
 }
 
 /// Zona de la ventana que ocupa la malla.
@@ -202,9 +272,9 @@ pub fn grid_area(width: f32, height: f32) -> Area {
 
 /// Sitio que se deja libre para los enlaces del proyecto. Los pone `index.html`, que repite estas medidas en CSS.
 @derive(Copy)
-pub struct Links { pub credit: Spot, pub repo: Spot }
+pub struct Links { pub credit: Spot, pub repo: Spot, pub profile: Spot }
 
-/// En la partida: a Blood bajo el logotipo, y al repositorio en el último icono.
+/// En la partida: a Blood bajo el logotipo, y los otros dos en los últimos iconos.
 pub fn game_links(width: f32, height: f32) -> Links {
     let k = scale(width, height)
     let brand = boxes(width, height).brand
@@ -212,18 +282,20 @@ pub fn game_links(width: f32, height: f32) -> Links {
     let x = brand.x + (brand.w - CREDIT_WIDTH * k) / 2.0
     Links {
         credit: Spot { x, y: bottom - CONTROL_HEIGHT * k, w: CREDIT_WIDTH * k, h: CONTROL_HEIGHT * k }
-        repo: icon_spot(width, height, ICONS - 1)
+        repo: icon_spot(width, height, ICONS - 2)
+        profile: icon_spot(width, height, ICONS - 1)
     }
 }
 
-/// En la presentación y la galería: al pie, uno a cada lado.
+/// En la presentación y la galería: al pie, a Blood a un lado y los otros dos al otro.
 pub fn page_links(width: f32, height: f32) -> Links {
     let k = scale(width, height)
     let (margin, side) = (PAGE_MARGIN * k, CONTROL_HEIGHT * k)
     let y = height - margin - side
     Links {
         credit: Spot { x: margin, y, w: CREDIT_WIDTH * k, h: side }
-        repo: Spot { x: width - margin - side, y, w: side, h: side }
+        repo: Spot { x: width - margin - 2.0 * side, y, w: side, h: side }
+        profile: Spot { x: width - margin - side, y, w: side, h: side }
     }
 }
 

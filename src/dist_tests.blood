@@ -131,7 +131,43 @@ priv fn between(text: str, start: str, end: str) -> str fails { NotFound } {
 test "what a link shows under the pointer is only for devices that can hover, and its focus is for all" {
     let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
     let hovering = between(html, "@media (hover: hover) {", "\n  }")?
-    for link in [".enlaces a", ".blood", ".video", ".repo"] { assert hovering.contains("${link}:hover") }
+    for link in [".enlaces a", ".blood", ".video", ".icono"] { assert hovering.contains("${link}:hover") }
     assert !html.replace(hovering, "").contains(":hover")
     assert !hovering.contains(":focus-visible") && html.contains(".enlaces a:focus-visible")
+}
+
+/// Etiqueta de apertura del enlace que lleva a `href`.
+priv fn link_to(html: str, href: str) -> str {
+    for tag in html.split("<a ") { if tag.contains("href=\"${href}\"") { return tag.split(">")[0].clone() } }
+    ""
+}
+
+test "the project links open in another tab, say so, come last and in order, and download nothing" {
+    let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
+    let links = between(html, "<nav", "</nav>")?
+    let seen: u64 = 0
+    for (href, name) in [
+        ("video/petri.mp4", "Ver vídeo"), ("https://blood-lang.org/", "Hecho 100% con Blood")
+        ("https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life", "Código en GitHub")
+        ("https://www.linkedin.com/in/renzoinv04/", "LinkedIn de Renzo Ramos")
+    ] {
+        let tag = link_to(links, href)
+        assert tag.contains("target=\"_blank\" rel=\"noopener\"") && tag.contains("aria-label=\"${name} (se abre en otra pestaña)\"")
+        let at = links.find("href=\"${href}\"")?
+        assert at > seen
+        seen = at
+    }
+    assert links.split("<a ").len() == 5
+    assert !links.contains("<img") && !links.contains("url(")
+}
+
+test "the page puts the two icon links where the layout leaves their room" {
+    let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
+    for rule in [
+        "min(100cqw / 620, 100cqh / 900)", "min(100cqw / 1280, 100cqh / 800)"
+        ".perfil { right: calc(12 * var(--u)) }", ".repo { right: calc(56 * var(--u)) }"
+        ".perfil { right: var(--u) }", ".repo { right: calc((1 + var(--lado)) * var(--u)) }"
+        "@container mesa (width < 364px) { main:has(button[aria-label^=\"Malla\"]) .enlaces { --lado: 38 } }"
+        ".perfil { right: calc(17 * var(--u)) }", ".repo { right: calc(61 * var(--u)) }"
+    ] { assert html.contains(rule) }
 }

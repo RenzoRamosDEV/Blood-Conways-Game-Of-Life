@@ -24,9 +24,10 @@ priv const BOX: str = "caja"
 priv const BRAND_PAD: f32 = 12.0
 priv const LOGO_TOP: f32 = 9.0
 priv const COUNTERS_GAP: f32 = 4.0
-/// Separación entre reproducir y paso, y ancho de este.
+/// Separación entre reproducir y paso, y ancho de este, también donde su caja se estrecha.
 priv const RUN_GAP: f32 = 6.0
 priv const STEP_WIDTH: f32 = 56.0
+priv const NARROW_STEP_WIDTH: f32 = 44.0
 /// Lo mismo donde los dos se reparten la fila entera.
 priv const ROW_STEP_SHARE: f32 = 0.32
 /// Separación entre los iconos y lo que se abre encima.
@@ -111,9 +112,9 @@ priv fn counters(s: petri.app.Model, large: bool, mut v: ui.View<petri.app.Msg>)
     }
 }
 
-/// Reproducir y paso: su caja, su margen, su separación y el ancho de cada uno.
+/// Reproducir y paso: su caja, su margen, su separación, el ancho de cada uno y si van en menos sitio del normal.
 @derive(Copy)
-priv struct Run { at: petri.layout.Spot, pad: f32, gap: f32, play: f32, step: f32 }
+priv struct Run { at: petri.layout.Spot, pad: f32, gap: f32, play: f32, step: f32, shrinks: bool }
 
 priv fn run_look(mut v: ui.View<petri.app.Msg>) -> Run {
     let k = petri.widgets.scale(mut v)
@@ -121,21 +122,22 @@ priv fn run_look(mut v: ui.View<petri.app.Msg>) -> Run {
     let corners = petri.layout.arrangement(v.width()) == .Corners
     let (pad, gap) = (if corners { petri.layout.BOX_PAD * k } else { 0.0 }, RUN_GAP * k)
     let inner = at.w - 2.0 * pad - gap
-    let step = if corners { STEP_WIDTH * k } else { inner * ROW_STEP_SHARE }
-    Run { at, pad, gap, play: inner - step, step }
+    let shrinks = petri.layout.run_shrinks(v.width(), v.height())
+    let step = if shrinks { NARROW_STEP_WIDTH * k } else if corners { STEP_WIDTH * k } else { inner * ROW_STEP_SHARE }
+    Run { at, pad, gap, play: inner - step, step, shrinks }
 }
 
 priv fn run_box(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
     let look = run_look(mut v)
     floating(s, RUN, look.at, ui.Insets.all(look.pad), look.gap, mut v) { mut v =>
         let (icon, shown) = if s.running { (petri.icons.Icon.Pause, "Pausar") } else { (petri.icons.Icon.Play, "Reproducir") }
-        let play = petri.widgets.ButtonLabel { icon: .Some(icon), shown: shown.clone(), hint: "", name: "$shown (tecla P)" }
+        let play = petri.widgets.ButtonLabel { icon: if look.shrinks { .None } else { .Some(icon) }, shown: shown.clone(), hint: "", name: "$shown (tecla P)" }
         petri.widgets.named_stamp(PLAY, play, look.play, .Press(.Play), mut v)
         petri.widgets.raised_button(STEP, petri.widgets.ButtonLabel { shown: "paso", hint: "", name: "Paso (tecla N)" }, look.step, .Press(.Step), mut v)
     }
 }
 
-/// Un icono de la fila: cómo se lee, qué dice su etiqueta, qué hace y, si abre un ajuste, cuál.
+/// Un icono de la fila: su nombre corto, cómo se lee, qué dice su etiqueta, qué hace y, si abre un ajuste, cuál.
 priv struct Tool {
     key: str, icon: petri.icons.Icon, name: str, tip: str, msg: petri.app.Msg, opens: Option<petri.app.Setting> = .None
 }
@@ -148,26 +150,28 @@ priv fn tools(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) -> Vec<Tool> {
     let speed = "Velocidad, ${now} generaciones por segundo (teclas Z y X)"
     let help = petri.app.Msg.OpenIntro(petri.intro.start_id(v.width(), v.height()))
     [
-        Tool { key: "patrones", icon: .Patterns, name: "Patrones (tecla G)", tip: "patrones · g", msg: .OpenGallery(petri.gallery.close_id()) }
-        Tool { key: "aleatorio", icon: .Random, name: "Aleatorio (tecla R)", tip: "aleatorio · r", msg: .Press(.Randomize) }
-        Tool { key: "limpiar", icon: .Clear, name: "Limpiar (tecla C)", tip: "limpiar · c", msg: .Press(.Clear) }
+        Tool { key: petri.layout.TOOL_NAMES[0].clone(), icon: .Patterns, name: "Patrones (tecla G)", tip: "patrones · g", msg: .OpenGallery(petri.gallery.close_id()) }
+        Tool { key: petri.layout.TOOL_NAMES[1].clone(), icon: .Random, name: "Aleatorio (tecla R)", tip: "aleatorio · r", msg: .Press(.Randomize) }
+        Tool { key: petri.layout.TOOL_NAMES[2].clone(), icon: .Clear, name: "Limpiar (tecla C)", tip: "limpiar · c", msg: .Press(.Clear) }
         Tool { key: SIZE, icon: .Size, name: move size, tip: "tamaño · v b", msg: toggle(s, .Size), opens: .Some(.Size) }
         Tool { key: SPEED, icon: .Speed, name: move speed, tip: "velocidad · z x", msg: toggle(s, .Speed), opens: .Some(.Speed) }
-        Tool { key: "ayuda", icon: .Help, name: "¿Qué es esto? (tecla I)", tip: "¿qué es esto? · i", msg: help }
+        Tool { key: petri.layout.TOOL_NAMES[5].clone(), icon: .Help, name: "Ayuda, ¿qué es esto? (tecla I)", tip: "¿qué es esto? · i", msg: help }
     ]
 }
 
-/// Los iconos, y al final el sitio del enlace al repositorio, que pone la página.
+/// Los iconos, y al final el sitio de los dos enlaces que pone la página.
 priv fn icon_box(s: petri.app.Model, mut v: ui.View<petri.app.Msg>) {
     let (width, height) = (v.width(), v.height())
     let at = petri.layout.boxes(width, height).icons
-    let (first, second) = (petri.layout.icon_spot(width, height, 0), petri.layout.icon_spot(width, height, 1))
-    floating(s, ICONS, at, ui.Insets.all(first.x - at.x), second.x - first.x - first.w, mut v) { mut v =>
-        for tool in tools(s, mut v) {
-            let open: Option<bool> = if tool.opens is .Some(setting) { .Some(s.setting == .Some(setting)) } else { .None }
-            petri.widgets.icon_button(tool.key, tool.icon, tool.name, open, first.w, tool.msg, mut v)
+    let name_size = petri.layout.name_size(width, height)
+    floating(s, ICONS, at, ui.Insets.all(petri.layout.icon_spot(width, height, 0).x - at.x), 0.0, mut v) { mut v =>
+        let list = tools(s, mut v)
+        for i in 0..list.len() {
+            let open: Option<bool> = if list[i].opens is .Some(setting) { .Some(s.setting == .Some(setting)) } else { .None }
+            let w = petri.layout.icon_spot(width, height, i).w
+            petri.widgets.icon_button(list[i].key, list[i].icon, list[i].name, name_size, open, w, list[i].msg, mut v)
         }
-        v.spacer("repositorio", .Fixed { pt: petri.layout.game_links(width, height).repo.w }, .Fill)
+        v.spacer("enlaces", .Fixed { pt: 2.0 * petri.layout.game_links(width, height).profile.w }, .Fill)
     }
 }
 

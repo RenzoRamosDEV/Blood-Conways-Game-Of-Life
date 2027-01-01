@@ -9,6 +9,8 @@ priv const HINT_GAP: f32 = 6.0
 /// Lado de los iconos: solos en su botón, y delante de un nombre.
 priv const ICON_SIDE: f32 = 20.0
 priv const SMALL_ICON_SIDE: f32 = 16.0
+/// Separación entre un icono y el nombre que lleva debajo.
+priv const ICON_NAME_GAP: f32 = 3.0
 /// Alto de una etiqueta y margen a los lados de su texto.
 pub const TIP_HEIGHT: f32 = 28.0
 priv const TIP_PAD: f32 = 9.0
@@ -210,16 +212,20 @@ pub fn stepper(key: str, s: Stepper, w: f32, button: f32, mut v: ui.View<petri.a
     }
 }
 
-/// Botón cuadrado con solo un icono. `open` dice si lo que abre está abierto, si es que abre algo.
+/// Botón con un icono y, si hay `name_size`, `key` debajo con ese cuerpo. `open` dice si lo que abre está abierto, si
+/// es que abre algo.
 pub fn icon_button(
-    key: str, icon: petri.icons.Icon, name: str, open: Option<bool>, w: f32, msg: petri.app.Msg, mut v: ui.View<petri.app.Msg>,
+    key: str, icon: petri.icons.Icon, name: str, name_size: Option<f32>, open: Option<bool>, w: f32, msg: petri.app.Msg
+    mut v: ui.View<petri.app.Msg>,
 ) {
     let style = v.style(petri.theme.icon_button(open ?? false, v.scope_id().child(key)))
-    v.col(key, ui.Box { style, align: .Center, justify: .Center, ..ui.Box.fixed(w, control_height(mut v)) }) { mut v =>
+    let box = ui.Box { style, gap: ICON_NAME_GAP * scale(mut v), align: .Center, justify: .Center, ..ui.Box.fixed(w, control_height(mut v)) }
+    v.col(key, box) { mut v =>
         v.on_click(msg)
         v.describe_label(name)
         if open ?? false { v.describe(ui.EXPANDED, "") }
         drawn_icon(icon, ICON_SIDE, petri.theme.text(), mut v)
+        if name_size is .Some(size) { words("nombre", key, size, petri.theme.muted(), mut v) }
     }
 }
 

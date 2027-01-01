@@ -192,7 +192,7 @@ priv const TAB_NAMES: [str; 5] = [
 ]
 priv const FILL_NAMES: [str; 3] = ["Patrones (tecla G)", "Aleatorio (tecla R)", "Limpiar (tecla C)"]
 priv const SPEED_NAME: str = "Velocidad, 10 generaciones por segundo (teclas Z y X)"
-priv const HELP_NAME: str = "¿Qué es esto? (tecla I)"
+priv const HELP_NAME: str = "Ayuda, ¿qué es esto? (tecla I)"
 
 /// Nombres de `order` sin la malla, cuyo nombre cambia.
 priv fn names_of(order: Vec<Control>) -> Vec<str> {
@@ -337,7 +337,7 @@ test "a press on a box never reaches the cells under it" {
 
 priv const TIPS: [(str, str); 8] = [
     ("Reproducir", "reproducir · p"), ("Paso", "paso · n"), ("Patrones", "patrones · g"), ("Aleatorio", "aleatorio · r")
-    ("Limpiar", "limpiar · c"), ("Tamaño", "tamaño · v b"), ("Velocidad", "velocidad · z x"), ("¿Qué es esto?", "¿qué es esto? · i"),
+    ("Limpiar", "limpiar · c"), ("Tamaño", "tamaño · v b"), ("Velocidad", "velocidad · z x"), ("Ayuda", "¿qué es esto? · i"),
 ]
 
 /// Sitio de la etiqueta que se ve, si hay alguna.
@@ -434,7 +434,7 @@ test "every control is at least 44 on each side and inside the surface, without 
 priv fn hides_links(s: Stage, r: ui.Rect) -> bool {
     let vp = s.scene.vp()
     let links = if s.model.screen == .Game { petri.layout.game_links(vp.w, vp.h) } else { petri.layout.page_links(vp.w, vp.h) }
-    for at in [links.credit, links.repo] { if overlaps(r, rect(at)) { return true } }
+    for at in [links.credit, links.repo, links.profile] { if overlaps(r, rect(at)) { return true } }
     s.model.screen is .Intro { .. } && overlaps(r, rect(petri.layout.video_link(vp.w, vp.h)))
 }
 
@@ -616,18 +616,55 @@ test "Enter and Space toggle the cursor cell of the focused grid" {
     }
 }
 
-test "the names of play and step stay inside their button, clear of its torn edge" {
-    for (width, height) in SCREENS {
+priv const TOOL_KEYS: [str; 6] = ["patrones", "aleatorio", "limpiar", "tamaño", "velocidad", "ayuda"]
+
+test "each icon says its name under it where all six fit, whole, and its accessible name contains it" {
+    for (width, height, named) in [
+        (360.0f32, 612.0f32, true), (375.0, 553.0, true), (390.0, 664.0, true), (430.0, 740.0, true), (568.0, 300.0, true), (744.0, 1059.0, true)
+        (320.0, 480.0, false), (368.0, 612.0, false), (1280.0, 800.0, false)
+    ] {
         let s = stage(width, height)
-        for key in ["reproducir", "paso"] {
-            let id = ui.key("petri").child("marcha").child("caja").child(key)
+        for key in TOOL_KEYS {
+            let id = ui.key("petri").child("iconos").child("caja").child(key)
+            let .Some(name) = s.scene.rect_of(id.child("nombre")) else { assert !named; continue }
+            let icon = s.scene.rect_of(id.child("icono")) ?? ui.Rect.zero()
             let button = s.scene.rect_of(id) ?? ui.Rect.zero()
-            let name = s.scene.rect_of(id.child("texto").child("nombre")) ?? ui.Rect.zero()
-            let start = (s.scene.rect_of(id.child("texto").child("icono")) ?? name).x
-            assert name.w > 0.0
-            assert start >= button.x + 4.0 && name.x + name.w <= button.x + button.w - 4.0
+            assert named && name.w > 0.0 && name.x >= button.x && name.right() <= button.right()
+            assert name.y >= icon.bottom() && name.bottom() <= button.bottom()
+            assert std.text.ascii_lower_str(control(s, id).name).contains(key)
         }
     }
+}
+
+test "where the play box shrinks, play drops its icon and both names still fit, running or not" {
+    for (width, shrinks) in [(560.0f32, true), (568.0, true), (610.0, false)] {
+        for running in [false, true] {
+            let s = stage(width, 300.0)
+            s.model.running = running
+            s.scene.invalidate()
+            render(mut s)
+            let play = ui.key("petri").child("marcha").child("caja").child("reproducir")
+            assert s.scene.rect_of(play.child("texto").child("icono")) is .Some(_) == !shrinks
+            assert well_placed(s) && names_clear(s)
+            assert shows(s, if running { "PAUSAR" } else { "REPRODUCIR" })
+        }
+    }
+}
+
+test "the names of play and step stay inside their button, clear of its torn edge" {
+    for (width, height) in SCREENS { assert names_clear(stage(width, height)) }
+}
+
+/// Si los nombres de reproducir y paso no tocan el borde de su botón.
+priv fn names_clear(s: Stage) -> bool {
+    for key in ["reproducir", "paso"] {
+        let id = ui.key("petri").child("marcha").child("caja").child(key)
+        let button = s.scene.rect_of(id) ?? ui.Rect.zero()
+        let name = s.scene.rect_of(id.child("texto").child("nombre")) ?? ui.Rect.zero()
+        let start = (s.scene.rect_of(id.child("texto").child("icono")) ?? name).x
+        if name.w <= 0.0 || start < button.x + 4.0 || name.x + name.w > button.x + button.w - 4.0 { return false }
+    }
+    true
 }
 
 priv const GALLERY_SCREENS: [(f32, f32); 12] = [
@@ -848,13 +885,16 @@ priv fn well_placed(s: Stage) -> bool {
     for control in all_controls(s) { if !control.name.starts_with("Malla") { controls.push(control.clone()) } }
     for i in 0..controls.len() {
         let r = controls[i].at
-        if r.h < 44.0 || r.w < 44.0 || r.x < 0.0 || r.y < 0.0 || r.x + r.w > vp.w || r.y + r.h > vp.h { return false }
+        if r.h < 44.0 || r.w < least_width(s) || r.x < 0.0 || r.y < 0.0 || r.x + r.w > vp.w || r.y + r.h > vp.h { return false }
         if hides_links(s, r) { return false }
         for j in 0..i { if overlaps(r, controls[j].at) { return false } }
     }
     for canvas in s.scene.slab.v.decl.canvases { if canvas.dropped != 0 { return false } }
     true
 }
+
+/// Lo más estrecho que puede ser un control. Solo los iconos de la partida bajan de 44, en los móviles más pequeños.
+priv fn least_width(s: Stage) -> f32 { if s.model.screen == .Game && s.scene.vp().w < 364.0 { 38.0 } else { 44.0 } }
 
 test "every list and every detail of the gallery fits, with its controls at least 44 on each side" {
     for (width, height) in GALLERY_SCREENS {
