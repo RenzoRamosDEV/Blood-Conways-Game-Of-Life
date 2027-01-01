@@ -50,7 +50,7 @@
   /* Van sobre los sitios que dejan libres `game_links` y `page_links` de `petri.layout`: mismas medidas, corte y escala,
      donde --u es un punto, con una pizca de más para que el redondeo no le quite un paso a una escala justa. La página
      sabe que se está jugando porque existe el control de la malla. */
-  .enlaces { --u: round(down, clamp(1px, min(100cqw / 560, 100cqh / 760), 2px) + .0001px, 1px / 64); font-size: calc(13 * var(--u)); text-transform: lowercase }
+  .enlaces { --u: round(down, clamp(1px, min(100cqw / 620, 100cqh / 900), 2px) + .0001px, 1px / 64); font-size: calc(13 * var(--u)); text-transform: lowercase }
   .enlaces a { position: absolute; bottom: calc(12 * var(--u)); height: calc(44 * var(--u)); display: flex; align-items: center; color: #FF4258; text-decoration: none }
   .blood { left: calc(12 * var(--u)); width: calc(156 * var(--u)) }
   .repo { right: calc(12 * var(--u)); width: calc(44 * var(--u)); justify-content: center }
@@ -72,7 +72,7 @@
   @container mesa ((orientation: landscape) and (min-width: 980px) and (min-height: 692px)) or ((orientation: portrait) and (min-width: 1960px)) {
     .enlaces .video { left: calc(50cqw - 230 * var(--u)); top: calc(50cqh + 235.05 * var(--u)); right: auto; bottom: auto }
   }
-  @container mesa (height < 460px) { .enlaces .video { top: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: auto; width: calc(44 * var(--u)) } }
+  @container mesa (height < 460px) and (min-width: 560px) { .enlaces .video { top: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: auto; width: calc(44 * var(--u)) } }
   .enlaces a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: -2px }
   .enlaces svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); fill: currentColor }
   /* La etiqueta del icono, como las que dibuja Blood. Sube si hay un ajuste abierto, o si puede verse otra etiqueta

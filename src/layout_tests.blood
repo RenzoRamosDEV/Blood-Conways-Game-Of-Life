@@ -24,14 +24,15 @@ test "the interface grows only when both sides have room to spare, up to double"
     assert scale(1281.0, 800.0) == 1.0 && scale(1280.0, 801.0) == 1.0
     assert scale(1920.0, 1200.0) == 1.5
     assert scale(1920.0, 800.0) == 1.0
-    assert scale(560.0, 760.0) == 1.0 && scale(560.0, 761.0) == 1.0
-    assert scale(840.0, 1140.0) == 1.5
+    assert scale(620.0, 900.0) == 1.0 && scale(620.0, 901.0) == 1.0 && scale(621.0, 900.0) == 1.0
+    assert scale(930.0, 1350.0) == 1.5
+    assert scale(744.0, 1059.0) == 1.171875 && scale(800.0, 1208.0) == 1.28125 && scale(820.0, 1106.0) == 1.21875
     assert scale(320.0, 480.0) == 1.0 && scale(844.0, 390.0) == 1.0
     assert scale(5120.0, 3200.0) == 2.0 && scale(2160.0, 3840.0) == 2.0
 }
 
 test "scaling up never changes to an arrangement meant for smaller screens" {
-    for (width, height) in [(1080.0f32, 1850.0f32), (2160.0, 3840.0), (768.0, 1024.0), (2560.0, 1440.0)] {
+    for (width, height) in [(1080.0f32, 1850.0f32), (2160.0, 3840.0), (768.0, 1024.0), (620.0, 1850.0), (2560.0, 1440.0)] {
         assert width / scale(width, height) >= CORNERS_MIN_WIDTH
     }
     assert page_arrangement(2560.0, 1440.0) == .Wide && page_arrangement(1080.0, 1850.0) == .Tall
@@ -120,12 +121,14 @@ test "a point maps to the cell that contains it, also outside the grid" {
     assert cell_at(-0.1, -16.1, 16.0) == petri.stroke.Cell { x: -1, y: -2 }
 }
 
-test "the intro and the gallery are roomy from 980x692 and tight below 460 high" {
+test "the intro and the gallery are roomy from 980x692 and tight below 460 high and from 560 wide" {
     assert page_arrangement(980.0, 692.0) == .Wide
     assert page_arrangement(979.0, 692.0) == .Tall
     assert page_arrangement(980.0, 691.0) == .Tall
     assert page_arrangement(320.0, 460.0) == .Tall
     assert page_arrangement(1280.0, 459.0) == .Short
+    assert page_arrangement(560.0, 459.0) == .Short && page_arrangement(560.0, 460.0) == .Tall
+    assert page_arrangement(559.0, 459.0) == .Tall
 }
 
 /// Todas las cajas y enlaces de la partida.
@@ -184,7 +187,7 @@ test "in the other screens both links sit at the foot, one on each side" {
 test "the video sits right of the start button: under the text, at the foot, or at the end of the header" {
     assert video_link(1280.0, 800.0).x == 410.0 && video_link(1280.0, 800.0).w == 140.0
     assert video_link(320.0, 480.0) == Spot { x: 168.0, y: 372.0, w: 140.0, h: 44.0 }
-    assert video_link(1120.0, 1520.0) == Spot { x: 816.0, y: 1304.0, w: 280.0, h: 88.0 }
+    assert video_link(1240.0, 1800.0) == Spot { x: 900.0, y: 1584.0, w: 280.0, h: 88.0 }
     assert video_link(979.0, 700.0) == Spot { x: 629.5, y: 592.0, w: 140.0, h: 44.0 }
     assert video_link(844.0, 390.0) == Spot { x: 788.0, y: 12.0, w: 44.0, h: 44.0 }
 }

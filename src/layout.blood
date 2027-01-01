@@ -41,6 +41,8 @@ priv const CREDIT_ROW_BOTTOM: f32 = 2.0
 priv const WIDE_PAGE_MIN_WIDTH: f32 = 980.0
 priv const WIDE_PAGE_MIN_HEIGHT: f32 = 692.0
 pub const TALL_PAGE_MIN_HEIGHT: f32 = 460.0
+/// Más estrecha, a la presentación baja no le cabe la cabecera.
+priv const SHORT_PAGE_MIN_WIDTH: f32 = 560.0
 /// Columnas de la presentación ancha y botón que lleva al juego, al pie de la primera.
 pub const WIDE_TEXT_WIDTH: f32 = 440.0
 pub const WIDE_RULES_WIDTH: f32 = 460.0
@@ -54,8 +56,8 @@ priv const VIDEO_WIDTH: f32 = 140.0
 /// Superficies que llena la interfaz a escala 1, tumbada y de pie.
 priv const LANDSCAPE_WIDTH: f32 = 1280.0
 priv const LANDSCAPE_HEIGHT: f32 = 800.0
-priv const PORTRAIT_WIDTH: f32 = 560.0
-priv const PORTRAIT_HEIGHT: f32 = 760.0
+priv const PORTRAIT_WIDTH: f32 = 620.0
+priv const PORTRAIT_HEIGHT: f32 = 900.0
 priv const MAX_SCALE: f32 = 2.0
 /// `ui` guarda el cuerpo de letra en 1/64 de punto: con otra escala lo redondearía y el texto no cabría en su caja.
 priv const SCALE_STEPS: f32 = 64.0
@@ -109,7 +111,7 @@ pub fn page_arrangement(width: f32, height: f32) -> PageArrangement {
 }
 
 priv fn page_at_rest(width: f32, height: f32) -> PageArrangement {
-    if height < TALL_PAGE_MIN_HEIGHT { return .Short }
+    if height < TALL_PAGE_MIN_HEIGHT && width >= SHORT_PAGE_MIN_WIDTH { return .Short }
     if width < WIDE_PAGE_MIN_WIDTH || height < WIDE_PAGE_MIN_HEIGHT { .Tall } else { .Wide }
 }
 
