@@ -239,15 +239,17 @@ pub fn tip_width(text: str, mut v: ui.View<petri.app.Msg>) -> f32 {
     shown_width(text, petri.theme.CAPTION_SIZE, mut v) + 2.0 * TIP_PAD * scale(mut v)
 }
 
-/// Icono, nombre y tecla de un botón, centrados en él.
+/// Icono, nombre y tecla de un botón, centrados en él. La tecla solo sale en la página ancha: en las demás lo normal es
+/// tocar.
 priv fn button_text(
     icon: Option<petri.icons.Icon>, name: str, ink: ui.Color, letter: str, hint_ink: ui.Color, mut v: ui.View<petri.app.Msg>,
 ) {
     let box = ui.Box { h: .Fill, gap: HINT_GAP * scale(mut v), align: .Center, justify: .Center }
+    let lettered = !letter.is_empty() && petri.layout.page_arrangement(v.width(), v.height()) == .Wide
     v.row("texto", box) { mut v =>
         if icon is .Some(drawn) { drawn_icon(drawn, SMALL_ICON_SIDE, ink, mut v) }
         words("nombre", name, petri.theme.CONTROL_SIZE, ink, mut v)
-        if !letter.is_empty() { words("tecla", letter, petri.theme.CONTROL_SIZE, hint_ink, mut v) }
+        if lettered { words("tecla", letter, petri.theme.CONTROL_SIZE, hint_ink, mut v) }
     }
 }
 

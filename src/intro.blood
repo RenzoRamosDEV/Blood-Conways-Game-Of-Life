@@ -278,10 +278,6 @@ priv fn body(page: petri.app.Page, choice: petri.patterns.Choice, room: ui.Size,
         .Play => v.col("jugar", ui.Box { gap }) { mut v =>
             petri.widgets.paragraph("texto", play(), room.w, petri.widgets.BODY_SIZE, mut v)
             petri.widgets.section("PRUEBA ESTO", tip(choice), room.w, mut v)
-            // En una pantalla pequeña lo normal es tocar: las teclas son lo primero que sobra.
-            let taken = petri.widgets.paragraph_height(play(), room.w, petri.widgets.BODY_SIZE, mut v)
-                + petri.widgets.section_height(tip(choice), room.w, mut v) + 2.0 * gap
-            if taken + petri.widgets.section_height(keys(), room.w, mut v) <= room.h { petri.widgets.section("TECLAS", keys(), room.w, mut v) }
         }
         .Made => petri.widgets.paragraph("texto", made(), room.w, petri.widgets.BODY_SIZE, mut v)
     }

@@ -1072,13 +1072,31 @@ test "the logo heads the intro, legible and without crowding what is next to it"
     }
 }
 
-test "the tab about playing lists the keys wherever they fit, and never pushes the rest" {
-    for (width, height, listed) in [(320.0f32, 480.0f32, false), (390.0, 844.0, true), (844.0, 390.0, true), (768.0, 1024.0, true)] {
-        let s = intro_stage(width, height)
-        s.model.page = .Play
-        s.scene.invalidate()
-        render(mut s)
-        assert shows(s, "TECLAS") == listed
+/// Si algún botón de `s` enseña su tecla.
+priv fn shows_letter(s: Stage) -> bool {
+    for id in s.scene.slab.v.decl.id { if s.scene.a11y.node(id) is .Some(_) && s.scene.rect_of(id.child("texto").child("tecla")) is .Some(_) { return true } }
+    false
+}
+
+test "only the wide pages show the shortcut letters and the list of keys, but the keys work everywhere" {
+    for (width, height) in [(1280.0f32, 800.0f32), (390.0, 664.0), (750.0, 342.0), (744.0, 1059.0)] {
+        let wide = petri.layout.page_arrangement(width, height) == .Wide
+        for page in petri.app.PAGES {
+            let s = intro_stage(width, height)
+            s.model.page = page
+            s.scene.invalidate()
+            render(mut s)
+            assert shows_letter(s) == wide && shows(s, "TECLAS") == wide
+            assert named(s, "Empezar").name == "Empezar (tecla E)"
+            press_letter(mut s, 'e')
+            assert s.model.screen == .Game
+        }
+        let list = gallery_stage(width, height)
+        assert shows_letter(list) == wide && named(list, "Cerrar").name == CLOSE_NAME
+        let detail = gallery_at(width, height, .Ships, .Some(petri.patterns.GLIDER))
+        assert shows_letter(detail) == wide && named(detail, "Cargar").name == "Cargar planeador (tecla L)"
+        press_letter(mut detail, 'l')
+        assert detail.model.screen == .Game
     }
 }
 
