@@ -17,10 +17,11 @@ Lock {
 """
 
 /// Rutas de origen, con la caché en `/caché`, y nombre de cada una en `dist/`.
-priv const SOURCES: [(str, str); 14] = [
+priv const SOURCES: [(str, str); 15] = [
     ("index.html", "index.html"), ("THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md"),
     ("fonts/openmono-kinky-400.woff2", "fonts/openmono-kinky-400.woff2"), ("brand/favicon.svg", "brand/favicon.svg"),
     ("brand/apple-touch-icon.png", "brand/apple-touch-icon.png"), ("brand/social.jpg", "brand/social.jpg"),
+    ("video/petri.mp4", "video/petri.mp4"),
     ("build/surface.wasm", "surface.wasm"), ("/caché/bbb/js/abi.js", "abi.js"), ("/caché/bbb/js/trap.js", "trap.js"),
     ("/caché/bbb/js/host.js", "host.js"), ("/caché/bbb/js/window.js", "window.js"),
     ("/caché/bbb/js/render.js", "render.js"), ("/caché/bbb/js/editor.js", "editor.js"),
@@ -30,7 +31,7 @@ priv const SOURCES: [(str, str); 14] = [
 /// Proyecto listo para generar: el contenido de cada archivo es su propia ruta.
 priv fn write_project() needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.write_text("package.lock", LOCK)?
-    for dir in ["build", "fonts", "brand", "/caché/aaa/linux", "/caché/bbb/js"] { std.sys.Fs.make_dir_all(dir)? }
+    for dir in ["build", "fonts", "brand", "video", "/caché/aaa/linux", "/caché/bbb/js"] { std.sys.Fs.make_dir_all(dir)? }
     for (source, _) in SOURCES {
         std.sys.write_text(source, source)?
     }
@@ -42,9 +43,10 @@ test "a complete project produces exactly the expected files" {
         write_project()?
         generate()?
         for (source, target) in SOURCES { assert std.sys.Fs.read_text("dist/${target}")? == source }
-        assert std.sys.Fs.list("dist")?.len() == 12
+        assert std.sys.Fs.list("dist")?.len() == 13
         assert std.sys.Fs.list("dist/fonts")?.len() == 1
         assert std.sys.Fs.list("dist/brand")?.len() == 3
+        assert std.sys.Fs.list("dist/video")?.len() == 1
     }
 }
 
