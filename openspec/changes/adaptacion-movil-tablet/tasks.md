@@ -17,7 +17,7 @@ Cada tarea de código empieza por sus tests en rojo y acaba con `blood test`, `c
 ## 3. LinkedIn y aviso
 
 - [x] 3.1 Poner el enlace de LinkedIn con su icono, etiqueta y foco (D5, D6). Verificar en `dist_tests` destino, nombre, otra pestaña, orden, medidas iguales a las de `layout` y ausencia de descargas
-- [ ] 3.2 Cambiar el aviso de fallo y añadir "Volver a cargar" (D10). Verificar en `dist_tests` el texto, el enlace, su mínimo de 44 y que no hay JavaScript propio
+- [x] 3.2 Cambiar el aviso de fallo y añadir "Volver a cargar" (D10). Verificar en `dist_tests` el texto, el enlace, su mínimo de 44 y que no hay JavaScript propio
 
 ## 4. Juego
 

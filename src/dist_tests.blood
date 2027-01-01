@@ -171,3 +171,17 @@ test "the page puts the two icon links where the layout leaves their room" {
         ".perfil { right: calc(17 * var(--u)) }", ".repo { right: calc(61 * var(--u)) }"
     ] { assert html.contains(rule) }
 }
+
+test "the failure notice fits both causes and reloads with a plain link, without own JavaScript" {
+    let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
+    let notice = between(html, "<div class=\"fallo\" role=\"alert\">", "</div>")?
+    assert notice.contains("<strong>Petri se ha parado.</strong>")
+    assert notice.contains("Vuelve a cargar la página. Si no arranca, prueba con otro navegador.")
+    assert notice.contains("<a href=\"\">Volver a cargar</a>") && notice.contains("id=\"error\" hidden")
+    let button = between(html, ".fallo a {", "}")?
+    assert button.contains("min-width: 44px") && button.contains("min-height: 44px") && button.contains("color: #FF4258")
+    assert html.contains(".fallo a:focus-visible")
+    let scripts = html.split("<script")
+    assert scripts.len() == 2 && scripts[1].starts_with(" type=\"module\" src=\"host.js\"></script>")
+    assert !html.contains("javascript:") && !html.contains(" onclick")
+}
