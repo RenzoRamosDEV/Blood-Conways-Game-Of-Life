@@ -79,6 +79,9 @@ priv const SOUTH_EAST: [(f32, f32); 7] = [
     (228.9, 278.5),
 ]
 
+/// Lo que puede apartarse un contorno de sus puntos, en puntos de pantalla: no se ve, y ahorra trazos.
+priv const OUTLINE_TOLERANCE: f32 = 0.15
+
 /// Relleno recto: extremos y grosor de cada barra.
 priv const BARS: [(f32, f32, f32, f32, f32); 21] = [
     (452.0, 47.5, 452.0, 318.5, 41.0), (532.0, 75.5, 532.0, 182.5, 33.0), (431.5, 67.0, 522.5, 67.0, 31.0),
@@ -124,10 +127,32 @@ pub fn draw(ink: ui.Color, mut c: ui.canvas.Ctx) {
 }
 
 priv fn outline(points: [(f32, f32)], scale: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {
-    for i in 0..points.len() {
-        let (from, to) = (points[i], points[(i + 1) % points.len()])
+    let kept = thinned(points, OUTLINE_TOLERANCE / scale)
+    for i in 0..kept.len() {
+        let (from, to) = (kept[i], kept[(i + 1) % kept.len()])
         stroke((from.0, from.1, to.0, to.1, PEN), ui.CAP_ROUND, scale, ink, mut c)
     }
+}
+
+/// El contorno cerrado `points` sin los puntos que quedan a menos de `tolerance` de la recta que los salta.
+priv fn thinned(points: [(f32, f32)], tolerance: f32) -> Vec<(f32, f32)> {
+    let kept: Vec<(f32, f32)> = [points[0]]
+    let last: u64 = 0
+    for i in 1..points.len() {
+        let next = points[(i + 1) % points.len()]
+        let straight = true
+        for skipped in last + 1..=i { if distance(points[skipped], points[last], next) >= tolerance { straight = false } }
+        if straight { continue }
+        kept.push(points[i])
+        last = i
+    }
+    kept
+}
+
+/// De `p` a la recta que pasa por `a` y `b`.
+priv fn distance(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1)
+    std.f32.abs((p.0 - a.0) * dy - (p.1 - a.1) * dx) / std.f32.hypot(dx, dy)
 }
 
 priv fn stroke(line: (f32, f32, f32, f32, f32), caps: u32, scale: f32, ink: ui.Color, mut c: ui.canvas.Ctx) {

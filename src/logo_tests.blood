@@ -55,3 +55,32 @@ test "each letter is solid inside and open where it should be" {
     for (x, y) in solid { assert inked(drawn, x, y) }
     for (x, y) in open { assert !inked(drawn, x, y) }
 }
+
+/// Lo que se aparta `p` de la recta entre `a` y `b`.
+priv fn away(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1)
+    std.f32.abs((p.0 - a.0) * dy - (p.1 - a.1) * dx) / std.f32.hypot(dx, dy)
+}
+
+test "a thinned outline stays closed, keeps its first point and drops none further than its tolerance" {
+    let whole: Vec<(f32, f32)> = []
+    for point in R { whole.push(point) }
+    for tolerance in [0.0f32, 0.5, 1.6] {
+        let kept = thinned(whole, tolerance)
+        assert kept[0] == whole[0] && kept.len() <= whole.len()
+        let side: u64 = 0
+        for point in whole {
+            if side + 1 < kept.len() && point == kept[side + 1] { side += 1 }
+            assert away(point, kept[side], kept[(side + 1) % kept.len()]) <= tolerance + 0.01
+        }
+        // Solo se salta puntos: todos los que quedan han salido en su orden.
+        assert side == kept.len() - 1
+    }
+}
+
+test "a small logo takes far fewer strokes than a large one" {
+    // Además del contorno están el aro y los dos rellenos.
+    let inside = 1 + BARS.len() + BOWLS.len()
+    assert strokes(100.0).len() - inside <= 125
+    assert strokes(WIDTH).len() - inside >= 180
+}

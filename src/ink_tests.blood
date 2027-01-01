@@ -16,6 +16,38 @@ test "torn edges fit in one canvas at any button size" {
     }
 }
 
+test "a torn edge takes 40 bites a side at most" {
+    for (w, h) in SIZES {
+        let c = painted(w, h) { mut c => torn_edges(petri.theme.ground(), mut c) }
+        // Dos lados largos y dos de 44, que dan para 15 cada uno.
+        assert c.len() <= 2 * 40 + 2 * 15
+    }
+}
+
+test "neighbouring tears as deep as each other share one bite, and where there is no depth there is none" {
+    for side in [0u64, 7] {
+        let list = bites(40, side)
+        let at: u64 = 0
+        for bite in list {
+            assert bite.count > 0 && bite.depth > 0.0
+            while at < bite.first {
+                assert depth(at, side) == 0.0
+                at += 1
+            }
+            while at < bite.first + bite.count {
+                assert depth(at, side) == bite.depth
+                at += 1
+            }
+            assert at == 40 || depth(at, side) != bite.depth
+        }
+        while at < 40 {
+            assert depth(at, side) == 0.0
+            at += 1
+        }
+        assert list == bites(40, side)
+    }
+}
+
 test "a torn edge never bites deep enough to reach the text" {
     for i in 0..500u64 { assert depth(i, 0) >= 0.0 && depth(i, 0) <= MAX_DEPTH }
 }

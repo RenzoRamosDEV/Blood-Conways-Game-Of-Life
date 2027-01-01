@@ -10,25 +10,50 @@ priv const TEAR_STEP: f32 = 3.0
 /// Solape entre mordiscos vecinos, para que el suavizado no deje rayas entre ellos.
 priv const TEAR_OVERLAP: f32 = 0.5
 /// Mordiscos por lado como mucho, para no superar los trazos de un canvas.
-priv const MAX_TEARS: f32 = 80.0
+priv const MAX_TEARS: f32 = 40.0
 
 /// Muerde con `ground` los cuatro bordes del canvas. Así el bloque de debajo parece rasgado sea cual
 /// sea su color bajo el puntero o al pulsarlo.
 pub fn torn_edges(ground: ui.Color, mut c: ui.canvas.Ctx) {
     let (w, h) = (c.bounds.w, c.bounds.h)
     let step = std.num.max(TEAR_STEP, w / MAX_TEARS)
-    let style = ui.canvas.StrokeStyle { width: step + TEAR_OVERLAP, ink: ground }
-    for i in 0..(w / step).to_u64() + 1 {
-        let x = i.to_f32() * step
-        c.line(ui.canvas.Pt.new(x, 0.0), ui.canvas.Pt.new(x, depth(i, 0)), style)
-        c.line(ui.canvas.Pt.new(x, h), ui.canvas.Pt.new(x, h - depth(i, 7)), style)
+    for (edge, inward, side) in [(0.0f32, 1.0f32, 0u64), (h, -1.0, 7)] {
+        for bite in bites((w / step).to_u64() + 1, side) {
+            let x = bite.middle(step)
+            c.line(ui.canvas.Pt.new(x, edge), ui.canvas.Pt.new(x, edge + inward * bite.depth), bite.style(step, ground))
+        }
     }
-    let side = ui.canvas.StrokeStyle { width: TEAR_STEP + TEAR_OVERLAP, ink: ground }
-    for i in 0..(h / TEAR_STEP).to_u64() + 1 {
-        let y = i.to_f32() * TEAR_STEP
-        c.line(ui.canvas.Pt.new(0.0, y), ui.canvas.Pt.new(depth(i, 3), y), side)
-        c.line(ui.canvas.Pt.new(w, y), ui.canvas.Pt.new(w - depth(i, 11), y), side)
+    for (edge, inward, side) in [(0.0f32, 1.0f32, 3u64), (w, -1.0, 11)] {
+        for bite in bites((h / TEAR_STEP).to_u64() + 1, side) {
+            let y = bite.middle(TEAR_STEP)
+            c.line(ui.canvas.Pt.new(edge, y), ui.canvas.Pt.new(edge + inward * bite.depth, y), bite.style(TEAR_STEP, ground))
+        }
     }
+}
+
+/// Rasgones seguidos de la misma profundidad: cada trazo le cuesta al host lo mismo, sea ancho o estrecho.
+@derive(Copy, Eq, Show)
+priv struct Bite { first: u64, count: u64, depth: f32 }
+
+/// Los `count` primeros rasgones del lado `side`, sin los que no entran nada.
+priv fn bites(count: u64, side: u64) -> Vec<Bite> {
+    let out: Vec<Bite> = []
+    for i in 0..count {
+        let deep = depth(i, side)
+        if deep == 0.0 { continue }
+        let last = out.len()
+        if last > 0 && out[last - 1].depth == deep && out[last - 1].first + out[last - 1].count == i { out[last - 1].count += 1 } else {
+            out.push(Bite { first: i, count: 1, depth: deep })
+        }
+    }
+    out
+}
+
+/// Centro del mordisco en su lado, con rasgones cada `step`.
+priv fn Bite.middle(b: Bite, step: f32) -> f32 { (b.first.to_f32() + (b.count - 1).to_f32() / 2.0) * step }
+
+priv fn Bite.style(b: Bite, step: f32, ground: ui.Color) -> ui.canvas.StrokeStyle {
+    ui.canvas.StrokeStyle { width: b.count.to_f32() * step + TEAR_OVERLAP, ink: ground }
 }
 
 pub fn ragged_underline(ink: ui.Color, mut c: ui.canvas.Ctx) {

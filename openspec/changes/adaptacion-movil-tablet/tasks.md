@@ -38,9 +38,9 @@ Cada tarea de código empieza por sus tests en rojo y acaba con `blood test`, `c
 
 ## 7. Rendimiento
 
-- [ ] 7.1 Saltar puntos redundantes del contorno del logotipo (D9). Verificar la desviación máxima, que las formas siguen cerradas y el número de segmentos a 100 de ancho
-- [ ] 7.2 Unir los mordiscos de los bordes rasgados (D9). Verificar que no hay trazos de largo cero ni más de 40, y que el borde es igual en cada dibujo
-- [ ] 7.3 Fijar en un test el presupuesto a 390x664: 380 trazos con la malla vacía y 540 al azar. Verificar que falla con el código anterior
+- [x] 7.1 Saltar puntos redundantes del contorno del logotipo (D9). Verificar la desviación máxima, que las formas siguen cerradas y el número de segmentos a 100 de ancho
+- [x] 7.2 Unir los mordiscos de los bordes rasgados (D9). Verificar que no hay trazos de largo cero ni más de 40, y que el borde es igual en cada dibujo
+- [x] 7.3 Fijar en un test el presupuesto a 390x664: 380 trazos con la malla vacía y 540 al azar. Verificar que falla con el código anterior
 
 ## 8. Comprobación en navegador
 
