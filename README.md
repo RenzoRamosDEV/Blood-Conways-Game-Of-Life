@@ -12,7 +12,7 @@ Al abrir, una presentación explica qué es, las reglas y cómo se juega. Se vue
 
 Dibuja o borra celdas con el ratón o el dedo y pulsa Reproducir. La malla se cierra sobre sí misma: lo que sale por un borde entra por el opuesto.
 
-Los controles están en las esquinas. Al pasar por un icono, o al llegar a él con Tab, se ve su nombre y su tecla. Tamaño y velocidad se abren sobre su icono.
+Los controles están en las esquinas. En móviles y tabletas cada icono lleva su nombre debajo, si caben los seis; con ratón o con Tab se ven su nombre y su tecla. Tamaño y velocidad se abren sobre su icono.
 
 Con tamaño eliges cuántas celdas hay, desde 8 por lado hasta 200 columnas por 128 filas; la malla siempre llena la ventana. El dibujo se queda en el centro y sigue en marcha si lo estaba. La interfaz se adapta a cualquier pantalla, del móvil al monitor grande. Al redimensionar la ventana o girar el móvil pasa lo mismo: solo se pierde lo que ya no cabe. Con celdas muy pequeñas se dibujan solo las vivas, sin retícula ni manchas.
 
@@ -23,7 +23,7 @@ Con tamaño eliges cuántas celdas hay, desde 8 por lado hasta 200 columnas por 
 | C | Limpiar |
 | R | Rellenar al azar |
 | G | Abrir o cerrar la galería de patrones |
-| I | Abrir la presentación, que también lista las teclas donde caben |
+| I | Abrir la presentación, que también lista las teclas en pantallas anchas |
 | E, en la presentación | Empezar o volver al juego |
 | L, en la galería | Cargar el patrón elegido |
 | Escape | Volver un nivel |
@@ -33,7 +33,7 @@ Con tamaño eliges cuántas celdas hay, desde 8 por lado hasta 200 columnas por 
 | E | Cambiar la celda del cursor |
 | Tab, Enter, Espacio | Recorrer y activar los controles; en la malla, cambian la celda del cursor |
 
-La galería tiene 27 patrones en cuatro pestañas: naves, osciladores, cañones y longevos. Al elegir uno ves su dibujo, qué hace, quién lo encontró y cuándo, y su historia. Cargarlo vacía la malla y lo deja centrado y en pausa. Si necesita más celdas, la malla cambia sola a un tamaño en el que cabe, a ser posible sin quedar bajo los controles; el más grande, Sir Robin, no cabe en un móvil. Los datos salen de [Life Lexicon](https://conwaylife.com/ref/lexicon/lex.htm) y de Wikipedia.
+La galería tiene 27 patrones en cuatro pestañas: naves, osciladores, cañones y longevos. Al elegir uno ves su dibujo, qué hace, quién lo encontró y cuándo, y su historia. Cargarlo vacía la malla y lo deja centrado y en pausa. Si necesita más celdas, la malla cambia sola a un tamaño en el que cabe, a ser posible sin quedar bajo los controles; el más grande, Sir Robin, no cabe en todos los móviles. Los datos salen de [Life Lexicon](https://conwaylife.com/ref/lexicon/lex.htm) y de Wikipedia.
 
 Junto al contador de generaciones está la población: cuántas celdas vivas hay. Las manchas oscuras son las que acaban de morir.
 

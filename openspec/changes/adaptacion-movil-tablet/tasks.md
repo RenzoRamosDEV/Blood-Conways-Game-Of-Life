@@ -47,11 +47,11 @@ Cada tarea de código empieza por sus tests en rojo y acaba con `blood test`, `c
 
 Con `dist/` recién generado, en Chrome, con WebGPU y sin él.
 
-- [ ] 8.1 Recorrer presentación con todas sus pestañas, juego con cada ajuste abierto, lista y detalle a 320x454, 320x480, 360x612, 375x553, 390x664, 744x1059, 800x1208, 820x1106, 568x232, 667x325, 750x342, 1080x700 y 1180x746. Verificar que la página no se desplaza, que cada enlace coincide con su sitio y que nada se corta ni se solapa
-- [ ] 8.2 Con toque emulado, tocar Empezar, cada control y cada enlace. Verificar que no queda etiqueta, resaltado ni foco, y repetir con ratón y teclado para comprobar que siguen como antes
-- [ ] 8.3 Provocar la pérdida del dispositivo de WebGPU y un módulo ausente. Verificar el aviso y que "Volver a cargar" arranca Petri
-- [ ] 8.4 Medir Canvas 2D a 390x664, densidad 3, malla al azar, 30 generaciones por segundo y CPU frenada 4 veces, antes y después, por turnos y al menos tres veces. Anotar en `design.md` fotogramas y generaciones por segundo y, si no llega a 30 fotogramas, el coste que impone el host
-- [ ] 8.5 Comprobar 1280x800, 1366x768 y 2560x1440. Verificar que solo cambia el icono de LinkedIn
+- [x] 8.1 Recorrer presentación con todas sus pestañas, juego con cada ajuste abierto, lista y detalle a 320x454, 320x480, 360x612, 375x553, 390x664, 744x1059, 800x1208, 820x1106, 568x232, 667x325, 750x342, 1080x700 y 1180x746. Verificar que la página no se desplaza, que cada enlace coincide con su sitio y que nada se corta ni se solapa
+- [x] 8.2 Con toque emulado, tocar Empezar, cada control y cada enlace. Verificar que no queda etiqueta, resaltado ni foco, y repetir con ratón y teclado para comprobar que siguen como antes
+- [x] 8.3 Provocar la pérdida del dispositivo de WebGPU y un módulo ausente. Verificar el aviso y que "Volver a cargar" arranca Petri
+- [x] 8.4 Medir Canvas 2D a 390x664, densidad 3, malla al azar, 30 generaciones por segundo y CPU frenada 4 veces, antes y después, por turnos y al menos tres veces. Anotar en `design.md` fotogramas y generaciones por segundo y, si no llega a 30 fotogramas, el coste que impone el host
+- [x] 8.5 Comprobar 1280x800, 1366x768 y 2560x1440. Verificar que solo cambian el icono de LinkedIn, la separación de los iconos que le hace sitio y los bordes rasgados más gruesos (D9)
 
 ## Workflow follow-up
 

@@ -146,16 +146,25 @@ Alternativa descartada: partir el detalle en dos pestañas; añade un control y 
 - **Logotipo**: al dibujar el contorno se salta cada punto que se aparte menos de 0,15 puntos de pantalla de la recta entre el último conservado y el siguiente. A 100 de ancho pasa de 200 a 107 segmentos.
 - **Bordes rasgados**: 40 mordiscos como mucho (antes 80), un solo trazo por tramo de igual profundidad y ninguno donde es cero. Un trazo de largo cero se pintaría como un disco.
 
-Trazos por fotograma a 390x664, medidos en un prototipo:
+Trazos por fotograma a 390x664. El "antes" al azar se midió en un prototipo, con otra malla:
 
 | Caso | Antes | Después |
 |---|---|---|
 | Malla vacía | 564 | 361 |
-| Malla al azar | 723 | 516 |
+| Malla al azar | 723 | 506 |
 
 Un test fija el presupuesto: 380 con la malla vacía y 540 al azar. Los cuentan los canvas de la escena, no el navegador.
 
-En el prototipo, con la CPU frenada 4 veces y ruido en la máquina, Canvas 2D pasó de 38-45 a 45-52 fotogramas por segundo, y de 18-22 a 22-25 generaciones. Los 15 de partida no se reprodujeron en ese momento, así que solo vale la comparación por turnos. Ni con unos 120 trazos se llega a 30 generaciones justas: ese resto es del host.
+Medido en Chrome sin interfaz, sin WebGPU, a 390x664 con densidad 3, malla al azar, 30 generaciones por segundo pedidas, cuatro turnos alternos de 6 segundos:
+
+| CPU | | Antes | Después |
+|---|---|---|---|
+| Frenada 4 veces | Fotogramas/s | 52, 59, 60, 55 | 53, 60, 60, 60 |
+| Frenada 4 veces | Generaciones/s | 26, 30, 30, 28 | 27, 30, 30, 30 |
+| Frenada 8 veces | Fotogramas/s | 40, 39, 28, 37 | 43, 51, 47, 39 |
+| Frenada 8 veces | Generaciones/s | 21, 20, 15, 20 | 23, 26, 25, 20 |
+
+Frenada 4 veces casi se llega al tope de la pantalla y apenas hay diferencia; frenada 8 veces la media sube de 36 a 45 fotogramas. Siempre se pasa de 30 tras el cambio. No se ha medido en un móvil real.
 
 Descartado: retícula con un solo trazo discontinuo (se emborrona y se desplaza) y unir células también en vertical (ahorra unos 17 trazos).
 
@@ -167,6 +176,7 @@ El host ya retira la aplicación y rellena `#error` tanto si no arranca como si 
 - "Vuelve a cargar la página. Si no arranca, prueba con otro navegador."
 - `<a href="">Volver a cargar</a>`: recarga sin JavaScript. Mínimo 44 x 44, rojo de enlace y foco visible.
 - El mensaje del host, en inglés, queda debajo como detalle.
+- Con 300 px de alto o menos, el aviso empieza arriba y junta sus líneas para no tocar los enlaces del pie.
 
 ## Risks / Trade-offs
 
