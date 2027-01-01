@@ -9,6 +9,8 @@ priv const REDRAW: u32 = 0
 priv struct State {
     priv model: petri.app.Model
     priv surface: ui.web.Surface<petri.app.Msg>
+    /// Si la pulsación en curso es de un dedo: un ratón señala el control antes de pulsarlo; un dedo, no.
+    priv touching: bool = false
 }
 
 @export("open_surface")
@@ -27,7 +29,9 @@ pub fn step_surface(handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return 0 }
     defer { std.hot.box_put<State>(handle, move s) }
     s.model.now_ns = now_ns
-    s.model.focused = !s.surface.win.focused().is_none()
+    if kind == ui.engine.EV_DOWN { s.touching = s.surface.win.hovered().is_none() }
+    // `ui` siempre muestra un foco puesto por programa, así que al levantar un dedo no se mueve.
+    s.model.focused = !s.surface.win.focused().is_none() && !(s.touching && kind == ui.engine.EV_UP)
     if kind == ui.engine.EV_RESIZE { s.model.resize(a.to_f32() / RESIZE_FRACTION, b.to_f32() / RESIZE_FRACTION) }
     let frame = s.surface.step_with(mut s.model, now_ns, kind, mods, a, b, petri.view.draw, petri.app.on)
     // El dibujo no puede preguntar por el foco: si ha cambiado, se le cuenta y se dibuja otra vez.

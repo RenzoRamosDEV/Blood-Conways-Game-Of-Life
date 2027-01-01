@@ -204,6 +204,38 @@ test "reaching a control with Tab shows its label in that same step, and pointin
     assert close_surface(handle)
 }
 
+/// Centro de `id` en la superficie, en las unidades de un evento de puntero.
+priv fn centre_of(handle: u64, id: ui.Id) -> (i32, i32) {
+    let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return (0, 0) }
+    let at = s.surface.win.rect_of(id) ?? ui.Rect.zero()
+    std.hot.box_put<State>(handle, move s)
+    (((at.x + at.w / 2.0) * 16.0).to_i32(), ((at.y + at.h / 2.0) * 16.0).to_i32())
+}
+
+test "a finger leaves nothing lit behind, while a mouse hands the focus on and Tab still shows it" {
+    // Un dedo no señala antes de tocar, y al tocar puede moverse un poco sin dejar de ser un toque.
+    for (points_first, wobbles) in [(false, false), (false, true), (true, false)] {
+        let handle = open_surface(390.0, 664.0, false)
+        let header: [u32; 32] = [0; 32]
+        assert step_surface(handle, 0, NO_EVENT, 0, 0, 0, mut header) == 1
+        let (x, y) = centre_of(handle, petri.intro.start_id(390.0, 664.0))
+        if points_first { assert step_surface(handle, 1, ui.engine.EV_MOVE, 0, x, y, mut header) == 1 }
+        assert step_surface(handle, 2, ui.engine.EV_DOWN, 0, x, y, mut header) == 1
+        if wobbles { assert step_surface(handle, 3, ui.engine.EV_MOVE, 0, x + 16, y, mut header) == 1 }
+        assert step_surface(handle, 4, ui.engine.EV_UP, 0, x, y, mut header) == 1
+        // Lo que manda el host cuando el puntero deja la superficie.
+        assert step_surface(handle, 5, ui.engine.EV_MOVE, 0, -16, -16, mut header) == 1
+        let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
+        assert s.model.screen == .Game && s.surface.win.hovered().is_none()
+        assert !(s.surface.win.focus_visible() && !s.surface.win.focused().is_none()) == !points_first
+        std.hot.box_put<State>(handle, move s)
+        assert shows_text(handle, "reproducir · p") == points_first
+        for _ in 0..9u64 { if !shows_text(handle, "paso · n") { assert step_surface(handle, 6, ui.engine.EV_KEY, 0, TAB, 0, mut header) == 1 } }
+        assert shows_text(handle, "paso · n")
+        assert close_surface(handle)
+    }
+}
+
 /// Si `text` está entre los textos del último fotograma.
 priv fn shows_text(handle: u64, text: str) -> bool {
     let .Some(s) = std.hot.try_box_take<State>(handle) else { return false }

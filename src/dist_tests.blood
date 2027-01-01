@@ -119,3 +119,19 @@ test "main says what failed and returns an error status" {
         assert std.sys.Stdio.Capture.stderr_text()?.contains("build/surface.wasm")
     }
 }
+
+/// La página que se publica.
+priv fn page() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } { std.sys.Fs.read_text("index.html")? }
+
+/// Lo que hay en `text` entre `start` y el siguiente `end`.
+priv fn between(text: str, start: str, end: str) -> str fails { NotFound } {
+    text.split_once(start)?.after.split_once(end)?.before.clone()
+}
+
+test "what a link shows under the pointer is only for devices that can hover, and its focus is for all" {
+    let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
+    let hovering = between(html, "@media (hover: hover) {", "\n  }")?
+    for link in [".enlaces a", ".blood", ".video", ".repo"] { assert hovering.contains("${link}:hover") }
+    assert !html.replace(hovering, "").contains(":hover")
+    assert !hovering.contains(":focus-visible") && html.contains(".enlaces a:focus-visible")
+}

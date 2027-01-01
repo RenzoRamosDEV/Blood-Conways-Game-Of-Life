@@ -73,10 +73,6 @@
     .enlaces .video { left: calc(50cqw - 230 * var(--u)); top: calc(50cqh + 235.05 * var(--u)); right: auto; bottom: auto }
   }
   @container mesa (height < 460px) { .enlaces .video { top: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: auto; width: calc(44 * var(--u)) } }
-  .video:hover { background: rgb(242 242 242 / 7%); box-shadow: inset 0 0 0 1px #FF4258 }
-  .video:active { background: rgb(242 242 242 / 12%) }
-  .enlaces a:hover { color: #F2F2F2 }
-  .blood:hover { text-decoration: underline; text-underline-offset: 4px }
   .enlaces a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: -2px }
   .enlaces svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); fill: currentColor }
   /* La etiqueta del icono, como las que dibuja Blood. Sube si hay un ajuste abierto, o si puede verse otra etiqueta
@@ -86,7 +82,15 @@
   main:has(button:focus-visible) .enlaces { --foco: 34 }
   @container mesa (min-width: 560px) { .enlaces { --caja: 3 } }
   .repo span { position: absolute; right: 0; bottom: calc(100% + (6 + var(--caja) + var(--ajuste) + var(--foco)) * var(--u)); height: calc(28 * var(--u)); padding: 0 calc(9 * var(--u)); display: none; align-items: center; background: #0A0A0A; border: 1px solid #2A2A2A; color: #F2F2F2; white-space: nowrap; pointer-events: none }
-  .repo:is(:hover, :focus-visible) span { display: flex }
+  .repo:focus-visible span { display: flex }
+  /* En una pantalla táctil, lo que se toca se queda como si tuviera el puntero encima. */
+  @media (hover: hover) {
+    .enlaces a:hover { color: #F2F2F2 }
+    .blood:hover { text-decoration: underline; text-underline-offset: 4px }
+    .video:hover { background: rgb(242 242 242 / 7%); box-shadow: inset 0 0 0 1px #FF4258 }
+    .repo:hover span { display: flex }
+  }
+  .video:active { background: rgb(242 242 242 / 12%) }
 </style>
 </head>
 <body>
