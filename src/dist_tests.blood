@@ -183,6 +183,7 @@ test "the failure notice fits both causes and reloads with a plain link, without
     let button = between(html, ".fallo a {", "}")?
     assert button.contains("min-width: 44px") && button.contains("min-height: 44px") && button.contains("color: #FF4258")
     assert html.contains(".fallo a:focus-visible")
+    assert html.contains("@media (max-height: 300px) { .fallo { align-self: start; padding-top: 12px } .fallo p { margin-bottom: 4px } }")
     let scripts = html.split("<script")
     assert scripts.len() == 2 && scripts[1].starts_with(" type=\"module\" src=\"host.js\"></script>")
     assert !html.contains("javascript:") && !html.contains(" onclick")

@@ -45,6 +45,7 @@
   .fallo strong { display: inline-block; padding: 4px 10px; background: #E8324C; color: #0A0A0A; font-weight: 400; text-transform: uppercase; clip-path: polygon(0 12%, 9% 0, 31% 7%, 48% 0, 70% 9%, 88% 1%, 100% 10%, 99% 46%, 100% 88%, 82% 100%, 61% 92%, 43% 100%, 22% 93%, 6% 100%, 1% 60%) }
   .fallo a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; color: #FF4258 }
   .fallo a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: -2px }
+  @media (max-height: 300px) { .fallo { align-self: start; padding-top: 12px } .fallo p { margin-bottom: 4px } }
   .fallo:has(#error[hidden]), .fallo:not(:has(#error[hidden])) + #surface { display: none }
   /* Un canvas no se repinta cuando llega su letra, pero el host sí lo hace si cambia el alto de
      #surface. Esto mide unos píxeles mientras falta OpenMono, cuyo ancho es 0.6em, y nada cuando ya está. */
