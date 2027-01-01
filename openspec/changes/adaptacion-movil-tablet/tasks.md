@@ -32,9 +32,9 @@ Cada tarea de código empieza por sus tests en rojo y acaba con `blood test`, `c
 
 ## 6. Galería
 
-- [ ] 6.1 Ocultar las letras de Cerrar y Cargar fuera de la ancha y dibujar con contraste los patrones que no caben (D1, D8). Verificar los atajos y un contraste de 3:1 o más
-- [ ] 6.2 Ajustar los nombres de la lista al ancho de la pieza (D8). Verificar los 27 enteros a 320x440, 320x454, 560x232 y 568x232
-- [ ] 6.3 Ajustar el detalle bajo (D8). Verificar los 27 detalles enteros a 320x440, 560x232, 568x232, 667x325 y 750x342, con cada variante del texto del tablero
+- [x] 6.1 Ocultar las letras de Cerrar y Cargar fuera de la ancha y dibujar con contraste los patrones que no caben (D1, D8). Verificar los atajos y un contraste de 3:1 o más
+- [x] 6.2 Ajustar los nombres de la lista al ancho de la pieza (D8). Verificar los 27 enteros a 320x440, 320x454, 560x232 y 568x232
+- [x] 6.3 Ajustar el detalle bajo (D8). Verificar los 27 detalles enteros a 320x440, 560x232, 568x232, 667x325 y 750x342, con cada variante del texto del tablero
 
 ## 7. Rendimiento
 

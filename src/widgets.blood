@@ -93,6 +93,16 @@ pub fn paragraph_height(runs: [petri.prose.Run], w: f32, size: f32, mut v: ui.Vi
     broken(runs, w, size, mut v).len().to_f32() * size * LEADING * scale(mut v)
 }
 
+/// Ancho en pantalla de la línea más larga de lo que dibuja `paragraph`.
+pub fn paragraph_width(runs: [petri.prose.Run], w: f32, size: f32, mut v: ui.View<petri.app.Msg>) -> f32 {
+    let longest: u64 = 0
+    for line in broken(runs, w, size, mut v) {
+        let last = line.len() - 1
+        longest = std.num.max(longest, line[last].column + std.text.char_count(line[last].text))
+    }
+    longest.to_f32() * shown_width("m", size, mut v)
+}
+
 priv fn broken(runs: [petri.prose.Run], w: f32, size: f32, mut v: ui.View<petri.app.Msg>) -> Vec<Vec<petri.prose.Span>> {
     let room = w - indent(runs, scale(mut v))
     petri.prose.wrap(runs, (room / shown_width("m", size, mut v) + ROUNDING).to_u64())

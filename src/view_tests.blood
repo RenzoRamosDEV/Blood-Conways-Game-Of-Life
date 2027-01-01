@@ -667,7 +667,8 @@ priv fn names_clear(s: Stage) -> bool {
     true
 }
 
-priv const GALLERY_SCREENS: [(f32, f32); 12] = [
+priv const GALLERY_SCREENS: [(f32, f32); 17] = [
+    (320.0, 440.0), (560.0, 232.0), (568.0, 232.0), (667.0, 325.0), (750.0, 342.0)
     (540.0, 460.0), (1280.0, 459.0),
     (768.0, 1024.0), (1920.0, 1080.0), (2560.0, 1440.0), (844.0, 390.0), (1280.0, 800.0), (980.0, 692.0), (979.0, 700.0), (560.0, 300.0), (320.0, 480.0), (390.0, 760.0),
 ]
@@ -904,6 +905,94 @@ test "every list and every detail of the gallery fits, with its controls at leas
             for choice in petri.patterns.of(category) {
                 assert well_placed(gallery_at(width, height, category, .Some(choice)))
             }
+        }
+    }
+}
+
+/// Ventanas en las que la galería va justa: las más pequeñas de pie y las bajas.
+priv const TIGHT_GALLERIES: [(f32, f32); 7] = [
+    (320.0, 440.0), (320.0, 454.0), (320.0, 480.0), (560.0, 232.0), (568.0, 232.0), (667.0, 325.0), (750.0, 342.0),
+]
+
+test "a pattern that does not fit the grid is drawn in a red that stands out, and darker than the rest" {
+    let s = gallery_at(750.0, 342.0, .Ships, .None)
+    let list = ui.key("galería").child("contenido").child("lista")
+    let seen: u64 = 0
+    for (name, ink) in [("sir robin", petri.theme.neighbour()), ("planeador", petri.theme.blood())] {
+        for row in 0..3u64 {
+            let strokes = strokes_in(s, list.child("fila ${row}").child(name).child("dibujo").child("malla").child("celdas"))
+            if strokes.is_empty() { continue }
+            seen += 1
+            for stroke in strokes { assert is_ink(stroke, ink) }
+        }
+    }
+    assert seen == 2
+}
+
+test "every name of a list is whole inside its tile, at 11 or more and in two lines at most" {
+    let wrong = ""
+    for (width, height) in TIGHT_GALLERIES {
+        for category in petri.patterns.CATEGORIES {
+            let s = gallery_at(width, height, category, .None)
+            for control in all_controls(s) {
+                let name = control.name.split(":")[0].clone()
+                if control.name.split(":").len() != 2 { continue }
+                let w = petri.theme.text_width(longest_word(name), 11.0)
+                if control.at.w < w || !name_fits(s, control, name) { wrong.push("${width}x${height} ${name}, ") }
+            }
+        }
+    }
+    assert wrong == ""
+}
+
+priv fn longest_word(name: str) -> str {
+    let longest = ""
+    for word in name.split(" ") { if std.text.char_count(word) > std.text.char_count(longest) { longest = word.clone() } }
+    longest
+}
+
+/// Si las palabras de `name` están dibujadas dentro de `tile`.
+priv fn name_fits(s: Stage, tile: Control, name: str) -> bool {
+    let found = ""
+    let decl = s.scene.slab.v.decl
+    for i in 0..decl.id.len() {
+        let r = s.scene.rect_of(decl.id[i]) ?? ui.Rect.zero()
+        if decl.text_len[i] == 0 || r.y < tile.at.y - 0.01 || r.bottom() > tile.at.bottom() + 0.01 || r.x < tile.at.x - 0.01 || r.right() > tile.at.right() + 0.01 { continue }
+        let at = decl.text_at[i].to_u64()
+        found.push(std.text.from_utf8_lossy(decl.bytes.view_of()[at..at + decl.text_len[i].to_u64()]))
+        found.push(" ")
+    }
+    found.contains(name)
+}
+
+test "the story of every pattern is whole beside its drawing in a low window, whatever it says about the grid" {
+    let wrong = ""
+    for (width, height) in TIGHT_GALLERIES {
+        if height > width { continue }
+        for category in petri.patterns.CATEGORIES {
+            for choice in petri.patterns.of(category) {
+                for step in [0u64, 2, 5] {
+                    let s = gallery_at(width, height, category, .Some(choice))
+                    s.model.resize(width, height)
+                    s.model.step = petri.layout.Step(step)
+                    s.scene.invalidate()
+                    render(mut s)
+                    let texts = s.scene.rect_of(ui.key("galería").child("contenido").child("detalle").child("textos").child("dato 3")) ?? ui.Rect.zero()
+                    let foot = petri.layout.page_links(width, height).credit.y - 8.0
+                    if texts.h <= 0.0 || texts.bottom() > foot + 0.01 { wrong.push("${width}x${height} ${petri.patterns.ALL[choice].name} ${texts.bottom() - foot}, ") }
+                }
+            }
+        }
+    }
+    assert wrong == ""
+}
+
+test "the detail keeps a drawing of its pattern in the smallest standing window" {
+    for category in petri.patterns.CATEGORIES {
+        for choice in petri.patterns.of(category) {
+            let s = gallery_at(320.0, 440.0, category, .Some(choice))
+            let drawing = s.scene.rect_of(ui.key("galería").child("contenido").child("detalle").child("dibujo")) ?? ui.Rect.zero()
+            assert drawing.h >= 24.0
         }
     }
 }

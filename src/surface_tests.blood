@@ -174,7 +174,6 @@ test "every text uses the shipped letter, has room for it and stays inside the s
         (320.0, 440.0), (320.0, 454.0), (360.0, 612.0), (375.0, 553.0), (390.0, 664.0), (560.0, 232.0), (568.0, 232.0), (667.0, 325.0), (750.0, 342.0)
     ] {
         for shown in everything() {
-            if shown.screen == .Gallery && (height < 340.0 || height < 460.0 && width < 560.0) { continue }
             let handle = open_surface(width, height, false)
             let .Some(s) = std.hot.try_box_take<State>(handle) else { assert false; return }
             s.model.screen = shown.screen
