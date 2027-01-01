@@ -34,5 +34,5 @@ Ninguna.
 - **Código**: proyecto nuevo; no hay código previo que migrar.
 - **Dependencias**: `std` y los paquetes oficiales `ui` y `ui.web` de Blood 0.0.28. `ui` exige conceder `allow_ffi` y un callback.
 - **Herramientas**: Clang con soporte `wasm32` y `wasm-ld` para compilar.
-- **Terceros**: `dist/` incluye el host JS/WGSL oficial (licencia MIT), que no se versiona, y la letra OpenMono (SIL OFL 1.1), que sí; sus avisos de licencia deben acompañarlos.
+- **Terceros**: `dist/` incluye el host JavaScript oficial (licencia MIT), que no se versiona, y la letra OpenMono (SIL OFL 1.1), que sí; sus avisos de licencia deben acompañarlos.
 - **Prerrequisito externo**: el repositorio es privado. Para desplegar, el propietario debe hacerlo público o tener un plan con Pages privado, y elegir "GitHub Actions" como origen de Pages. Este cambio no toca esos ajustes.

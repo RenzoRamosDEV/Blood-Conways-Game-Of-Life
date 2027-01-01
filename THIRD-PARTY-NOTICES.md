@@ -5,7 +5,6 @@
 `dist/` incluye copias sin modificar de archivos de [Blood](https://github.com/anomalyco/blood) 0.0.28, y `surface.wasm` contiene código compilado de su biblioteca estándar y de sus paquetes `ui` y `ui.web`:
 
 - `abi.js`, `trap.js`, `host.js`, `window.js`, `render.js` y `editor.js`, del paquete `ui.web`.
-- `ui.wgsl`, del paquete `ui` (`linux/shaders.wgsl.inc`).
 
 Se distribuyen con esta licencia:
 

@@ -18,7 +18,7 @@ Todo el código propio SHALL ser Blood 0.0.28, con la versión fijada en el proy
 - **THEN** su único JavaScript en línea es la línea que para y rebobina el vídeo al cerrar su modal, no hay atributos de eventos y solo carga el host oficial
 
 ### Requirement: Generación de dist
-Un programa Blood SHALL generar `dist/` con `index.html`, la letra, los iconos, la imagen social, el vídeo, el módulo WebAssembly, los archivos del host oficial y los avisos de licencia. Los archivos del host MUST salir de los paquetes fijados en el lockfile. `dist/` MUST NOT versionarse.
+Un programa Blood SHALL generar `dist/` con `index.html`, la letra, los iconos, la imagen social, el vídeo, el módulo WebAssembly, los archivos del host oficial y los avisos de licencia. MUST NOT incluir el sombreador de WebGPU, para que el host dibuje con Canvas 2D. Los archivos del host MUST salir de los paquetes fijados en el lockfile. `dist/` MUST NOT versionarse.
 
 #### Scenario: Generación completa
 - **WHEN** se ejecuta el programa con el módulo compilado y los paquetes descargados
@@ -37,7 +37,7 @@ El sitio SHALL usar rutas relativas para sus recursos y funcionar en la raíz de
 
 #### Scenario: Subdirectorio
 - **WHEN** se sirve `dist/` bajo `/Blood-Conways-Game-Of-Life/`
-- **THEN** la aplicación arranca sin peticiones fallidas
+- **THEN** la aplicación arranca y la única petición fallida es la de `ui.wgsl`, donde el navegador tiene WebGPU
 
 ### Requirement: Publicación automatizada
 El workflow SHALL instalar Blood 0.0.28, ejecutar tests, check y lint, compilar, generar `dist/` y publicarlo en GitHub Pages. Un fallo en cualquier paso MUST impedir la publicación.

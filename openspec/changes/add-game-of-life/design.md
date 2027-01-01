@@ -7,7 +7,7 @@ Motivación en `proposal.md`; comportamiento en `specs/`. El repositorio no tien
 Hechos comprobados con Blood 0.0.28:
 
 - Un paquete externo con `ui` y `ui.web` compila a `wasm32-unknown-unknown` como `cdylib` (unos 860 KB, sin imports de WebAssembly).
-- El host de `ui.web` arranca solo si existe `#surface`, carga sus recursos con rutas relativas, usa WebGPU con respaldo en Canvas 2D y proyecta los controles como botones HTML reales.
+- El host de `ui.web` arranca solo si existe `#surface`, carga sus recursos con rutas relativas, usa WebGPU con respaldo en Canvas 2D (Petri se queda con este: ver D9) y proyecta los controles como botones HTML reales.
 - El host reenvía Escape y teclas de un carácter, no las flechas, e ignora la autorrepetición.
 - `ui` no tiene API de hipervínculos.
 - Un canvas de `ui` admite 256 trazos como máximo; los sobrantes no se dibujan.
@@ -88,7 +88,8 @@ Los módulos con lógica tienen su `*_tests.blood`; el dibujo de `cells`, `widge
 ### D5. Tamaño y dibujo de la malla
 
 - **Medidas**: celdas de 32, 24, 16, 12, 8 o 6 px; se abre con 16. `columnas = zona / lado`, entre 8 y 200, y `filas`, entre 8 y 128. Si un límite no deja usar ese lado se usa el más cercano que lo respeta, para que la malla llene siempre la zona. Los botones saltan las medidas que darían la misma malla.
-- **Máximo, medido** en Chrome con WebGPU (AMD RDNA 2), con relleno aleatorio y población. A 1920x1080, con 198x128: de 29,8 a 30 generaciones/s en cinco de cinco medidas, con entre 6 y 11 ms de trabajo por generación; con 248x160, alguna bajó a 27. A 2560x1440 oscila entre 25 y 30 con cualquier malla, también con 63x40: ahí limita pintar tantos píxeles, no el número de celdas. Con la malla a ventana completa, comparada por turnos con el panel anterior a 1280x800, 1920x1080 y 2560x1440, rinde igual o mejor (entre 28,5 y 30, con 3 a 8 ms).
+- **Máximo, medido** en Chrome cuando aún se usaba WebGPU (AMD RDNA 2), con relleno aleatorio y población. A 1920x1080, con 198x128: de 29,8 a 30 generaciones/s en cinco de cinco medidas, con entre 6 y 11 ms de trabajo por generación; con 248x160, alguna bajó a 27. A 2560x1440 oscila entre 25 y 30 con cualquier malla, también con 63x40: ahí limita pintar tantos píxeles, no el número de celdas. Con la malla a ventana completa, comparada por turnos con el panel anterior a 1280x800, 1920x1080 y 2560x1440, rinde igual o mejor (entre 28,5 y 30, con 3 a 8 ms).
+- **Sin WebGPU, medido** en Chrome por turnos, antes y después de quitarlo. En escritorio, con la malla mayor, a 1280x800 y 1920x1080: 61 y 60 fotogramas/s. Con la CPU frenada 4 veces: en un móvil de 390x664, entre 45 y 61 antes y entre 36 y 43 después; en una tableta de 820x1106 con la malla mayor, 94x128, entre 39 y 57 antes y entre 18 y 24 después. Ahí, con 68x92 celdas, da entre 32 y 35. Se acepta a cambio de que se vea en los iPhone.
 - **Cambio de medida o de ventana**: cada celda conserva su posición respecto al centro, `n / 2`. Así, crecer en varios pasos y volver no pierde nada; con márgenes repartidos a medias, el redondeo desplazaría el dibujo. Lo que queda fuera se pierde. La marcha no se detiene y el trazo en curso se corta.
 - `surface` aplica el nuevo tamaño al modelo cuando recibe `EV_RESIZE`, antes de dibujar.
 - Al dibujar: `celda = min(ancho_zona / columnas, alto_zona / filas)`; la malla se centra.
@@ -207,7 +208,8 @@ blood build petri --emit cdylib --target wasm32-unknown-unknown -o build/surface
 blood run petri.dist.main
 ```
 
-- `dist` lee `package.lock`, localiza los hashes de `ui` y `ui.web` y copia desde `<caché>/<hash>/`: `abi.js`, `trap.js`, `host.js`, `window.js`, `render.js`, `editor.js` y `linux/shaders.wgsl.inc` como `ui.wgsl`.
+- `dist` lee `package.lock`, localiza el hash de `ui.web` y copia desde `<caché>/<hash>/`: `abi.js`, `trap.js`, `host.js`, `window.js`, `render.js` y `editor.js`.
+- No copia el sombreador `ui.wgsl`, para que el host dibuje siempre con Canvas 2D; el motivo está en `src/dist.blood`. Donde hay WebGPU, el host pide el archivo, recibe un 404, avisa en la consola con `Using Canvas 2D` y sigue.
 - Caché: `BLOOD_PKG_CACHE` o, si falta, `~/.cache/blood/v1/pkgs`. Compilar en Windows nativo queda fuera; allí se usa WSL.
 - Comprueba todas las entradas antes de tocar `dist/`, y después lo rehace entero.
 - Copia también `index.html`, la letra de `fonts/`, el favicon, el icono táctil y la imagen social de `brand/`, y `THIRD-PARTY-NOTICES.md`, con la licencia OFL de la letra. Los paquetes de la caché no incluyen la licencia MIT, que debe acompañar a las copias.
@@ -238,7 +240,7 @@ blood run petri.dist.main
 ## Risks / Trade-offs
 
 - [Blood y `ui` son pre-alpha y pueden cambiar] → Versión fijada y `package.lock` versionado.
-- [La malla mayor puede ir lenta en equipos modestos, con Canvas 2D o en monitores muy grandes] → Un móvil no llega a tantas celdas, y siempre se puede bajar el ritmo o el número de celdas.
+- [La malla mayor puede ir lenta en equipos modestos o en monitores muy grandes] → Un móvil no llega a tantas celdas, y siempre se puede bajar el ritmo o el número de celdas.
 - [`touch-action: none` impide desplazar la página desde `#surface`] → No hace falta mientras quepa. En pantallas más bajas que el mínimo se permite el desplazamiento vertical, a costa de no dibujar en vertical con el dedo.
 - [Sin autorrepetición, el cursor avanza una celda por pulsación] → Límite del host; se acepta.
 - [Los atajos de una letra pueden chocar con lectores de pantalla o dictado (WCAG 2.1.4)] → Todo es accesible también con Tab y Enter/Espacio; no se añade un ajuste para desactivarlos.

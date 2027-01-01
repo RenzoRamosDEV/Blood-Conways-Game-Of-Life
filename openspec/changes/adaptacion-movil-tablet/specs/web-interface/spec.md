@@ -36,8 +36,8 @@ Fuera de la composición ancha, cada icono del juego SHALL mostrar debajo su nom
 - **WHEN** se abre el juego a 1280x800
 - **THEN** los iconos no llevan nombre debajo y su etiqueta aparece con el puntero o el foco
 
-### Requirement: Fluidez sin WebGPU
-Sin WebGPU, el juego SHALL seguir siendo jugable: a 390x664 con densidad 3, malla al azar, 30 generaciones por segundo pedidas y la CPU frenada 4 veces, MUST dibujar al menos 30 fotogramas por segundo, salvo que lo impida el coste por trazo del host oficial. En ese caso MUST quedar documentada la medida y lo que gasta el host. El aspecto MUST NOT degradarse a la vista.
+### Requirement: Fluidez con Canvas 2D
+El juego se dibuja siempre con Canvas 2D y SHALL seguir siendo jugable: a 390x664 con densidad 3, malla al azar, 30 generaciones por segundo pedidas y la CPU frenada 4 veces, MUST dibujar al menos 30 fotogramas por segundo, salvo que lo impida el coste por trazo del host oficial. En ese caso MUST quedar documentada la medida y lo que gasta el host. El aspecto MUST NOT degradarse a la vista.
 
 #### Scenario: Comparación
 - **WHEN** se mide antes y después del cambio, por turnos y en la misma máquina
@@ -151,6 +151,6 @@ Si la aplicación no puede arrancar, o se para porque el navegador pierde los gr
 - **WHEN** no se puede cargar el módulo WebAssembly
 - **THEN** la página muestra el aviso y los enlaces siguen visibles
 
-#### Scenario: Gráficos perdidos
-- **WHEN** el navegador pierde el dispositivo de WebGPU durante la partida
+#### Scenario: Fallo durante la partida
+- **WHEN** el host se detiene durante la partida
 - **THEN** se ve "Petri se ha parado" y, al activar "Volver a cargar", Petri arranca de nuevo

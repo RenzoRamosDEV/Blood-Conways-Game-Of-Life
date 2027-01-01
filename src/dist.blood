@@ -3,6 +3,9 @@ namespace petri.dist
 
 priv const OUTPUT: str = "dist"
 priv const HOST_PACKAGE: str = "ui.web"
+/// Falta a propósito `ui.wgsl`, el sombreador de WebGPU: sin él, el host dibuja con Canvas 2D. Con WebGPU copia su canvas al de
+/// los textos varias veces por fotograma, y esa parece la causa de que en un iPhone solo se vieran el logotipo y el botón
+/// del vídeo.
 priv const HOST_FILES: [str; 6] = ["abi.js", "trap.js", "host.js", "window.js", "render.js", "editor.js"]
 /// Archivos propios que se copian con su misma ruta.
 priv const OWN_FILES: [str; 7] = [
@@ -10,7 +13,6 @@ priv const OWN_FILES: [str; 7] = [
     "brand/favicon.svg", "brand/apple-touch-icon.png", "brand/social.jpg",
     "video/petri.mp4",
 ]
-priv const SHADER_PACKAGE: str = "ui"
 
 /// `package.lock` no fija un paquete que hace falta.
 @derive(Show)
@@ -50,11 +52,7 @@ priv fn read_assets() -> Vec<Asset> needs { std.sys.Fs, std.sys.Env } fails {
     let lock = std.sys.Fs.read_text("package.lock")?
     let cache = cache_dir()?
     let host = "${cache}/${package_hash(lock, HOST_PACKAGE)?}/js"
-    let shaders = "${cache}/${package_hash(lock, SHADER_PACKAGE)?}/linux/shaders.wgsl.inc"
-    let assets: Vec<Asset> = [
-        read_asset("surface.wasm", "build/surface.wasm")?
-        read_asset("ui.wgsl", shaders)?
-    ]
+    let assets: Vec<Asset> = [read_asset("surface.wasm", "build/surface.wasm")?]
     for path in OWN_FILES { assets.push(read_asset(path, path)?) }
     for name in HOST_FILES { assets.push(read_asset(name, "${host}/${name}")?) }
     assets

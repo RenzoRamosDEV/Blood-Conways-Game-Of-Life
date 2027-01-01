@@ -65,6 +65,8 @@ Verlo en <http://localhost:8000>, con cualquier servidor de archivos estáticos:
 python3 -m http.server --directory dist
 ```
 
+En un navegador con WebGPU, la consola muestra un 404 de `ui.wgsl` y el aviso `Using Canvas 2D` del código de Blood. Es lo previsto: ese archivo no se publica para que Petri se dibuje siempre con Canvas 2D. El motivo está en `src/dist.blood`.
+
 ## Publicación
 
 `.github/workflows/pages.yml` prueba, compila y publica en GitHub Pages con cada push a `master`, o a mano desde la pestaña Actions. Antes, una sola vez:
