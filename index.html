@@ -53,7 +53,12 @@
      donde --u es un punto, con una pizca de más para que el redondeo no le quite un paso a una escala justa. La página
      sabe que se está jugando porque existe el control de la malla. */
   .enlaces { --u: round(down, clamp(1px, min(100cqw / 620, 100cqh / 900), 2px) + .0001px, 1px / 64); --lado: 44; font-size: calc(13 * var(--u)); text-transform: lowercase }
-  .enlaces a { position: absolute; bottom: calc(12 * var(--u)); height: calc(44 * var(--u)); display: flex; align-items: center; color: #FF4258; text-decoration: none }
+  .enlaces a { position: absolute; bottom: calc(12 * var(--u)); height: calc(44 * var(--u)); display: flex; align-items: center; color: #FF4258; text-decoration: none; animation: asentar-pagina .4s }
+  /* Al levantar el dedo, Petri cambia de pantalla y el navegador manda el clic a lo que haya quedado debajo: si es un
+     enlace, lo abriría. Recién movidos no reciben nada, y cambiar de nombre reinicia la espera. */
+  @keyframes asentar-pagina { from, to { pointer-events: none } }
+  @keyframes asentar-juego { from, to { pointer-events: none } }
+  main:has(button[aria-label^="Malla"]) .enlaces a { animation-name: asentar-juego }
   .blood { left: calc(12 * var(--u)); width: calc(156 * var(--u)) }
   .icono { width: calc(var(--lado) * var(--u)); justify-content: center }
   .repo { right: calc(56 * var(--u)) }

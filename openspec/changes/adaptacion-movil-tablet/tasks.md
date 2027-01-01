@@ -6,6 +6,7 @@ Cada tarea de código empieza por sus tests en rojo y acaba con `blood test`, `c
 
 - [x] 1.1 Distinguir el dedo en `step_surface` (D7). Verificar en `surface_tests` que bajar y levantar sin movimiento previo, también si el dedo tiembla, no deja foco, resaltado ni etiqueta; que con movimiento previo todo queda como hoy; y que Tab después de un toque muestra foco y etiqueta
 - [x] 1.2 Pasar las reglas `:hover` de los enlaces a `@media (hover: hover)`. Verificar en `dist_tests` que no queda ninguna fuera y que las de foco sí lo están
+- [x] 1.3 Evitar que el toque que cambia de pantalla abra el enlace que queda debajo (D7). Verificar en `dist_tests` la espera y, en Chrome, cinco puntos de cada botón que cambia de pantalla
 
 ## 2. Geometría
 

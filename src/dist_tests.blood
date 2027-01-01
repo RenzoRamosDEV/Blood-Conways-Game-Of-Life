@@ -197,3 +197,11 @@ test "the page is at least as high as the smallest windows it supports, and only
         "@container mesa (height < 460px) and (min-width: 560px) {"
     ] { assert html.contains(rule) }
 }
+
+test "a link that has just moved under the finger ignores the click of the tap that moved it" {
+    let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
+    for rule in [
+        "@keyframes asentar-pagina { from, to { pointer-events: none } }", "@keyframes asentar-juego { from, to { pointer-events: none } }"
+        "animation: asentar-pagina .4s }", "animation-name: asentar-juego }"
+    ] { assert html.contains(rule) }
+}

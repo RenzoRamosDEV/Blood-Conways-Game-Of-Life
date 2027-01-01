@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Sin restos del toque
-Al levantar el dedo de un control, la interfaz SHALL quedar sin etiquetas flotantes, resaltados ni indicador de foco causados por ese toque. El comportamiento con ratón y con teclado MUST NOT cambiar.
+Al levantar el dedo de un control, la interfaz SHALL quedar sin etiquetas flotantes, resaltados ni indicador de foco causados por ese toque. Si el toque cambia de pantalla, MUST NOT activar además el enlace que quede bajo el dedo. El comportamiento con ratón y con teclado MUST NOT cambiar.
 
 #### Scenario: Empezar con el dedo
 - **WHEN** se toca Empezar y se levanta el dedo
@@ -12,6 +12,10 @@ Al levantar el dedo de un control, la interfaz SHALL quedar sin etiquetas flotan
 #### Scenario: Enlaces
 - **WHEN** se toca un enlace del proyecto y se vuelve a la página
 - **THEN** el enlace tiene su aspecto de reposo
+
+#### Scenario: Un enlace bajo el dedo
+- **WHEN** se toca Ayuda a 390x664 y "Ver vídeo" aparece en ese mismo sitio, o se toca Cargar donde en el juego va el icono de GitHub
+- **THEN** solo cambia la pantalla y no se abre ningún enlace
 
 #### Scenario: Teclado tras un toque
 - **WHEN** después de un toque se pulsa Tab

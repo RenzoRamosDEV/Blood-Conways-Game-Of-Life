@@ -128,6 +128,8 @@ En `step_surface`, una pulsación que empieza (`EV_DOWN`) sin ningún control ba
 
 En CSS, las reglas `:hover` de los enlaces van dentro de `@media (hover: hover)`; las de `:focus-visible` quedan fuera.
 
+**Clic tras el cambio de pantalla**: Petri cambia de pantalla al levantar el dedo y, justo después, el navegador manda el clic a lo que haya en ese punto, que puede ser un enlace recién llegado. Por eso cada enlace pasa 0,4 segundos sin recibir pulsaciones al cambiar entre página y juego, con una animación CSS de `pointer-events` que no se ve. Se comprobó en Chrome que antes se abría el vídeo al tocar Ayuda, y GitHub al tocar Cargar por la derecha.
+
 Consecuencia: tras un toque el foco no salta al control equivalente de la pantalla nueva. Tab empieza donde lo deje el navegador.
 
 ### D8. Galería
