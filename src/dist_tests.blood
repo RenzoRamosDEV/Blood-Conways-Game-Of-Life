@@ -131,9 +131,9 @@ priv fn between(text: str, start: str, end: str) -> str fails { NotFound } {
 test "what a link shows under the pointer is only for devices that can hover, and its focus is for all" {
     let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
     let hovering = between(html, "@media (hover: hover) {", "\n  }")?
-    for link in [".enlaces a", ".blood", ".video", ".icono"] { assert hovering.contains("${link}:hover") }
+    for link in [".enlaces :is(a, button)", ".blood", ".video", ".icono", ".visor button"] { assert hovering.contains("${link}:hover") }
     assert !html.replace(hovering, "").contains(":hover")
-    assert !hovering.contains(":focus-visible") && html.contains(".enlaces a:focus-visible")
+    assert !hovering.contains(":focus-visible") && html.contains(".enlaces :is(a, button):focus-visible")
 }
 
 /// Etiqueta de apertura del enlace que lleva a `href`.
@@ -147,7 +147,7 @@ test "the project links open in another tab, say so, come last and in order, and
     let links = between(html, "<nav", "</nav>")?
     let seen: u64 = 0
     for (href, name) in [
-        ("video/petri.mp4", "Ver vídeo"), ("https://blood-lang.org/", "Hecho 100% con Blood")
+        ("https://blood-lang.org/", "Hecho 100% con Blood")
         ("https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life", "Código en GitHub")
         ("https://www.linkedin.com/in/renzoinv04/", "LinkedIn de Renzo Ramos")
     ] {
@@ -157,8 +157,18 @@ test "the project links open in another tab, say so, come last and in order, and
         assert at > seen
         seen = at
     }
-    assert links.split("<a ").len() == 5
+    assert links.split("<a ").len() == 4
     assert !links.contains("<img") && !links.contains("url(")
+}
+
+test "the video sits over the page, opens and closes by markup alone, and waits until then to download and play" {
+    let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
+    assert between(html, "<nav", "<a ")?.contains("<button class=\"video\" type=\"button\" commandfor=\"visor\" command=\"show-modal\" aria-haspopup=\"dialog\" aria-label=\"Ver vídeo\">")
+    let modal = between(html, "<dialog ", "</dialog>")?
+    assert modal.starts_with("class=\"visor\" id=\"visor\" closedby=\"any\" aria-labelledby=\"visor-titulo\">")
+    assert modal.contains("id=\"visor-titulo\"") && modal.contains("commandfor=\"visor\" command=\"close\"") && modal.contains(">Cerrar</button>")
+    let player = between(modal, "<video ", ">")?
+    for attribute in ["src=\"video/petri.mp4\"", "controls", "playsinline", "autoplay", "preload=\"none\"", "loading=\"lazy\"", "poster=\"data:image/svg+xml,"] { assert player.contains(attribute) }
 }
 
 test "the page puts the two icon links where the layout leaves their room" {
@@ -174,7 +184,7 @@ test "the page puts the two icon links where the layout leaves their room" {
     ] { assert html.contains(rule) }
 }
 
-test "the failure notice fits both causes and reloads with a plain link, without own JavaScript" {
+test "the failure notice fits both causes and reloads with a plain link" {
     let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
     let notice = between(html, "<div class=\"fallo\" role=\"alert\">", "</div>")?
     assert notice.contains("<strong>Petri se ha parado.</strong>")
@@ -184,9 +194,14 @@ test "the failure notice fits both causes and reloads with a plain link, without
     assert button.contains("min-width: 44px") && button.contains("min-height: 44px") && button.contains("color: #FF4258")
     assert html.contains(".fallo a:focus-visible")
     assert html.contains("@media (max-height: 300px) { .fallo { align-self: start; padding-top: 12px } .fallo p { margin-bottom: 4px } }")
+}
+
+test "the only own JavaScript is the line that silences the video when its modal closes" {
+    let html = provide { std.sys.FsSys, std.sys.SystemFs } { page()? }
     let scripts = html.split("<script")
-    assert scripts.len() == 2 && scripts[1].starts_with(" type=\"module\" src=\"host.js\"></script>")
-    assert !html.contains("javascript:") && !html.contains(" onclick")
+    assert scripts.len() == 3 && scripts[2].starts_with(" type=\"module\" src=\"host.js\"></script>")
+    assert between(scripts[1], ">", "</script>")? == "document.getElementById('visor').addEventListener('close', e => { const v = e.target.querySelector('video'); v.pause(); v.currentTime = 0 })"
+    assert !html.contains("javascript:") && !html.contains(" on")
 }
 
 test "the page is at least as high as the smallest windows it supports, and only scrolls below them" {
@@ -204,5 +219,6 @@ test "a link that has just moved under the finger ignores the click of the tap t
     for rule in [
         "@keyframes asentar-pagina { from, to { pointer-events: none } }", "@keyframes asentar-juego { from, to { pointer-events: none } }"
         "animation: asentar-pagina .4s }", "animation-name: asentar-juego }"
+        "@keyframes asentar-visor { from, to { pointer-events: none } }", "main:has(+ .visor[open]) .enlaces :is(a, button) { animation-name: asentar-visor }"
     ] { assert html.contains(rule) }
 }

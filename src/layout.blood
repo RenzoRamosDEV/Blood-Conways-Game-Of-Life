@@ -306,7 +306,7 @@ pub fn page_links(width: f32, height: f32) -> Links {
     }
 }
 
-/// Sitio del botón del vídeo en la presentación, a la derecha del que lleva al juego. Su enlace también lo pone `index.html`.
+/// Sitio del botón del vídeo en la presentación, a la derecha del que lleva al juego. El que se pulsa lo pone `index.html`.
 pub fn video_link(width: f32, height: f32) -> Spot {
     let k = scale(width, height)
     let (margin, side) = (PAGE_MARGIN * k, CONTROL_HEIGHT * k)

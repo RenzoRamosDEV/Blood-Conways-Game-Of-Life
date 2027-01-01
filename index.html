@@ -54,12 +54,15 @@
      donde --u es un punto, con una pizca de más para que el redondeo no le quite un paso a una escala justa. La página
      sabe que se está jugando porque existe el control de la malla. */
   .enlaces { --u: round(down, clamp(1px, min(100cqw / 620, 100cqh / 900), 2px) + .0001px, 1px / 64); --lado: 44; font-size: calc(13 * var(--u)); text-transform: lowercase }
-  .enlaces a { position: absolute; bottom: calc(12 * var(--u)); height: calc(44 * var(--u)); display: flex; align-items: center; color: #FF4258; text-decoration: none; animation: asentar-pagina .4s }
+  .enlaces :is(a, button) { position: absolute; bottom: calc(12 * var(--u)); height: calc(44 * var(--u)); display: flex; align-items: center; color: #FF4258; text-decoration: none; animation: asentar-pagina .4s }
   /* Al levantar el dedo, Petri cambia de pantalla y el navegador manda el clic a lo que haya quedado debajo: si es un
-     enlace, lo abriría. Recién movidos no reciben nada, y cambiar de nombre reinicia la espera. */
+     enlace o el botón del vídeo, lo abriría. Lo mismo pasa al tocar fuera
+     del modal del vídeo para cerrarlo. Recién movidos o destapados no reciben nada, y cambiar de nombre reinicia la espera. */
   @keyframes asentar-pagina { from, to { pointer-events: none } }
   @keyframes asentar-juego { from, to { pointer-events: none } }
-  main:has(button[aria-label^="Malla"]) .enlaces a { animation-name: asentar-juego }
+  @keyframes asentar-visor { from, to { pointer-events: none } }
+  main:has(button[aria-label^="Malla"]) .enlaces :is(a, button) { animation-name: asentar-juego }
+  main:has(+ .visor[open]) .enlaces :is(a, button) { animation-name: asentar-visor }
   .blood { left: calc(12 * var(--u)); width: calc(156 * var(--u)) }
   .icono { width: calc(var(--lado) * var(--u)); justify-content: center }
   .repo { right: calc(56 * var(--u)) }
@@ -82,31 +85,40 @@
   }
   /* Va sobre el botón que dibuja la presentación en `video_link`, con sus cuatro composiciones: alta, entera, ancha y baja. Solo
      existe mientras está el botón que lleva al juego. */
-  .enlaces .video { display: none; right: max(12 * var(--u), 50cqw - 280 * var(--u)); bottom: calc(64 * var(--u)); width: calc(140 * var(--u)) }
+  .enlaces .video { display: none; right: max(12 * var(--u), 50cqw - 280 * var(--u)); bottom: calc(64 * var(--u)); width: calc(140 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer }
   main:has(button:is([aria-label="Empezar (tecla E)"], [aria-label="Volver (tecla E)"])) .enlaces .video { display: block }
   @container mesa (orientation: portrait) and (min-width: 620px) and (min-height: 900px) { .enlaces .video { right: max(12 * var(--u), 50cqw - 320 * var(--u)) } }
   @container mesa ((orientation: landscape) and (min-width: 980px) and (min-height: 692px)) or ((orientation: portrait) and (min-width: 1960px)) {
     .enlaces .video { left: calc(50cqw - 230 * var(--u)); top: calc(50cqh + 235.05 * var(--u)); right: auto; bottom: auto }
   }
   @container mesa (height < 460px) and (min-width: 560px) { .enlaces .video { top: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: auto; width: calc(44 * var(--u)) } }
-  .enlaces a:focus-visible { outline: 2px solid #F2F2F2; outline-offset: -2px }
+  .enlaces :is(a, button):focus-visible { outline: 2px solid #F2F2F2; outline-offset: -2px }
   .enlaces svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); fill: currentColor }
   /* La etiqueta del icono, como las que dibuja Blood. Sube si hay un ajuste abierto, o si puede verse otra etiqueta
      porque el foco está en un botón. */
   .enlaces { --caja: 0; --ajuste: 0; --foco: 0 }
   main:has(button[aria-expanded="true"]) .enlaces { --ajuste: 56 }
-  main:has(button:focus-visible) .enlaces { --foco: 34 }
+  main:has(#surface button:focus-visible) .enlaces { --foco: 34 }
   @container mesa (min-width: 560px) { .enlaces { --caja: 3 } }
   .icono span { position: absolute; right: 0; bottom: calc(100% + (6 + var(--caja) + var(--ajuste) + var(--foco)) * var(--u)); height: calc(28 * var(--u)); padding: 0 calc(9 * var(--u)); display: none; align-items: center; background: #0A0A0A; border: 1px solid #2A2A2A; color: #F2F2F2; white-space: nowrap; pointer-events: none }
   .icono:focus-visible span { display: flex }
   /* En una pantalla táctil, lo que se toca se queda como si tuviera el puntero encima. */
   @media (hover: hover) {
-    .enlaces a:hover { color: #F2F2F2 }
+    .enlaces :is(a, button):hover { color: #F2F2F2 }
     .blood:hover { text-decoration: underline; text-underline-offset: 4px }
     .video:hover { background: rgb(242 242 242 / 7%); box-shadow: inset 0 0 0 1px #FF4258 }
     .icono:hover span { display: flex }
+    .visor button:hover { background: rgb(242 242 242 / 7%); box-shadow: inset 0 0 0 1px #FF4258 }
   }
-  .video:active { background: rgb(242 242 242 / 12%) }
+  .video:active, .visor button:active { background: rgb(242 242 242 / 12%) }
+  /* El ancho sale del alto que dejan la cabecera y los márgenes, para que el vídeo quepa entero también en un móvil tumbado. */
+  .visor { width: min(100dvw - 24px, (100dvh - 70px) * 16 / 9, 1120px); max-width: none; max-height: none; padding: 0; overflow: hidden; border: 1px solid #2A2A2A; background: #161413; color: #F2F2F2 }
+  .visor::backdrop { background: rgb(10 10 10 / 85%) }
+  .visor header { display: flex; align-items: center; justify-content: space-between; padding-left: 12px }
+  .visor h2 { margin: 0; font: inherit }
+  .visor button { min-height: 44px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer }
+  .visor button:focus-visible { outline: 2px solid #F2F2F2; outline-offset: -2px }
+  .visor video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0A0A0A }
 </style>
 </head>
 <body>
@@ -146,12 +158,21 @@
     <div id="access"></div>
   </div>
   <nav class="enlaces" aria-label="Proyecto">
-    <a class="video" href="video/petri.mp4" target="_blank" rel="noopener" aria-label="Ver vídeo (se abre en otra pestaña)"></a>
+    <button class="video" type="button" commandfor="visor" command="show-modal" aria-haspopup="dialog" aria-label="Ver vídeo"></button>
     <a class="blood" href="https://blood-lang.org/" target="_blank" rel="noopener" aria-label="Hecho 100% con Blood (se abre en otra pestaña)">Hecho 100% con Blood</a>
     <a class="icono repo" href="https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life" target="_blank" rel="noopener" aria-label="Código en GitHub (se abre en otra pestaña)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span aria-hidden="true">Código en GitHub</span></a>
     <a class="icono perfil" href="https://www.linkedin.com/in/renzoinv04/" target="_blank" rel="noopener" aria-label="LinkedIn de Renzo Ramos (se abre en otra pestaña)"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2 0h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Zm.6 6v7.4h2.3V6ZM3.75 2.3a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7ZM6.6 6v7.4h2.3V9.5c0-1 .4-1.7 1.3-1.7s1.1.6 1.1 1.6v4h2.3V8.9c0-1.9-.6-3.1-2.5-3.1-1.1 0-1.9.5-2.3 1.2V6Z"/></svg><span aria-hidden="true">LinkedIn de Renzo Ramos</span></a>
   </nav>
 </main>
+<dialog class="visor" id="visor" closedby="any" aria-labelledby="visor-titulo">
+  <header><h2 id="visor-titulo">Las reglas, en vídeo</h2><button type="button" commandfor="visor" command="close">Cerrar</button></header>
+  <!-- `loading` impide que `autoplay` lo descargue y lo haga sonar con el modal cerrado. Firefox no arranca solo ni enseña
+       los mandos hasta mover el puntero: por eso el triángulo de `poster`. Sin `autoplay` pondría su botón central, que al
+       irse suelta el foco y deja las teclas a Petri. -->
+  <video src="video/petri.mp4" controls playsinline autoplay preload="none" loading="lazy" poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cpath fill='%23DC1F3A' d='M74 36v18l15-9z'/%3E%3C/svg%3E"></video>
+</dialog>
+<!-- El único JavaScript propio: un modal se puede cerrar sin código, pero su vídeo seguiría sonando. -->
+<script>document.getElementById('visor').addEventListener('close', e => { const v = e.target.querySelector('video'); v.pause(); v.currentTime = 0 })</script>
 <noscript><p>Petri necesita JavaScript y WebAssembly.</p></noscript>
 <script type="module" src="host.js"></script>
 </body>

@@ -1109,7 +1109,7 @@ priv fn actions_id(width: f32, height: f32) -> ui.Id {
     ui.key("presentación").child(parent).child("acciones")
 }
 
-test "the intro draws the video button where the page puts its link, beside the start button and as tall" {
+test "the intro draws the video button where the page puts its own, beside the start button and as tall" {
     let wrong = ""
     for list in [SCREENS[..], INTRO_SCREENS[..]] {
         for (width, height) in list {
