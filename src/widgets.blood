@@ -174,6 +174,17 @@ pub fn raised_button(
     }
 }
 
+/// Cara de un enlace que `index.html` pone justo encima: él reacciona y dice su nombre. Sin `name`, solo lleva el icono.
+pub fn link_face(key: str, icon: petri.icons.Icon, name: str, w: f32, mut v: ui.View<petri.app.Msg>) {
+    let style = v.style(petri.theme.framed(petri.theme.block(.Raised)))
+    let box = ui.Box { style, gap: HINT_GAP * scale(mut v), align: .Center, justify: .Center, ..ui.Box.fixed(w, control_height(mut v)) }
+    v.row(key, box) { mut v =>
+        drawn_icon(icon, SMALL_ICON_SIDE, petri.theme.blood(), mut v)
+        if !name.is_empty() { words("nombre", name, petri.theme.CONTROL_SIZE, petri.theme.name_ink(.Raised), mut v) }
+    }
+    v.decorative()
+}
+
 /// Valor que sube y baja con un botón a cada lado.
 pub struct Stepper {
     pub title: str

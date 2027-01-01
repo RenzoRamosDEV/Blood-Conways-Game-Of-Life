@@ -138,6 +138,7 @@ priv fn everything() -> Vec<Shown> {
 /// los enlaces.
 priv fn texts_fit(s: State, width: f32, height: f32) -> bool {
     let links = if s.model.screen == .Game { petri.layout.game_links(width, height) } else { petri.layout.page_links(width, height) }
+    let video = petri.layout.video_link(width, height)
     let bytes: Vec<u8> = Vec.filled(MAX_TEXT, 0)
     if s.surface.copy_text(mut bytes) > MAX_TEXT { return false }
     let seen: Vec<[f32; 4]> = []
@@ -147,6 +148,8 @@ priv fn texts_fit(s: State, width: f32, height: f32) -> bool {
         let needed = characters(bytes[at..at + run.byte_len.to_u64()]).to_f32() * run.size_pt() * 0.6
         if run.face != ui.FACE_MONO || r[2] + 0.01 < needed { return false }
         for at in [links.credit, links.repo] { if collide(r, [at.x, at.y, at.w, at.h]) { return false } }
+        let own = std.bytes.eq(bytes[at..at + run.byte_len.to_u64()], std.bytes.of_str("VER VÍDEO"))
+        if s.model.screen is .Intro { .. } && !own && collide(r, [video.x, video.y, video.w, video.h]) { return false }
         if r[0] < 0.0 || r[1] < 0.0 || r[0] + r[2] > width || r[1] + r[3] > height { return false }
         for q in seen { if collide(r, q) { return false } }
         seen.push(r)

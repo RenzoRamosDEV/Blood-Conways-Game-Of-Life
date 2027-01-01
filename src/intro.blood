@@ -2,6 +2,8 @@
 namespace petri.intro
 
 priv const ROOT: str = "presentación"
+/// Fila con el botón que lleva al juego y el del vídeo.
+priv const ACTIONS: str = "acciones"
 priv const START: str = "empezar"
 priv const COVER: str = "portada"
 priv const CONTENT: str = "contenido"
@@ -10,17 +12,12 @@ priv const HEADER: str = "cabecera"
 priv const LEAD_SIZE: f32 = 18.0
 
 priv const WIDE_LOGO_WIDTH: f32 = 330.0
-priv const WIDE_START_WIDTH: f32 = 240.0
-priv const WIDE_TEXT_WIDTH: f32 = 440.0
-priv const WIDE_RULES_WIDTH: f32 = 460.0
-priv const COLUMN_GAP: f32 = 56.0
 priv const SECTION_GAP: f32 = 22.0
 
 /// Ancho del logotipo en la página alta más baja, y lo que gana por cada punto de alto que sobra.
 priv const TALL_LOGO_MIN_WIDTH: f32 = 150.0
 priv const TALL_LOGO_MAX_WIDTH: f32 = 300.0
 priv const TALL_LOGO_GROWTH: f32 = 0.5
-priv const TALL_MAX_WIDTH: f32 = 560.0
 priv const TALL_GAP: f32 = 12.0
 priv const SHORT_LOGO_WIDTH: f32 = 100.0
 priv const SHORT_START_WIDTH: f32 = 128.0
@@ -55,12 +52,12 @@ priv struct Start { name: str, msg: petri.app.Msg, tip: petri.patterns.Choice }
 
 /// Identidad del botón que lleva al juego, que cambia de sitio con la composición.
 pub fn start_id(width: f32, height: f32) -> ui.Id {
-    let root = ui.key(ROOT)
-    match petri.layout.page_arrangement(width, height) {
-        .Wide => root.child(COVER).child(START)
-        .Tall => root.child(CONTENT).child(START)
-        .Short => root.child(HEADER).child(START)
+    let parent = match petri.layout.page_arrangement(width, height) {
+        .Wide => COVER
+        .Tall => CONTENT
+        .Short => HEADER
     }
+    ui.key(ROOT).child(parent).child(ACTIONS).child(START)
 }
 
 /// Presenta el juego que espera detrás. `enter` es el mensaje que lleva a él.
@@ -75,8 +72,13 @@ pub fn draw(s: petri.app.Model, reopened: bool, enter: petri.app.Msg, mut v: ui.
     if reopened { v.key(.Escape, .{}, enter) }
 }
 
-priv fn start_button(start: Start, w: f32, mut v: ui.View<petri.app.Msg>) {
-    petri.widgets.stamp_button(START, start.name, "E", w, start.msg, mut v)
+/// El botón que lleva al juego, de `w` de ancho, y a su lado el del vídeo, que solo lleva texto si es `named`.
+priv fn actions(start: Start, w: f32, named: bool, mut v: ui.View<petri.app.Msg>) {
+    let video = petri.layout.video_link(v.width(), v.height()).w
+    v.row(ACTIONS, ui.Box { gap: petri.layout.PAGE_GAP * petri.widgets.scale(mut v) }) { mut v =>
+        petri.widgets.stamp_button(START, start.name, "E", w, start.msg, mut v)
+        petri.widgets.link_face("vídeo", .Play, if named { "VER VÍDEO" } else { "" }, video, mut v)
+    }
 }
 
 priv fn lead() -> Vec<petri.prose.Run> {
@@ -194,16 +196,16 @@ priv fn centre(g: petri.grid.Grid) -> petri.grid.Grid {
 
 priv fn wide(start: Start, mut v: ui.View<petri.app.Msg>) {
     let k = petri.widgets.scale(mut v)
-    let (text, rules) = (WIDE_TEXT_WIDTH * k, WIDE_RULES_WIDTH * k)
+    let (text, rules) = (petri.layout.WIDE_TEXT_WIDTH * k, petri.layout.WIDE_RULES_WIDTH * k)
     let box = petri.widgets.full_box(mut v)
-    v.row(ROOT, ui.Box { gap: COLUMN_GAP * k, align: .Center, justify: .Center, ..box }) { mut v =>
+    v.row(ROOT, ui.Box { gap: petri.layout.COLUMN_GAP * k, align: .Center, justify: .Center, ..box }) { mut v =>
         v.col(COVER, ui.Box { w: .Fixed { pt: text }, gap: SECTION_GAP * k }) { mut v =>
             petri.widgets.title(WIDE_LOGO_WIDTH * k, mut v)
             petri.widgets.paragraph("entrada", lead(), text, LEAD_SIZE, mut v)
             petri.widgets.section("QUÉ ES", about(), text, mut v)
             petri.widgets.section("CÓMO SE JUEGA", play(), text, mut v)
             petri.widgets.section("CÓMO ESTÁ HECHO", made(), text, mut v)
-            start_button(start, WIDE_START_WIDTH * k, mut v)
+            actions(start, petri.layout.WIDE_START_WIDTH * k, true, mut v)
         }
         v.col("derecha", ui.Box { w: .Fixed { pt: rules }, gap: SECTION_GAP * k }) { mut v =>
             rules_box(rules, ROOMY, mut v)
@@ -220,7 +222,7 @@ priv fn tall_logo_width(height: f32) -> f32 {
 
 priv fn tall(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) {
     let k = petri.widgets.scale(mut v)
-    let w = std.num.min(v.width() - 2.0 * petri.layout.PAGE_MARGIN * k, TALL_MAX_WIDTH * k)
+    let w = petri.layout.tall_width(v.width(), v.height())
     let logo = std.num.min(tall_logo_width(v.height() / k) * k, w)
     let box = petri.widgets.full_box(mut v)
     v.row(ROOT, ui.Box { justify: .Center, ..box }) { mut v =>
@@ -231,7 +233,7 @@ priv fn tall(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) 
             let room = v.height() - box.pad.top - box.pad.bottom - petri.logo.size(logo).h - 2.0 * petri.widgets.control_height(mut v) - 4.0 * TALL_GAP * k
             body(page, start.tip, ui.Size.new(w, room), mut v)
             v.space()
-            start_button(start, w, mut v)
+            actions(start, w - petri.layout.PAGE_GAP * k - petri.layout.video_link(v.width(), v.height()).w, true, mut v)
         }
     }
 }
@@ -243,9 +245,9 @@ priv fn short(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>)
     v.col(ROOT, ui.Box { gap: petri.layout.PAGE_GAP * k, ..box }) { mut v =>
         v.row(HEADER, ui.Box { h: .Fixed { pt: petri.layout.CONTROL_HEIGHT * k }, gap: TALL_GAP * k, align: .Center }) { mut v =>
             petri.widgets.title(SHORT_LOGO_WIDTH * k, mut v)
-            let taken = (SHORT_LOGO_WIDTH + SHORT_START_WIDTH + 2.0 * TALL_GAP) * k
+            let taken = (SHORT_LOGO_WIDTH + SHORT_START_WIDTH + petri.layout.PAGE_GAP + 2.0 * TALL_GAP) * k + petri.layout.video_link(v.width(), v.height()).w
             tabs(page, w - taken, mut v)
-            start_button(start, SHORT_START_WIDTH * k, mut v)
+            actions(start, SHORT_START_WIDTH * k, false, mut v)
         }
         let room = v.height() - box.pad.top - box.pad.bottom - petri.widgets.control_height(mut v) - petri.layout.PAGE_GAP * k
         body(page, start.tip, ui.Size.new(w, room), mut v)

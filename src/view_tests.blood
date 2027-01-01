@@ -434,9 +434,11 @@ test "every control is at least 44 on each side and inside the surface, without 
 priv fn hides_links(s: Stage, r: ui.Rect) -> bool {
     let vp = s.scene.vp()
     let links = if s.model.screen == .Game { petri.layout.game_links(vp.w, vp.h) } else { petri.layout.page_links(vp.w, vp.h) }
-    for at in [links.credit, links.repo] { if overlaps(r, ui.Rect.new(at.x, at.y, at.w, at.h)) { return true } }
-    false
+    for at in [links.credit, links.repo] { if overlaps(r, rect(at)) { return true } }
+    s.model.screen is .Intro { .. } && overlaps(r, rect(petri.layout.video_link(vp.w, vp.h)))
 }
+
+priv fn rect(at: petri.layout.Spot) -> ui.Rect { ui.Rect.new(at.x, at.y, at.w, at.h) }
 
 priv fn overlaps(a: ui.Rect, b: ui.Rect) -> bool {
     let slack: f32 = 0.5
@@ -956,7 +958,7 @@ test "each box is drawn where the layout says, with its content inside" {
             ("iconos", b.icons, ["patrones", "aleatorio", "limpiar", "tamaño", "velocidad", "ayuda"][..])
         ] {
             let at = box_of(s, key)
-            assert near_rect(at, ui.Rect.new(spot.x, spot.y, spot.w, spot.h))
+            assert near_rect(at, rect(spot))
             assert fits(s, ui.key("petri").child(key).child("caja"), keys)
             for child in keys {
                 let r = s.scene.rect_of(ui.key("petri").child(key).child("caja").child(child)) ?? ui.Rect.zero()
@@ -966,6 +968,53 @@ test "each box is drawn where the layout says, with its content inside" {
     }
 }
 
+/// Fila de la presentación con el botón que lleva al juego y el del vídeo.
+priv fn actions_id(width: f32, height: f32) -> ui.Id {
+    let parent = match petri.layout.page_arrangement(width, height) {
+        .Wide => "portada"
+        .Tall => "contenido"
+        .Short => "cabecera"
+    }
+    ui.key("presentación").child(parent).child("acciones")
+}
+
+test "the intro draws the video button where the page puts its link, beside the start button and as tall" {
+    let wrong = ""
+    for list in [SCREENS[..], INTRO_SCREENS[..]] {
+        for (width, height) in list {
+            for reopened in [false, true] {
+                for page in petri.app.PAGES {
+                    let s = intro_stage(width, height)
+                    s.model.screen = .Intro { reopened }
+                    s.model.page = page
+                    s.scene.invalidate()
+                    render(mut s)
+                    let row = actions_id(width, height)
+                    let video = s.scene.rect_of(row.child("vídeo")) ?? ui.Rect.zero()
+                    let start = s.scene.rect_of(row.child("empezar")) ?? ui.Rect.zero()
+                    let gap = petri.layout.PAGE_GAP * petri.layout.scale(width, height)
+                    let beside = std.f32.abs(video.x - start.right() - gap) < 0.1 && std.f32.abs(video.y - start.y) < 0.1
+                    if video.w < 44.0 || !near_rect(video, rect(petri.layout.video_link(width, height))) || !beside || std.f32.abs(video.h - start.h) >= 0.1 {
+                        wrong.push("${width}x${height} ${video.x},${video.y},${video.w},${video.h} ")
+                    }
+                }
+            }
+        }
+    }
+    assert wrong == ""
+}
+
+test "the video button says what it is, or only shows its icon where there is no room, and is no control" {
+    for (width, height, named) in [(1280.0f32, 800.0f32, true), (320.0, 480.0, true), (844.0, 390.0, false)] {
+        let s = intro_stage(width, height)
+        let video = actions_id(width, height).child("vídeo")
+        assert shows(s, "VER VÍDEO") == named
+        assert !strokes_in(s, video.child("icono")).is_empty()
+        assert s.scene.a11y.node(video) is .None
+    }
+    assert !shows(stage(1280.0, 800.0), "VER VÍDEO") && !shows(gallery_stage(1280.0, 800.0), "VER VÍDEO")
+}
+
 priv fn near_rect(a: ui.Rect, b: ui.Rect) -> bool {
     std.f32.abs(a.x - b.x) < 0.1 && std.f32.abs(a.y - b.y) < 0.1 && std.f32.abs(a.w - b.w) < 0.1 && std.f32.abs(a.h - b.h) < 0.1
 }
@@ -973,14 +1022,14 @@ priv fn near_rect(a: ui.Rect, b: ui.Rect) -> bool {
 test "the logo heads the intro, legible and without crowding what is next to it" {
     let wide = ui.key("presentación").child("portada")
     let first = intro_stage(980.0, 692.0)
-    assert fits(first, wide, ["título", "entrada", "QUÉ ES", "CÓMO SE JUEGA", "CÓMO ESTÁ HECHO", "empezar"])
+    assert fits(first, wide, ["título", "entrada", "QUÉ ES", "CÓMO SE JUEGA", "CÓMO ESTÁ HECHO", "acciones"])
     assert fits(first, ui.key("presentación").child("derecha"), ["reglas", "PRUEBA ESTO", "TECLAS"])
     for page in petri.app.PAGES {
         let tall = intro_stage(320.0, 480.0)
         tall.model.page = page
         tall.scene.invalidate()
         render(mut tall)
-        assert fits(tall, ui.key("presentación").child("contenido"), ["título", "pestañas", "empezar"])
+        assert fits(tall, ui.key("presentación").child("contenido"), ["título", "pestañas", "acciones"])
     }
 }
 

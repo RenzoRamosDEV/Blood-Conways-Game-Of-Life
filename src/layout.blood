@@ -41,6 +41,16 @@ priv const CREDIT_ROW_BOTTOM: f32 = 2.0
 priv const WIDE_PAGE_MIN_WIDTH: f32 = 980.0
 priv const WIDE_PAGE_MIN_HEIGHT: f32 = 692.0
 pub const TALL_PAGE_MIN_HEIGHT: f32 = 460.0
+/// Columnas de la presentación ancha y botón que lleva al juego, al pie de la primera.
+pub const WIDE_TEXT_WIDTH: f32 = 440.0
+pub const WIDE_RULES_WIDTH: f32 = 460.0
+pub const COLUMN_GAP: f32 = 56.0
+pub const WIDE_START_WIDTH: f32 = 240.0
+/// Del centro de esas columnas a ese botón. Sale de lo que ocupan los textos que tiene encima: cambia si cambian ellos.
+priv const WIDE_START_DROP: f32 = 261.05
+priv const TALL_MAX_WIDTH: f32 = 560.0
+/// Ancho del botón del vídeo cuando lleva texto.
+priv const VIDEO_WIDTH: f32 = 140.0
 /// Superficies que llena la interfaz a escala 1, tumbada y de pie.
 priv const LANDSCAPE_WIDTH: f32 = 1280.0
 priv const LANDSCAPE_HEIGHT: f32 = 800.0
@@ -213,6 +223,30 @@ pub fn page_links(width: f32, height: f32) -> Links {
         credit: Spot { x: margin, y, w: CREDIT_WIDTH * k, h: side }
         repo: Spot { x: width - margin - side, y, w: side, h: side }
     }
+}
+
+/// Sitio del botón del vídeo en la presentación, a la derecha del que lleva al juego. Su enlace también lo pone `index.html`.
+pub fn video_link(width: f32, height: f32) -> Spot {
+    let k = scale(width, height)
+    let (margin, side) = (PAGE_MARGIN * k, CONTROL_HEIGHT * k)
+    let foot = page_links(width, height).credit.y - PAGE_GAP * k
+    match page_arrangement(width, height) {
+        .Wide => {
+            let left = (width - (WIDE_TEXT_WIDTH + COLUMN_GAP + WIDE_RULES_WIDTH) * k) / 2.0
+            Spot { x: left + (WIDE_START_WIDTH + PAGE_GAP) * k, y: (margin + foot) / 2.0 + WIDE_START_DROP * k, w: VIDEO_WIDTH * k, h: side }
+        }
+        .Tall => {
+            let right = (width + tall_width(width, height)) / 2.0
+            Spot { x: right - VIDEO_WIDTH * k, y: foot - side, w: VIDEO_WIDTH * k, h: side }
+        }
+        .Short => Spot { x: width - margin - side, y: margin, w: side, h: side }
+    }
+}
+
+/// Ancho en pantalla de la columna de la presentación alta.
+pub fn tall_width(width: f32, height: f32) -> f32 {
+    let k = scale(width, height)
+    std.num.min(width - 2.0 * PAGE_MARGIN * k, TALL_MAX_WIDTH * k)
 }
 
 /// Si algo de `w` por `h` celdas, centrado en una malla de `columns` por `rows`, queda debajo de alguna caja.
