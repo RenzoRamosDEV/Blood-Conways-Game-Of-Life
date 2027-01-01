@@ -155,11 +155,26 @@ Toda pantalla SHALL mostrar "Hecho 100% con Blood", enlazado a https://blood-lan
 
 #### Scenario: Destinos
 - **WHEN** se revisan los enlaces
-- **THEN** son dos, llevan a https://blood-lang.org/ y a https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life, y van los últimos al recorrer con Tab
+- **THEN** los del proyecto son dos, llevan a https://blood-lang.org/ y a https://github.com/RenzoRamosDEV/Blood-Conways-Game-Of-Life, y van los últimos al recorrer con Tab
 
 #### Scenario: Sin solapes
 - **WHEN** se redimensiona la ventana entre 320x568 y 2560x1440 en cualquier pantalla
 - **THEN** los enlaces ocupan el sitio que Blood les reserva y no tapan controles ni textos
+
+### Requirement: Vídeo explicativo
+La presentación, también al volver a ella, SHALL ofrecer "Ver vídeo" a la derecha del botón que lleva al juego, con su mismo alto y menos peso visual. MUST ser un enlace que abre el vídeo del propio sitio en otra pestaña, para no perder el dibujo, con nombre accesible y foco visible. Si no hay sitio para el texto, SHALL quedar solo el icono. MUST NOT estar en el juego ni en la galería.
+
+#### Scenario: Abrir el vídeo
+- **WHEN** se activa "Ver vídeo" con ratón, dedo o teclado
+- **THEN** el vídeo se abre en otra pestaña y Petri sigue como estaba
+
+#### Scenario: Cualquier pantalla
+- **WHEN** se abre la presentación entre 320x480 y 2560x1440
+- **THEN** el enlace coincide con el botón dibujado, mide al menos 44 por lado y no tapa nada
+
+#### Scenario: Fuera de la presentación
+- **WHEN** se ve el juego o la galería
+- **THEN** el enlace no se ve ni recibe el foco
 
 ### Requirement: Cuatro esquinas
 En el juego, la malla SHALL llenar la ventana bajo cuatro cajas: logotipo, contadores, marcha e iconos. Si las de abajo chocarían, MUST pasar a filas encima y debajo de la malla. Pulsar en una caja MUST NOT pintar, y el cursor MUST verse también sobre ellas.

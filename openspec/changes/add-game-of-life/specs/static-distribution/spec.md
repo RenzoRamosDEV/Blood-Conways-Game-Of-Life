@@ -18,7 +18,7 @@ Todo el código propio SHALL ser Blood 0.0.28, con la versión fijada en el proy
 - **THEN** no contiene JavaScript en línea ni manejadores de eventos, y solo carga el host oficial
 
 ### Requirement: Generación de dist
-Un programa Blood SHALL generar `dist/` con `index.html`, la letra, los iconos y la imagen social, el módulo WebAssembly, los archivos del host oficial y los avisos de licencia. Los archivos del host MUST salir de los paquetes fijados en el lockfile. `dist/` MUST NOT versionarse.
+Un programa Blood SHALL generar `dist/` con `index.html`, la letra, los iconos, la imagen social, el vídeo, el módulo WebAssembly, los archivos del host oficial y los avisos de licencia. Los archivos del host MUST salir de los paquetes fijados en el lockfile. `dist/` MUST NOT versionarse.
 
 #### Scenario: Generación completa
 - **WHEN** se ejecuta el programa con el módulo compilado y los paquetes descargados

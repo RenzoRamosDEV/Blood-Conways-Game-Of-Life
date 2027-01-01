@@ -145,6 +145,7 @@ Contraste WCAG calculado:
 | apagado / caja #151413 | 7,21 | Tecla de los botones, solo en presentación y galería |
 | fondo / sello #E8324C | 4,71 | Texto negro sobre rojo |
 | enlace #FF4258 / fondo | 5,82 | Enlaces del proyecto |
+| sangre / caja | 3,77 | Triángulo del botón del vídeo |
 | sangre #DC1F3A / fondo | 4,05 | Células y adornos, nunca con texto encima |
 | vecina #BA1830 / fondo | 3,07 | Células secundarias de los ejemplos |
 | mancha #3D0F17 / fondo | 1,21 | Solo decorativa |
@@ -174,13 +175,15 @@ Al cargar un patrón se elige la primera medida, empezando por la actual, con la
 
 **Enlaces**: ni `ui` ni el host de `ui.web` saben abrir una URL, así que son HTML real. `petri.layout.game_links` y `page_links` dan el sitio que cada pantalla deja libre: en el juego, bajo el logotipo y al final de los iconos; en las demás, al pie. La página distingue el juego por la presencia del control de la malla, y `index.html` repite en CSS sus medidas, cortes y escala, con consultas al tamaño de `main`. Si cambia uno, hay que cambiar el otro. Van fuera de `#surface`, y solo ellos reciben el puntero.
 
+**Vídeo**: `ui.web` tampoco reproduce vídeo, y un `<video>` encima no podría callarse al cerrarlo sin JavaScript propio. "Ver vídeo" es otro enlace, en otra pestaña, sobre un botón que dibuja Blood sin ser un control: el nombre, el foco y el puntero son del enlace. `petri.layout.video_link` da su sitio, medido desde el centro en la composición ancha, desde el pie en la alta y desde la cabecera en la baja, y un test comprueba que la presentación lo dibuja justo ahí. En la ancha depende del alto de los textos: si cambian, falla el test y hay que ajustar `WIDE_START_DROP` y el CSS. La página lo muestra solo si existe el botón que lleva al juego.
+
 La presentación y la galería, con las medidas divididas por la escala:
 
 | Composición | Cuándo | Presentación | Galería |
 |---|---|---|---|
 | Ancha | ≥ 980 x 692 | Dos columnas, todo a la vista | Lista y detalle lado a lado |
-| Alta | ≥ 460 de alto | Pestañas, botón abajo | Lista; el detalle la sustituye |
-| Baja | < 460 de alto | Pestañas y botón junto al título | Igual, con dibujo y textos en dos columnas |
+| Alta | ≥ 460 de alto | Pestañas, botones abajo | Lista; el detalle la sustituye |
+| Baja | < 460 de alto | Pestañas y botones junto al título; el del vídeo, solo con icono | Igual, con dibujo y textos en dos columnas |
 
 - **Lista**: tantas columnas como hagan falta para que quepa a lo alto. Si se estrechan, las piezas pierden primero la descripción y luego el dibujo.
 - **Pestañas en vez de desplazamiento**: el host desplaza con la rueda y con Re Pág y Av Pág, pero no arrastrando el dedo.

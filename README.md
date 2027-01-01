@@ -8,7 +8,7 @@ Todo el código propio es Blood. La página solo añade un `index.html` sin lóg
 
 ## Uso
 
-Al abrir, una presentación explica qué es, las reglas y cómo se juega. Se vuelve a ella con "¿qué es esto?".
+Al abrir, una presentación explica qué es, las reglas y cómo se juega. Se vuelve a ella con "¿qué es esto?". "Ver vídeo" abre en otra pestaña un vídeo de 43 segundos con las cuatro reglas: `video/petri.mp4`, un archivo ya exportado que se publica tal cual.
 
 Dibuja o borra celdas con el ratón o el dedo y pulsa Reproducir. La malla se cierra sobre sí misma: lo que sale por un borde entra por el opuesto.
 

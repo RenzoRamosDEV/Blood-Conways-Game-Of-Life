@@ -58,6 +58,7 @@ Reglas para las tres fases:
 - [x] 4.13 Ordenar los controles por grupos y llevar los enlaces del proyecto al pie del panel, a partir de tests que fallan. Verificar que CSS y `layout` coinciden a cada lado de cada corte, a escala 1 y 2, y al redimensionar
 - [x] 4.14 Ampliar la galería a 27 patrones con categorías, detalle, autor e historia, a partir de tests que fallan. Verificar el comportamiento de cada uno en su malla mínima y que lista y detalle caben en todas las pantallas
 - [x] 4.15 Sustituir el panel por cuatro cajas en las esquinas, con iconos, etiquetas y ajustes desplegables, a partir de tests que fallan. Verificar con ratón, dedo y teclado que nada se solapa a cada lado del corte, que el cursor no se pierde bajo una caja y que la velocidad no baja
+- [x] 4.16 Poner "Ver vídeo" junto al botón de empezar e incluir el vídeo en `dist/`, a partir de tests que fallan. Verificar que el enlace coincide con el botón dibujado a cada lado de cada corte, que no está en el juego ni en la galería, y que el vídeo se abre y se reproduce
 
 ## Workflow follow-up
 
