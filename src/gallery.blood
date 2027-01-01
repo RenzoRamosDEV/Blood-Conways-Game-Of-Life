@@ -76,7 +76,7 @@ priv fn look(width: f32, height: f32) -> Look {
             let h = std.num.min(content_h - control, MAX_CONTENT_HEIGHT * k)
             Look { page, k, w, content_h: h, list_w: w * LIST_SHARE, list_h: h }
         }
-        .Tall => {
+        .Tall | .Full => {
             let w = std.num.min(room, MAX_NARROW_WIDTH * k)
             Look { page, k, w, content_h, list_w: w, list_h: content_h - control }
         }

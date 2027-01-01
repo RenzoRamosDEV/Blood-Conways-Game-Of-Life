@@ -35,7 +35,7 @@ test "scaling up never changes to an arrangement meant for smaller screens" {
     for (width, height) in [(1080.0f32, 1850.0f32), (2160.0, 3840.0), (768.0, 1024.0), (620.0, 1850.0), (2560.0, 1440.0)] {
         assert width / scale(width, height) >= CORNERS_MIN_WIDTH
     }
-    assert page_arrangement(2560.0, 1440.0) == .Wide && page_arrangement(1080.0, 1850.0) == .Tall
+    assert page_arrangement(2560.0, 1440.0) == .Wide && page_arrangement(1080.0, 1850.0) == .Full
 }
 
 test "the grid keeps most of every common screen, with the default cell size" {
@@ -129,6 +129,15 @@ test "the intro and the gallery are roomy from 980x692 and tight below 460 high 
     assert page_arrangement(1280.0, 459.0) == .Short
     assert page_arrangement(560.0, 459.0) == .Short && page_arrangement(560.0, 460.0) == .Tall
     assert page_arrangement(559.0, 459.0) == .Tall
+}
+
+test "a standing tablet has room for the full page, from 620x900" {
+    for (width, height) in [(744.0f32, 1059.0f32), (800.0, 1208.0), (820.0, 1106.0), (620.0, 900.0), (950.0, 950.0)] {
+        assert page_arrangement(width, height) == .Full
+    }
+    assert page_arrangement(619.0, 900.0) == .Tall && page_arrangement(620.0, 899.0) == .Tall
+    assert page_arrangement(970.0, 960.0) == .Tall
+    assert page_arrangement(1280.0, 800.0) == .Wide && page_arrangement(2160.0, 3840.0) == .Wide
 }
 
 /// Todas las cajas y enlaces de la partida.
@@ -230,7 +239,7 @@ test "in the other screens the links sit at the foot, the credit on one side and
 test "the video sits right of the start button: under the text, at the foot, or at the end of the header" {
     assert video_link(1280.0, 800.0).x == 410.0 && video_link(1280.0, 800.0).w == 140.0
     assert video_link(320.0, 480.0) == Spot { x: 168.0, y: 372.0, w: 140.0, h: 44.0 }
-    assert video_link(1240.0, 1800.0) == Spot { x: 900.0, y: 1584.0, w: 280.0, h: 88.0 }
+    assert video_link(1240.0, 1800.0) == Spot { x: 936.0, y: 1584.0, w: 280.0, h: 88.0 }
     assert video_link(979.0, 700.0) == Spot { x: 629.5, y: 592.0, w: 140.0, h: 44.0 }
     assert video_link(844.0, 390.0) == Spot { x: 788.0, y: 12.0, w: 44.0, h: 44.0 }
 }

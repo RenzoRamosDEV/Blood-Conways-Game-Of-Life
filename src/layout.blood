@@ -61,13 +61,17 @@ pub const WIDE_START_WIDTH: f32 = 240.0
 /// Del centro de esas columnas a ese botón. Sale de lo que ocupan los textos que tiene encima: cambia si cambian ellos.
 priv const WIDE_START_DROP: f32 = 261.05
 priv const TALL_MAX_WIDTH: f32 = 560.0
+/// Ventana de pie en la que la presentación cabe entera en una columna, y lo más ancha que es esta.
+priv const FULL_PAGE_MIN_WIDTH: f32 = 620.0
+priv const FULL_PAGE_MIN_HEIGHT: f32 = 900.0
+priv const FULL_MAX_WIDTH: f32 = 640.0
 /// Ancho del botón del vídeo cuando lleva texto.
 priv const VIDEO_WIDTH: f32 = 140.0
 /// Superficies que llena la interfaz a escala 1, tumbada y de pie.
 priv const LANDSCAPE_WIDTH: f32 = 1280.0
 priv const LANDSCAPE_HEIGHT: f32 = 800.0
-priv const PORTRAIT_WIDTH: f32 = 620.0
-priv const PORTRAIT_HEIGHT: f32 = 900.0
+priv const PORTRAIT_WIDTH: f32 = FULL_PAGE_MIN_WIDTH
+priv const PORTRAIT_HEIGHT: f32 = FULL_PAGE_MIN_HEIGHT
 priv const MAX_SCALE: f32 = 2.0
 /// `ui` guarda el cuerpo de letra en 1/64 de punto: con otra escala lo redondearía y el texto no cabría en su caja.
 priv const SCALE_STEPS: f32 = 64.0
@@ -102,6 +106,8 @@ pub enum Arrangement {
 pub enum PageArrangement {
     /// Todo a la vista, en dos columnas.
     Wide
+    /// Todo a la vista, en una columna: una tableta de pie.
+    Full
     /// Una columna con el contenido en pestañas.
     Tall
     /// Contenido en pestañas, en la misma fila que el título y el botón.
@@ -122,7 +128,8 @@ pub fn page_arrangement(width: f32, height: f32) -> PageArrangement {
 
 priv fn page_at_rest(width: f32, height: f32) -> PageArrangement {
     if height < TALL_PAGE_MIN_HEIGHT && width >= SHORT_PAGE_MIN_WIDTH { return .Short }
-    if width < WIDE_PAGE_MIN_WIDTH || height < WIDE_PAGE_MIN_HEIGHT { .Tall } else { .Wide }
+    if width >= WIDE_PAGE_MIN_WIDTH && height >= WIDE_PAGE_MIN_HEIGHT { return .Wide }
+    if height >= width && width >= FULL_PAGE_MIN_WIDTH && height >= FULL_PAGE_MIN_HEIGHT { .Full } else { .Tall }
 }
 
 /// Espacio disponible para la malla.
@@ -309,7 +316,7 @@ pub fn video_link(width: f32, height: f32) -> Spot {
             let left = (width - (WIDE_TEXT_WIDTH + COLUMN_GAP + WIDE_RULES_WIDTH) * k) / 2.0
             Spot { x: left + (WIDE_START_WIDTH + PAGE_GAP) * k, y: (margin + foot) / 2.0 + WIDE_START_DROP * k, w: VIDEO_WIDTH * k, h: side }
         }
-        .Tall => {
+        .Tall | .Full => {
             let right = (width + tall_width(width, height)) / 2.0
             Spot { x: right - VIDEO_WIDTH * k, y: foot - side, w: VIDEO_WIDTH * k, h: side }
         }
@@ -317,10 +324,11 @@ pub fn video_link(width: f32, height: f32) -> Spot {
     }
 }
 
-/// Ancho en pantalla de la columna de la presentación alta.
+/// Ancho en pantalla de la columna de la presentación alta, también la entera.
 pub fn tall_width(width: f32, height: f32) -> f32 {
     let k = scale(width, height)
-    std.num.min(width - 2.0 * PAGE_MARGIN * k, TALL_MAX_WIDTH * k)
+    let most = if page_arrangement(width, height) == .Full { FULL_MAX_WIDTH } else { TALL_MAX_WIDTH }
+    std.num.min(width - 2.0 * PAGE_MARGIN * k, most * k)
 }
 
 /// Si algo de `w` por `h` celdas, centrado en una malla de `columns` por `rows`, queda debajo de alguna caja.

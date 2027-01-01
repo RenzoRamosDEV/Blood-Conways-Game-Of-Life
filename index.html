@@ -74,10 +74,11 @@
       .perfil { right: calc(17 * var(--u)) }
     }
   }
-  /* Va sobre el botón que dibuja la presentación en `video_link`, con sus tres composiciones: alta, ancha y baja. Solo
+  /* Va sobre el botón que dibuja la presentación en `video_link`, con sus cuatro composiciones: alta, entera, ancha y baja. Solo
      existe mientras está el botón que lleva al juego. */
   .enlaces .video { display: none; right: max(12 * var(--u), 50cqw - 280 * var(--u)); bottom: calc(64 * var(--u)); width: calc(140 * var(--u)) }
   main:has(button:is([aria-label="Empezar (tecla E)"], [aria-label="Volver (tecla E)"])) .enlaces .video { display: block }
+  @container mesa (orientation: portrait) and (min-width: 620px) and (min-height: 900px) { .enlaces .video { right: max(12 * var(--u), 50cqw - 320 * var(--u)) } }
   @container mesa ((orientation: landscape) and (min-width: 980px) and (min-height: 692px)) or ((orientation: portrait) and (min-width: 1960px)) {
     .enlaces .video { left: calc(50cqw - 230 * var(--u)); top: calc(50cqh + 235.05 * var(--u)); right: auto; bottom: auto }
   }

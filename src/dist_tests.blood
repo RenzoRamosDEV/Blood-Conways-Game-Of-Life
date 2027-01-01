@@ -168,6 +168,8 @@ test "the page puts the two icon links where the layout leaves their room" {
         ".perfil { right: calc(12 * var(--u)) }", ".repo { right: calc(56 * var(--u)) }"
         ".perfil { right: var(--u) }", ".repo { right: calc((1 + var(--lado)) * var(--u)) }"
         "@container mesa (width < 364px) { main:has(button[aria-label^=\"Malla\"]) .enlaces { --lado: 38 } }"
+        ".enlaces .video { display: none; right: max(12 * var(--u), 50cqw - 280 * var(--u))"
+        "(orientation: portrait) and (min-width: 620px) and (min-height: 900px) { .enlaces .video { right: max(12 * var(--u), 50cqw - 320 * var(--u)) } }"
         ".perfil { right: calc(17 * var(--u)) }", ".repo { right: calc(61 * var(--u)) }"
     ] { assert html.contains(rule) }
 }

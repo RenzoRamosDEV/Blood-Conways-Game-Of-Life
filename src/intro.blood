@@ -23,6 +23,10 @@ priv const TALL_GAP: f32 = 12.0
 priv const SHORT_LOGO_WIDTH: f32 = 100.0
 priv const SHORT_START_WIDTH: f32 = 128.0
 priv const TAB_GAP: f32 = 8.0
+/// Logotipo de la página entera, separación entre sus piezas y entre sus dos columnas.
+priv const FULL_LOGO_WIDTH: f32 = 180.0
+priv const FULL_GAP: f32 = 16.0
+priv const FULL_COLUMN_GAP: f32 = 24.0
 
 /// Separación entre el texto de una regla y su ejemplo.
 priv const RULE_GAP: f32 = 10.0
@@ -40,10 +44,10 @@ priv const FOCUS_WIDTH: f32 = 1.5
 priv struct RulesLook { titled: bool, grouped: bool, pad: f32, gap: f32, cell: f32, arrow_gap: f32, size: f32 }
 
 priv const ROOMY: RulesLook = RulesLook { titled: true, grouped: true, pad: 20.0, gap: 14.0, cell: 15.0, arrow_gap: 12.0, size: petri.widgets.BODY_SIZE }
+priv const MEDIUM: RulesLook = RulesLook { titled: true, grouped: true, pad: 16.0, gap: 10.0, cell: 13.0, arrow_gap: 10.0, size: petri.widgets.BODY_SIZE }
 /// Del más holgado al más apretado: se usa el primero que cabe.
 priv const RULES_LOOKS: [RulesLook; 6] = [
-    ROOMY
-    RulesLook { titled: true, grouped: true, pad: 16.0, gap: 10.0, cell: 13.0, arrow_gap: 10.0, size: petri.widgets.BODY_SIZE }
+    ROOMY, MEDIUM
     RulesLook { titled: false, grouped: true, pad: 12.0, gap: 8.0, cell: 12.0, arrow_gap: 10.0, size: petri.widgets.BODY_SIZE }
     RulesLook { titled: false, grouped: true, pad: 6.0, gap: 3.0, cell: 8.0, arrow_gap: 6.0, size: petri.widgets.BODY_SIZE }
     RulesLook { titled: false, grouped: true, pad: 3.0, gap: 2.0, cell: 6.0, arrow_gap: 2.0, size: SMALL_SIZE }
@@ -75,7 +79,7 @@ priv struct Start { name: str, msg: petri.app.Msg, tip: petri.patterns.Choice }
 pub fn start_id(width: f32, height: f32) -> ui.Id {
     let parent = match petri.layout.page_arrangement(width, height) {
         .Wide => COVER
-        .Tall => CONTENT
+        .Tall | .Full => CONTENT
         .Short => HEADER
     }
     ui.key(ROOT).child(parent).child(ACTIONS).child(START)
@@ -86,6 +90,7 @@ pub fn draw(s: petri.app.Model, reopened: bool, enter: petri.app.Msg, mut v: ui.
     let start = Start { name: if reopened { "Volver" } else { "Empezar" }, msg: enter, tip: s.suggestion() }
     match petri.layout.page_arrangement(v.width(), v.height()) {
         .Wide => wide(start, mut v)
+        .Full => full(start, mut v)
         .Tall => tall(s.page, start, mut v)
         .Short => short(s.page, start, mut v)
     }
@@ -236,6 +241,35 @@ priv fn wide(start: Start, mut v: ui.View<petri.app.Msg>) {
     }
 }
 
+priv fn full(start: Start, mut v: ui.View<petri.app.Msg>) {
+    let k = petri.widgets.scale(mut v)
+    let w = petri.layout.tall_width(v.width(), v.height())
+    let half = (w - FULL_COLUMN_GAP * k) / 2.0
+    let box = petri.widgets.full_box(mut v)
+    v.row(ROOT, ui.Box { justify: .Center, ..box }) { mut v =>
+        v.col(CONTENT, ui.Box { w: .Fixed { pt: w }, h: .Fill, gap: FULL_GAP * k }) { mut v =>
+            petri.widgets.title(FULL_LOGO_WIDTH * k, mut v)
+            petri.widgets.paragraph("entrada", lead(), w, LEAD_SIZE, mut v)
+            v.row("qué y cómo", ui.Box { gap: FULL_COLUMN_GAP * k }) { mut v =>
+                petri.widgets.section("QUÉ ES", about(), half, petri.widgets.BODY_SIZE, mut v)
+                petri.widgets.section("CÓMO SE JUEGA", play(), half, petri.widgets.BODY_SIZE, mut v)
+            }
+            rules_box(w, MEDIUM, mut v)
+            v.row("más", ui.Box { gap: FULL_COLUMN_GAP * k }) { mut v =>
+                petri.widgets.section("PRUEBA ESTO", tip(start.tip), half, petri.widgets.BODY_SIZE, mut v)
+                petri.widgets.section("CÓMO ESTÁ HECHO", made(), half, petri.widgets.BODY_SIZE, mut v)
+            }
+            v.space()
+            column_actions(start, w, mut v)
+        }
+    }
+}
+
+/// El botón que lleva al juego y el del vídeo, que entre los dos llenan una columna de `w`.
+priv fn column_actions(start: Start, w: f32, mut v: ui.View<petri.app.Msg>) {
+    actions(start, w - petri.layout.PAGE_GAP * petri.widgets.scale(mut v) - petri.layout.video_link(v.width(), v.height()).w, true, mut v)
+}
+
 priv fn tall_logo_width(height: f32) -> f32 {
     let spare = height - LOWEST_TALL_PAGE
     std.num.clamp(TALL_LOGO_MIN_WIDTH + spare * TALL_LOGO_GROWTH, TALL_LOGO_MIN_WIDTH, TALL_LOGO_MAX_WIDTH)
@@ -254,7 +288,7 @@ priv fn tall(page: petri.app.Page, start: Start, mut v: ui.View<petri.app.Msg>) 
             let room = v.height() - box.pad.top - box.pad.bottom - petri.logo.size(logo).h - 2.0 * petri.widgets.control_height(mut v) - 4.0 * TALL_GAP * k
             body(page, start.tip, ui.Size.new(w, room), mut v)
             v.space()
-            actions(start, w - petri.layout.PAGE_GAP * k - petri.layout.video_link(v.width(), v.height()).w, true, mut v)
+            column_actions(start, w, mut v)
         }
     }
 }

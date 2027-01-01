@@ -10,7 +10,7 @@ Cada tarea de código empieza por sus tests en rojo y acaba con `blood test`, `c
 ## 2. Geometría
 
 - [ ] 2.1 Cambiar mínimos, corte de la baja y referencia de escala (D2) en `layout` y CSS, y actualizar los tests que fijan 760, 480 y 300. Verificar escala y composición a cada lado de 439/440, 459/460, 559/560 y 231/232, y en las 13 ventanas de la especificación
-- [ ] 2.2 Añadir la composición `Full` a `page_arrangement`, `tall_width` y `video_link`, con su CSS (D3). Verificar 744x1059, 800x1208 y 820x1106, los cortes 619/620 y 899/900, y que 1280x800 sigue ancha
+- [x] 2.2 Añadir la composición `Full` a `page_arrangement`, `tall_width` y `video_link`, con su CSS (D3). Verificar 744x1059, 800x1208 y 820x1106, los cortes 619/620 y 899/900, y que 1280x800 sigue ancha
 - [x] 2.3 Repartir ocho sitios en `icon_spot` y la caja de iconos, y encoger la de marcha (D5). Verificar en 320, 359, 360, 363, 364, 371, 372, 559, 560, 568, 609 y 610 que los sitios no se pisan, llenan su caja y respetan 44, o 38 por debajo de 364
 - [x] 2.4 Añadir `profile` a los enlaces del juego y de las páginas. Verificar que no toca a los demás en ninguna ventana de la especificación
 
@@ -28,7 +28,7 @@ Cada tarea de código empieza por sus tests en rojo y acaba con `blood test`, `c
 
 - [x] 5.1 Ocultar letras de atajo y TECLAS fuera de la ancha (D1). Verificar que los atajos funcionan en todas, que los nombres accesibles no cambian y que la ancha sigue igual
 - [x] 5.2 Elegir el aspecto de reglas y textos según el sitio (D4). Verificar en cada pestaña, a 320x440, 320x454, 320x480, 360x612, 375x553, 390x664, 560x232, 568x232, 667x325 y 750x342, que nada se recorta ni se sale, y que "viva:" y "vacía:" solo salen sin encabezados
-- [ ] 5.3 Componer la entera (D3). Verificar a 620x900 y en las tres tabletas que se ven todas las secciones, no hay pestañas, nada se recorta y el botón del vídeo coincide con `video_link`
+- [x] 5.3 Componer la entera (D3). Verificar a 620x900 y en las tres tabletas que se ven todas las secciones, no hay pestañas, nada se recorta y el botón del vídeo coincide con `video_link`
 
 ## 6. Galería
 
